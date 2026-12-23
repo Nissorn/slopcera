@@ -1,5 +1,16 @@
 export { ModelRegistry, type ResolvedRoute, resolveRoute } from './registry';
-export { type AiClient, type AiOutcome, type AiRequest, type Prompt, type TokenUsage, OFFLINE_MESSAGE, createAiClient } from './client';
+export {
+  type AiClient,
+  type AiOutcome,
+  type AiRequest,
+  type DecisionAnswers,
+  type DecisionQuestion,
+  type DecisionRequest,
+  type Prompt,
+  type TokenUsage,
+  OFFLINE_MESSAGE,
+  createAiClient,
+} from './client';
 export {
   type Explainer,
   type Explanation,

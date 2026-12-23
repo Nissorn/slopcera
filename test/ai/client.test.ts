@@ -60,8 +60,8 @@ describe('a live call', () => {
 
   it('reads each step from its own registry route', async () => {
     const { ai, requests } = client([answer(good)]);
-    await ai.run(uniqueRequest({ step: 'judge' }));
-    expect(requests[0]!.body.model).toBe(resolveRoute(registry, 'judge').modelRef);
+    await ai.run(uniqueRequest({ step: 'quiz' }));
+    expect(requests[0]!.body.model).toBe(resolveRoute(registry, 'quiz').modelRef);
   });
 
   it('returns the cached answer for the same key without a second request', async () => {
@@ -93,7 +93,7 @@ describe('a live call', () => {
   });
 
   it('fails loudly when the provider key is not set', async () => {
-    const noKey = createAiClient(appEnv({ ...env }), fakeGateway([answer(good)]).fetch);
+    const noKey = createAiClient(appEnv({ ...env, GEMINI_API_KEY: undefined }), fakeGateway([answer(good)]).fetch);
     await expect(noKey.run(uniqueRequest())).rejects.toThrow(/GEMINI_API_KEY/);
   });
 
@@ -120,10 +120,25 @@ describe('rate limits', () => {
   });
 
   it('does not fall back for a step configured to fail', async () => {
-    expect(registry.steps.judge.onRateLimit).toBe('fail');
-    const { ai, requests } = client([{ status: 429 }]);
-    expect(await ai.run(uniqueRequest({ step: 'judge' }))).toEqual({ kind: 'rate-limited', step: 'judge' });
-    expect(requests).toHaveLength(1);
+    const strict = structuredClone(registry);
+    strict.steps.explainer.onRateLimit = 'fail';
+    const gateway = fakeGateway([{ status: 429 }]);
+    const ai = createAiClient(appEnv({ ...base, MODEL_REGISTRY: strict }), gateway.fetch);
+    expect(await ai.run(uniqueRequest())).toEqual({ kind: 'rate-limited', step: 'explainer' });
+    expect(gateway.requests).toHaveLength(1);
+  });
+});
+
+describe('a Decisions step', () => {
+  it('is refused by run(), even when a cached answer exists', async () => {
+    const { ai, requests } = client([]);
+    await expect(ai.run(uniqueRequest({ step: 'judge' }))).rejects.toThrow(/decide\(\)/);
+    expect(requests).toHaveLength(0);
+  });
+
+  it('is the only kind of step decide() accepts', async () => {
+    const { ai } = client([]);
+    await expect(ai.decide({ step: 'lesson', key: ['k'], promptVersion: 'v', input: 'i', questions: {} })).rejects.toThrow(/run\(\)/);
   });
 });
 
