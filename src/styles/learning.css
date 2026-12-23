@@ -183,7 +183,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  border: 1.5px solid #c9c9c5;
+  border: 1.5px solid var(--border);
   border-radius: 50%;
 }
 
