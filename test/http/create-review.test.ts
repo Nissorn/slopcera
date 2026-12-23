@@ -133,12 +133,32 @@ describe('the slop check report', () => {
     expect((await app('/create/private/')).headers.get('location')).toMatch(/^\/signin\?next=/);
   });
 
-  it('refuses a creator form post from another origin', async () => {
-    const sid = await creatorWith('cross-site');
-    const res = await app(`${lessonPath('cross-site', 'one')}check`, { method: 'POST', headers: { cookie: sid, origin: 'https://evil.example' } });
+  it.each([
+    ['check', 'one/check', {}],
+    ['blocks', 'one/blocks', { block: 'intro', text: 'Mine now.' }],
+    ['accept', 'two/accept', { claim: 'note#s0', reason: 'Forged.' }],
+    ['youtube', 'one/youtube', { url: 'https://youtu.be/dQw4w9WgXcQ' }],
+    ['publish', 'publish', {}],
+  ])('refuses a form post to %s from another origin and changes nothing', async (route, path, fields) => {
+    const slug = `cross-${route}`;
+    const sid = await creatorWith(slug);
+    await check(sid, slug, 'one');
+    await check(sid, slug, 'two');
+    await accept(sid, slug, 'two', 'note#s0', 'Background fact.');
+    const rev = await revOf(sid, slug);
+    const asked = judge.requests.length;
+
+    const res = await app(`/create/${slug}/${path}`, {
+      method: 'POST',
+      headers: { cookie: sid, origin: 'https://evil.example', 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ rev, ...fields }),
+    });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.status).toBeLessThan(500);
-    expect(judge.requests).toHaveLength(0);
+    expect(judge.requests).toHaveLength(asked);
+    expect(await revOf(sid, slug)).toBe(rev);
+    expect(await lessonStates(sid, slug)).toEqual({ one: 'fresh', two: 'fresh' });
+    expect((await page(`/courses/${slug}/`)).status).toBe(404);
   });
 });
 
