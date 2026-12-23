@@ -30,7 +30,6 @@ export {
 } from './verification';
 export { splitSentences, type Sentence } from './sentences';
 export {
-  DAY_MS,
   IsoDate,
   Millis,
   Pace,

@@ -12,11 +12,16 @@ export function millis(n: number): Millis {
   return Millis.parse(n);
 }
 
+const utcDay = (at: number) => new Date(at).toISOString().slice(0, 10);
+
 /** A UTC calendar day, `YYYY-MM-DD`. */
 export const IsoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((s) => new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s, 'not a calendar day')
+  .refine((s) => {
+    const t = Date.parse(`${s}T00:00:00Z`);
+    return !Number.isNaN(t) && utcDay(t) === s;
+  }, 'not a calendar day')
   .brand<'IsoDate'>();
 export type IsoDate = z.infer<typeof IsoDate>;
 
@@ -24,7 +29,7 @@ export const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 
 export function isoDay(at: number): IsoDate {
-  return new Date(at).toISOString().slice(0, 10) as IsoDate;
+  return utcDay(at) as IsoDate;
 }
 
 /**
