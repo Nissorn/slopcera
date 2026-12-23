@@ -1,10 +1,3 @@
-/**
- * Renders every [data-tex] in the document with KaTeX, in idle slices so first paint is the text
- * and the TeX source. KaTeX is a separate chunk that loads only when a page has math, including
- * math inside hidden quiz feedback and closed popovers.
- *
- * Free-plan rule: KaTeX never runs in the Worker.
- */
 const SLICE = 50;
 
 const idle = (fn: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(fn) : setTimeout(fn, 0));

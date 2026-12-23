@@ -1,9 +1,5 @@
 ---
-/**
- * One element per cited chunk, shown as a popover when its button.cite is pressed. A browser
- * without the Popover API ignores the attribute and lists the chunks inline, so the sources stay
- * readable there and in print.
- */
+// Without the Popover API the attribute is ignored and chunks list inline.
 import type { LessonView } from '~/reader';
 interface Props {
   chunks: LessonView['sources'];

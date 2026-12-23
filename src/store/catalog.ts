@@ -1,19 +1,15 @@
 import { z } from 'zod';
 import { Background, CourseSlug, VerificationCounts } from '~/domain';
 
-/** Parsed from URL search params at the route boundary. It cannot fail: bad input just matches nothing. */
 export const CatalogQuery = z.object({
-  /** Free text. Matched against title, tags, and source titles via catalog_fts. */
   q: z
     .string()
     .optional()
     .transform((s) => s?.trim().slice(0, 120) ?? ''),
-  /** Exact tag, from a tag chip. */
   tag: z.string().max(40).optional(),
 });
 export type CatalogQuery = z.infer<typeof CatalogQuery>;
 
-/** What a course card shows. Also the MCP list_courses shape (#7). */
 export const CourseCard = z.object({
   slug: CourseSlug,
   title: z.string(),
@@ -27,11 +23,7 @@ export const CourseCard = z.object({
 });
 export type CourseCard = z.infer<typeof CourseCard>;
 
-/**
- * User text -> FTS5 MATCH expression. Never passes FTS syntax through: raw input such as `a-b`
- * or `"` is an FTS5 syntax error, which would be a 500. Each token is quoted and prefix-matched,
- * tokens are ANDed. "Raissi PINN" -> `"raissi"* AND "pinn"*`. Returns null when no token remains.
- */
+/** FTS5 treats `-` and `"` as syntax, so every token is quoted. */
 export function toFtsMatch(q: string): string | null {
   const tokens = q
     .normalize('NFKC')
@@ -58,7 +50,6 @@ interface CardRow {
   lesson_count: number;
 }
 
-/** Published courses, optionally filtered by search and tag. One SQL query either way. */
 export async function listCourses(db: D1Database, query: CatalogQuery): Promise<CourseCard[]> {
   const match = toFtsMatch(query.q);
   const params: string[] = [];

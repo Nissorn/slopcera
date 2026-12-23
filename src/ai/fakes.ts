@@ -2,15 +2,6 @@ import type { Block, ClaimId, ClaimLabel, OptionId, QuizItem, QuizItemId, Source
 import { type AiOutcome, OFFLINE_MESSAGE } from './client';
 import type { Explainer, Explanation, Generator, Judge, JudgeOutput, OutlineLesson, SourceIngestor } from './providers';
 
-/**
- * Scripted fakes. They live in src/ (not test/) so the demo seed script (#8) and the planted-error
- * script can use them too. Rule for all fakes: an input the script does not cover THROWS,
- * so a test never passes on a silent default.
- *
- * Each fake also counts its calls, so a test can assert "no judge call for an uncited sentence"
- * through an observable number rather than call order.
- */
-
 export interface Recorded {
   readonly calls: number;
 }
@@ -37,7 +28,6 @@ function scripted<V>(table: Readonly<Record<string, V>>, key: string, what: stri
 export function scriptedJudge(script: {
   labels: Record<ClaimId, ClaimLabel | { label: ClaimLabel; p: number; reason: string }>;
   blind: Record<QuizItemId, OptionId | null>;
-  /** Return this outcome instead of answering, e.g. { kind: 'rate-limited', step: 'judge' }. */
   outcome?: Exclude<AiOutcome<never>, { kind: 'ok' }>;
 }): Judge & Recorded {
   const c = counter();
@@ -64,7 +54,6 @@ export function scriptedJudge(script: {
 
 export function scriptedGenerator(script: {
   outline: OutlineLesson[];
-  /** Keyed by lesson slug. */
   lessons: Record<string, Block[]>;
   quizzes: Record<string, QuizItem[]>;
 }): Generator & Recorded {
@@ -89,7 +78,6 @@ export function scriptedGenerator(script: {
 }
 
 export function scriptedExplainer(script: {
-  /** Keyed by highlighted text. Missing text -> { kind: 'offline' }, as a DEMO_MODE miss would be. */
   answers: Record<string, Explanation>;
 }): Explainer & Recorded {
   const c = counter();
@@ -104,7 +92,6 @@ export function scriptedExplainer(script: {
   };
 }
 
-/** Returns the given SourceDocs by sha256: ingestion of the fixture's sources. */
 export function fixtureIngestor(docs: readonly SourceDoc[]): SourceIngestor & Recorded {
   const c = counter();
   const bySha = Object.fromEntries(docs.map((d) => [d.sha256, d]));

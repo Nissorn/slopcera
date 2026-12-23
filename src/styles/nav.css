@@ -93,7 +93,6 @@
   background: var(--hover);
 }
 
-/* bar: every page except home */
 .nav[data-state='bar'] {
   position: sticky;
   top: 0;
@@ -116,7 +115,6 @@
   background: var(--hover);
 }
 
-/* pill: home page */
 .nav[data-state='pill'] {
   position: fixed;
   top: 14px;

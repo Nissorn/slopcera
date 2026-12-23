@@ -1,26 +1,13 @@
 import { type CourseId, type DraftCourse, type VerifiedCourse, qualifiedClaimId, withCounts } from '~/domain';
 import { type Stmt, stmt } from './statements';
 
-/**
- * The single writer of course content rows. Every producer of a course calls this:
- *   seed (#2, via scripts/seed-sql.ts and the test setup), import (#4), MCP drafts (#7), compile (#5).
- * "One path to publish" starts here: they all write the same rows.
- *
- * Idempotent: IDs are derived and every INSERT is ON CONFLICT DO UPDATE (not INSERT OR REPLACE:
- * REPLACE deletes without firing DELETE triggers, which would desync chunk_fts). Rows that the
- * new content no longer has are deleted. Running the same statements twice, or after a crash
- * halfway, converges to the same rows.
- *
- * Statement count is fixed by the table list, not by course size: each table gets one
- * `INSERT ... SELECT FROM json_each(?)`.
- */
 export type CourseWrite =
   | { kind: 'seed'; course: VerifiedCourse; version: number; publishedAt: number }
   | { kind: 'draft'; course: DraftCourse; courseId: CourseId; ownerUserId: string; sourceKind: 'pdf' | 'import' | 'mcp' };
 
-/** SQL for "the version this write targets". A seed names it; a draft write finds or opens the single draft. */
 const DRAFT_VERSION = `(SELECT version FROM course_version WHERE course_id = ?1 AND published_at IS NULL)`;
 
+// ON CONFLICT DO UPDATE, not INSERT OR REPLACE: REPLACE does not fire DELETE triggers, which would desync chunk_fts.
 export function courseStatements(write: CourseWrite): Stmt[] {
   const { course } = write;
   const seed = write.kind === 'seed';

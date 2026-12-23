@@ -23,7 +23,6 @@ function literal(v: string | number | null): string {
   return `'${v.replaceAll("'", "''")}'`;
 }
 
-/** Inline params as SQL literals ('' escaping, NULL). Used only on the parsed seed fixture. */
 export function toSqlScript(stmts: readonly Stmt[]): string {
   return stmts
     .map((s) =>

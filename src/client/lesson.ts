@@ -1,11 +1,5 @@
 import { renderMath } from './math';
 
-/**
- * Browser JS on a lesson page. The quiz, the citation popovers, and the misconception jump work
- * without it. This adds the copy button, the module drawer, and popover placement next to the
- * citation button that opened it.
- */
-
 function initCopyButtons(): void {
   document.addEventListener('click', async (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button.copy');

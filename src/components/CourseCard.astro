@@ -15,7 +15,6 @@ const HUES = [
   ['--g3', '--g4'],
   ['--g4', '--g1'],
 ] as const;
-// Same course, same artwork: the pair comes from the slug, so cards do not change between visits.
 const [h1, h2] = HUES[[...card.slug].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]!;
 ---
 <article class="course-card glass">

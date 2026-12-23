@@ -1,13 +1,3 @@
-/**
- * Markdown -> HTML for lesson text, chunk text, quiz stems, and notes. Math is NOT rendered:
- * `$x$` -> <span class="tex" data-tex="x">x</span>, `$$x$$` -> <div class="tex tex-display" data-tex="x" data-tex-display>x</div>.
- * The raw TeX stays as text content, so a reader without JavaScript still sees the formula source.
- *
- * Course text comes from models and imports, so it is untrusted: every character is escaped,
- * raw HTML is shown as text, and links keep only http(s), mailto, and site-relative targets.
- * Supported syntax: `code`, **bold**, *italic*, [text](url), paragraphs, and fenced code blocks.
- */
-
 const OPEN = '\uE000';
 const CLOSE = '\uE001';
 
@@ -21,7 +11,6 @@ export function texHtml(tex: string, display: boolean): string {
     : `<span class="tex" data-tex="${t}">${t}</span>`;
 }
 
-/** Code spans and math are cut out first so that neither is parsed as Markdown. Order: code, display math, inline math. */
 const PROTECTED = /(`[^`\n]+`)|\$\$([\s\S]+?)\$\$|\$(?!\s)([^$\n]+?)(?<!\s)\$/g;
 
 const safeHref = (url: string) => (/^(https?:\/\/|mailto:|\/|#)/i.test(url) ? url : null);
@@ -47,7 +36,6 @@ export function inlineHtml(md: string): string {
   return html.replace(new RegExp(`${OPEN}(\\d+)${CLOSE}`, 'g'), (_m, i: string) => held[Number(i)] ?? '');
 }
 
-/** Block-level variant for chunk text: paragraphs, fenced code, and display math on its own. Same escaping. */
 export function blockHtml(md: string): string {
   const out: string[] = [];
   const fence = /```(\w*)\n([\s\S]*?)```/g;

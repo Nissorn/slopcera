@@ -14,25 +14,9 @@ import {
 import { splitSentences } from './sentences';
 import { CourseVerificationInput } from './verification';
 
-/**
- * Division of labour between Zod and the slop check (ticket #4):
- *
- * - Zod owns STRUCTURE: shapes, ID formats, uniqueness, and references that a reader
- *   needs in order to navigate at all (block anchors, prerequisite slugs, chunk -> doc).
- *   A value of type DraftCourse can be rendered without crashing.
- * - The slop check owns TRUTH: citations inside the allowed set, KaTeX parses, quoted
- *   equations match, quiz semantics (distinct options, misconception only on wrong options),
- *   judge labels. It reports every failure with a path instead of stopping at the first,
- *   so those rules must NOT be Zod refinements, or import would reject what the
- *   report is supposed to show.
- */
-
-// ---------- Source documents and chunks ----------
-
 export const ChunkKind = z.enum(['text', 'equation', 'table', 'code', 'caption']);
 export type ChunkKind = z.infer<typeof ChunkKind>;
 
-/** Pre-scan tags from the creator's browser (ticket #5). */
 export const ChunkFlag = z.enum(['hidden-text', 'injection-pattern', 'scanned-page', 'plain-text-fallback']);
 
 export const Chunk = z.object({
@@ -40,7 +24,6 @@ export const Chunk = z.object({
   page: z.number().int().positive(),
   ordinal: z.number().int().nonnegative(),
   kind: ChunkKind,
-  /** Markdown with LaTeX. Never rendered on the server for math. */
   md: z.string().min(1),
   flags: z.array(ChunkFlag).default([]),
 });
@@ -54,7 +37,6 @@ export const SourceDoc = z
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     pageCount: z.number().int().positive(),
     license: z.string().min(1),
-    /** KaTeX macros collected at ingest, e.g. { "\\R": "\\mathbb{R}" }. */
     macros: z.record(z.string().startsWith('\\'), z.string()).default({}),
     ingest: z.enum(['gemini', 'plain-text', 'hand-written']),
     chunks: z.array(Chunk).min(1),
@@ -81,15 +63,12 @@ export const SourceDoc = z
   });
 export type SourceDoc = z.infer<typeof SourceDoc>;
 
-// ---------- Lesson content ----------
-
 const blockBase = { id: BlockId, cites: z.array(ChunkId) };
 
 export const Block = z.discriminatedUnion('kind', [
   z.object({
     ...blockBase,
     kind: z.literal('prose'),
-    /** Inline Markdown plus `$...$` math. Paragraph breaks allowed; no headings, lists of blocks, or HTML. */
     md: z.string().min(1),
   }),
   z.object({
@@ -111,12 +90,6 @@ export type ProseBlock = Extract<Block, { kind: 'prose' }>;
 export const QuizOption = z.object({
   id: OptionId,
   text: z.string().min(1),
-  /**
-   * Written at compile time. `block` is the lesson block the "Likely misconception"
-   * link scrolls to. Structural rule only: if present, `block` exists in this lesson
-   * (checked in Lesson's refinement). Whether it is null exactly on the correct option
-   * is a slop check rule.
-   */
   misconception: z.object({ note: z.string().min(1), block: BlockId }).nullable(),
 });
 export type QuizOption = z.infer<typeof QuizOption>;
@@ -124,7 +97,6 @@ export type QuizOption = z.infer<typeof QuizOption>;
 export const QuizItem = z.object({
   id: QuizItemId,
   stem: z.string().min(1),
-  /** Exactly four, in A..D order. A tuple, so "three options" is a parse error, not a report row. */
   options: z.tuple([QuizOption, QuizOption, QuizOption, QuizOption]),
   correct: OptionId,
   explanation: z.string().min(1),
@@ -137,9 +109,7 @@ export const Lesson = z
     slug: LessonSlug,
     title: z.string().min(1),
     youtubeId: z.string().regex(/^[\w-]{11}$/).nullable().default(null),
-    /** Must name EARLIER lessons. Ordering by position makes a cycle unrepresentable. */
     prerequisites: z.array(LessonSlug).default([]),
-    /** Chunk IDs the outline allowed this lesson to cite. The slop check enforces it. */
     allowedCites: z.array(ChunkId),
     blocks: z.array(Block).min(1),
     quiz: z.array(QuizItem).default([]),
@@ -170,8 +140,6 @@ export const Lesson = z
   });
 export type Lesson = z.infer<typeof Lesson>;
 
-// ---------- Course ----------
-
 export const CourseMeta = z.object({
   slug: CourseSlug,
   title: z.string().min(1).max(140),
@@ -182,11 +150,6 @@ export const CourseMeta = z.object({
 });
 export type CourseMeta = z.infer<typeof CourseMeta>;
 
-/**
- * THE course document. Import JSON (#4), MCP create_draft_course (#7), compile output (#5)
- * and the seed fixture all parse with this schema and are written by the same
- * store.courseStatements(). Its JSON Schema (z.toJSONSchema) is the published import schema.
- */
 export const DraftCourse = z
   .object({
     meta: CourseMeta,
@@ -213,14 +176,9 @@ export const DraftCourse = z
       });
       earlier.add(l.slug);
     });
-    // Citations resolving to chunks is NOT here: slop check rule 2 reports it with a path.
   });
 export type DraftCourse = z.infer<typeof DraftCourse>;
 
-/**
- * A course with its slop check report attached. Seeds are hand-written in this shape;
- * publish (#4) produces it from a DraftCourse plus the verifier's output.
- */
 export const VerifiedCourse = DraftCourse.safeExtend({ verification: CourseVerificationInput }).superRefine(
   (course, ctx) => {
     const known = new Set(course.sources.flatMap((d) => d.chunks.map((c) => c.id as string)));
@@ -275,7 +233,6 @@ export const VerifiedCourse = DraftCourse.safeExtend({ verification: CourseVerif
 );
 export type VerifiedCourse = z.infer<typeof VerifiedCourse>;
 
-/** Lookup helper used by reader and store. */
 export function chunkIndex(course: Pick<DraftCourse, 'sources'>): ReadonlyMap<ChunkId, { chunk: Chunk; doc: SourceDoc }> {
   const index = new Map<ChunkId, { chunk: Chunk; doc: SourceDoc }>();
   for (const doc of course.sources) for (const chunk of doc.chunks) index.set(chunk.id, { chunk, doc });

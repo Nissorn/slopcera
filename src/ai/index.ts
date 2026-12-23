@@ -1,4 +1,3 @@
-// Public surface of ai/. Adapters and cache-key hashing stay private.
 export { ModelRegistry, type ResolvedRoute, resolveRoute } from './registry';
 export { type AiClient, type AiOutcome, type AiRequest, type Prompt, type TokenUsage, OFFLINE_MESSAGE, createAiClient } from './client';
 export {

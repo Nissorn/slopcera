@@ -1,19 +1,8 @@
 import { type BlockId, type ClaimId, claimId } from './ids';
 
-/**
- * The ONE sentence splitter. The verifier (#4) splits prose into claims with it, and the
- * reader wraps the same ranges in <span data-claim>. If the two used different splitters,
- * a claim's status would land on the wrong words. Both import this function; nothing else
- * may split prose.
- *
- * Works on the Markdown source and returns source offsets, so the reader can render each
- * sentence's inline Markdown separately and keep the claim boundary exact.
- */
 export interface Sentence {
   claimId: ClaimId;
-  /** Inline Markdown of this sentence, trimmed. */
   md: string;
-  /** Offsets into the input, trimmed: `md === input.slice(start, end)`. */
   start: number;
   end: number;
 }

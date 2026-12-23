@@ -2,7 +2,6 @@
 import type { VerificationCounts } from '~/domain';
 interface Props {
   counts: VerificationCounts;
-  /** `legend`: "12 supported" inline, under a card. `rows`: label and count in two columns, for the lesson rail. */
   layout?: 'legend' | 'rows';
 }
 const { counts, layout = 'legend' } = Astro.props;

@@ -1,5 +1,3 @@
-/* Tokens and base styles. The contract is docs/design.md. */
-
 @property --a {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -113,7 +111,6 @@ pre {
   white-space: nowrap;
 }
 
-/* Type scale. Phone sizes apply below 860px. */
 .page-title {
   font-size: clamp(36px, 5vw, 52px);
   font-weight: 700;
@@ -135,7 +132,6 @@ pre {
   }
 }
 
-/* Buttons. Primary is ink, never a gradient. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -179,7 +175,6 @@ pre {
   flex: none;
 }
 
-/* Status pills. */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -213,7 +208,6 @@ pre {
   background: var(--unvb);
 }
 
-/* Slop check counts: the bar and the legend or rows, shared by cards, the course page, and the lesson rail. */
 .slop-bar {
   display: flex;
   height: 6px;
@@ -348,7 +342,6 @@ pre {
   }
 }
 
-/* A card's legend lists the two rare checks only when they have something to say. */
 .slop-counts[data-layout='legend'] li[data-nonzero='false']:not([data-count='supported'], [data-count='unsupported'], [data-count='contradicted']) {
   display: none;
 }

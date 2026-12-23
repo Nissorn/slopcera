@@ -1,11 +1,3 @@
-/**
- * CI guard for "no model ID appears in code". The deny list is derived from config/models.json
- * (every steps.*.model), so adding a model to config extends the check automatically.
- *
- *   npm run check:model-ids
- *
- * Scans src/. Tests and seed fixtures may name a model; app code may not.
- */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';

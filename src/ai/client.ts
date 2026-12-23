@@ -4,41 +4,19 @@ import type { AppEnv } from '~/env';
 import { cacheGet, cachePut } from '~/store';
 import { type ResolvedRoute, resolveRoute } from './registry';
 
-/**
- * The one server-side path to a model. Every provider implementation (providers.ts) calls run();
- * nothing else in src/ may call fetch() on a model URL.
- *
- * run() hides, in order:
- *   1. cache key = sha256(step, promptVersion, ...key)   (the caller supplies identity, not the hash)
- *   2. D1 ai_cache lookup: a hit returns, no fetch, hits++
- *   3. DEMO_MODE and miss: { kind: 'offline' }           (no fetch, ever)
- *   4. resolve step -> route from the registry
- *   5. POST through AI Gateway (cf-aig-cache-key = the same key)
- *   6. 429: one try on the fallback route if the step allows it; 429 again -> 'rate-limited'
- *   7. parse with the caller's Zod schema; on failure resend with the issues appended,
- *      up to limits.repairAttempts times; then 'invalid'
- *   8. cachePut, return 'ok' with the modelRef and token usage (for compile_job records)
- * Network errors and 5xx THROW: a Workflow step retries with backoff, and an HTTP route returns 502.
- */
-
 export const OFFLINE_MESSAGE = 'This answer is not available offline. The demo serves saved answers only.';
 
 export interface Prompt {
   system: string;
-  /** Text parts only in #2. #5 adds { kind: 'file', r2Key } for the gemini-native adapter. */
   user: readonly { kind: 'text'; text: string }[];
 }
 
 export interface AiRequest<T> {
-  /** 'fallback' is never requested directly; it is reached through onRateLimit. */
   step: Exclude<ModelStep, 'fallback'>;
-  /** Cache identity. Explainer: [lessonRowId, highlightedText, background]. Compile: [inputHash]. */
   key: readonly string[];
-  /** Part of the cache identity: a new prompt must not serve old answers. */
   promptVersion: string;
   prompt: Prompt;
   output: z.ZodType<T>;
-  /** Lesson version the entry belongs to (ai_cache.lesson_id), if any. */
   lessonId?: string;
 }
 
@@ -49,11 +27,8 @@ export interface TokenUsage {
 
 export type AiOutcome<T> =
   | { kind: 'ok'; value: T; modelRef: string; cached: boolean; usage: TokenUsage | null }
-  /** DEMO_MODE and nothing cached. UI copy: "Not available offline". */
   | { kind: 'offline'; message: string }
-  /** Primary and fallback both returned 429. The explainer offers own key / Use with my AI; a Workflow step throws to retry. */
   | { kind: 'rate-limited'; step: ModelStep }
-  /** Output failed the schema after all repairs. */
   | { kind: 'invalid'; issues: readonly string[]; modelRef: string };
 
 export interface AiClient {
@@ -65,7 +40,6 @@ interface Message {
   content: string;
 }
 
-/** Adapters translate messages and a JSON Schema to a provider wire body and back. Private to this file. */
 interface Adapter {
   body(route: ResolvedRoute, messages: readonly Message[], jsonSchema: unknown): unknown;
   parse(res: unknown): { text: string; usage: TokenUsage | null };
@@ -133,7 +107,6 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
       const hit = await cacheGet(env.db, key);
       if (hit) {
         const cached = req.output.safeParse(JSON.parse(hit.responseJson));
-        // An entry that no longer fits the schema is a miss, not an error: the prompt moved on.
         if (cached.success) return { kind: 'ok', value: cached.data, modelRef: hit.model, cached: true, usage: null };
       }
       if (env.demoMode) return { kind: 'offline', message: OFFLINE_MESSAGE };

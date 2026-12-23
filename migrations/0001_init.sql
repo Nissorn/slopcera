@@ -1,15 +1,3 @@
--- 0001_init.sql: the full data model from spec #1, in one D1 database.
--- Conventions:
---   * Times are INTEGER unix milliseconds.
---   * *_json columns hold JSON whose shape is owned by a Zod schema in src/domain.
---     The store parses on read; SQL never interprets them except where noted.
---   * Content rows (lesson, quiz_item, accepted_claim) belong to a course VERSION.
---   * IDs of content rows are derived (see src/domain/ids.ts), so rewriting a version is an upsert.
---   * FTS tables are maintained by TRIGGERS, not by application code, so no writer
---     (seed, import, compile, MCP) can forget to index.
-
--- ---------- Accounts ----------
-
 CREATE TABLE user (
   id              TEXT PRIMARY KEY,
   display_name    TEXT NOT NULL,
@@ -19,9 +7,8 @@ CREATE TABLE user (
   created_at      INTEGER NOT NULL
 );
 
--- Spec: "sessions in D1". Created now so #3 adds no table.
 CREATE TABLE session (
-  id_hash         TEXT PRIMARY KEY,            -- SHA-256 of the cookie secret
+  id_hash         TEXT PRIMARY KEY,
   user_id         TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
   created_at      INTEGER NOT NULL,
   expires_at      INTEGER NOT NULL
@@ -39,19 +26,17 @@ CREATE TABLE mcp_token (
 );
 CREATE INDEX mcp_token_user ON mcp_token(user_id);
 
--- ---------- Courses ----------
-
 CREATE TABLE course (
   id                  TEXT PRIMARY KEY,
   slug                TEXT NOT NULL UNIQUE,
-  owner_user_id       TEXT REFERENCES user(id) ON DELETE SET NULL,  -- NULL for seed courses
+  owner_user_id       TEXT REFERENCES user(id) ON DELETE SET NULL,
   title               TEXT NOT NULL,
   summary             TEXT NOT NULL,
   tags_json           TEXT NOT NULL DEFAULT '[]',
   target_background   TEXT NOT NULL,
   prerequisites_note  TEXT,
   status              TEXT NOT NULL CHECK (status IN ('draft','published','hidden')),
-  current_version     INTEGER,                 -- latest published version; NULL until first publish
+  current_version     INTEGER,
   source_kind         TEXT NOT NULL CHECK (source_kind IN ('pdf','import','mcp','seed')),
   created_at          INTEGER NOT NULL,
   updated_at          INTEGER NOT NULL,
@@ -59,13 +44,11 @@ CREATE TABLE course (
 );
 
 -- A version is a draft while published_at IS NULL. At most one draft per course.
--- Counts are GENERATED from report_json (written by store with domain.withCounts),
--- so the catalog reads plain columns and nobody keeps a second copy in sync.
 CREATE TABLE course_version (
   course_id               TEXT NOT NULL REFERENCES course(id) ON DELETE CASCADE,
   version                 INTEGER NOT NULL,
   published_at            INTEGER,
-  report_json             TEXT,                -- CourseVerification; NULL before the first slop check
+  report_json             TEXT,
   n_supported             INTEGER GENERATED ALWAYS AS (json_extract(report_json, '$.counts.supported')) STORED,
   n_unsupported           INTEGER GENERATED ALWAYS AS (json_extract(report_json, '$.counts.unsupported')) STORED,
   n_contradicted          INTEGER GENERATED ALWAYS AS (json_extract(report_json, '$.counts.contradicted')) STORED,
@@ -75,11 +58,8 @@ CREATE TABLE course_version (
 );
 CREATE UNIQUE INDEX course_version_one_draft ON course_version(course_id) WHERE published_at IS NULL;
 
--- Source documents are content-addressed and shared across courses: the same paper
--- has the same chunks, so chunk IDs are global. (Deviation from spec: spec puts `course`
--- on source_doc; this keeps that relation in course_source instead.)
 CREATE TABLE source_doc (
-  id              TEXT PRIMARY KEY,            -- DocHash (first 8 hex of sha256)
+  id              TEXT PRIMARY KEY,
   title           TEXT NOT NULL,
   url             TEXT,
   sha256          TEXT NOT NULL UNIQUE,
@@ -102,7 +82,7 @@ CREATE INDEX course_source_doc ON course_source(doc_id);
 -- on a table without INTEGER PRIMARY KEY, which would detach every FTS row.
 CREATE TABLE source_chunk (
   rid             INTEGER PRIMARY KEY,
-  id              TEXT NOT NULL UNIQUE,        -- ChunkId docHash8-p{page}-c{ordinal}
+  id              TEXT NOT NULL UNIQUE,
   doc_id          TEXT NOT NULL REFERENCES source_doc(id) ON DELETE CASCADE,
   page            INTEGER NOT NULL,
   ordinal         INTEGER NOT NULL,
@@ -116,13 +96,13 @@ CREATE TABLE lesson (
   id                  TEXT PRIMARY KEY,        -- `${course_id}/v${version}/${slug}`
   course_id           TEXT NOT NULL,
   version             INTEGER NOT NULL,
-  slug                TEXT NOT NULL,           -- stable across versions
+  slug                TEXT NOT NULL,
   position            INTEGER NOT NULL,
   title               TEXT NOT NULL,
-  blocks_json         TEXT NOT NULL,           -- Block[]
+  blocks_json         TEXT NOT NULL,
   youtube_id          TEXT,
-  prerequisites_json  TEXT NOT NULL DEFAULT '[]',  -- LessonSlug[]
-  allowed_cites_json  TEXT NOT NULL DEFAULT '[]',  -- ChunkId[]
+  prerequisites_json  TEXT NOT NULL DEFAULT '[]',
+  allowed_cites_json  TEXT NOT NULL DEFAULT '[]',
   FOREIGN KEY (course_id, version) REFERENCES course_version(course_id, version) ON DELETE CASCADE,
   UNIQUE (course_id, version, position),
   UNIQUE (course_id, version, slug)
@@ -133,7 +113,7 @@ CREATE TABLE quiz_item (
   lesson_id       TEXT NOT NULL REFERENCES lesson(id) ON DELETE CASCADE,
   position        INTEGER NOT NULL,
   stem            TEXT NOT NULL,
-  options_json    TEXT NOT NULL,               -- QuizOption[4] incl. misconception {note, block}
+  options_json    TEXT NOT NULL,
   correct         TEXT NOT NULL CHECK (correct IN ('A','B','C','D')),
   explanation     TEXT NOT NULL,
   cites_json      TEXT NOT NULL DEFAULT '[]',
@@ -159,13 +139,11 @@ CREATE TABLE compile_job (
   error                 TEXT,
   models_json           TEXT NOT NULL DEFAULT '{}',   -- { step: "provider/model" } as resolved at run time
   prompt_versions_json  TEXT NOT NULL DEFAULT '{}',
-  usage_json            TEXT NOT NULL DEFAULT '{}',   -- token usage per step
+  usage_json            TEXT NOT NULL DEFAULT '{}',
   created_at            INTEGER NOT NULL,
   updated_at            INTEGER NOT NULL
 );
 CREATE INDEX compile_job_course ON compile_job(course_id);
-
--- ---------- Learners ----------
 
 CREATE TABLE enrollment (
   user_id         TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
@@ -223,23 +201,16 @@ CREATE TABLE flag (
 );
 CREATE INDEX flag_lesson ON flag(lesson_id, status);
 
--- ---------- AI cache ----------
--- kind is the model-registry step that produced the response, so DEMO_MODE can serve
--- any seeded output (ocr, lesson, judge, explainer...) and the list of kinds is the step list.
 CREATE TABLE ai_cache (
-  key             TEXT PRIMARY KEY,            -- sha256(step, keyParts...)
+  key             TEXT PRIMARY KEY,
   kind            TEXT NOT NULL CHECK (kind IN ('ocr','outline','lesson','quiz','judge','explainer','fallback')),
-  lesson_id       TEXT,                        -- lesson version the entry belongs to, if any
+  lesson_id       TEXT,
   response_json   TEXT NOT NULL,
   model           TEXT NOT NULL,               -- "provider/model" that produced it
   hits            INTEGER NOT NULL DEFAULT 0,
   created_at      INTEGER NOT NULL
 );
 
--- ---------- Full-text search ----------
-
--- Catalog search: title, tags, source titles. One FTS row per course, rebuilt from
--- the catalog_doc view by triggers. The view is the single definition of "what is searchable".
 CREATE VIEW catalog_doc AS
   SELECT
     c.id AS course_id,
@@ -279,7 +250,6 @@ CREATE TRIGGER source_doc_au AFTER UPDATE OF title ON source_doc BEGIN
    WHERE course_id IN (SELECT course_id FROM course_source WHERE doc_id = NEW.id);
 END;
 
--- Chunk search (MCP search_chunks, #7): external-content FTS over source_chunk.md.
 CREATE VIRTUAL TABLE chunk_fts USING fts5(
   md, content = 'source_chunk', content_rowid = 'rid',
   tokenize = 'unicode61 remove_diacritics 2'

@@ -1,4 +1,3 @@
-// Summarizes `wrangler tail --format json` output by route: node scripts/cpu-report.mjs < tail.jsonl
 import { readFileSync } from 'node:fs';
 
 const events = [];

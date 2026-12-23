@@ -1,4 +1,3 @@
-// Public surface of the reader.
 export {
   type BlockView,
   type CiteRef,

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { DraftCourse, VerifiedCourse, sentenceStatus, summarize, withCounts, ClaimVerdict, chunkIndex } from '~/domain';
 import { type RawCourse, rawCourse } from './raw-course';
 
-/** Parses a course after `edit` breaks one rule, and returns the issue paths. */
 function issuePaths(edit: (c: RawCourse) => void, schema: typeof DraftCourse | typeof VerifiedCourse = VerifiedCourse): string[] {
   const c = rawCourse();
   edit(c);

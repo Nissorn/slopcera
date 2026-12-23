@@ -1,5 +1,4 @@
-// Public surface of the domain module. Pure: no D1, no fetch, no Astro.
-export * from './ids'; // brands, MODEL_STEPS, Background
+export * from './ids';
 export {
   Block,
   Chunk,

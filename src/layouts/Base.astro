@@ -6,7 +6,6 @@ import '~/styles/nav.css';
 interface Props {
   title: string;
   description?: string;
-  /** `home` is the glass landing style with the pill nav. `course` is every other page: paper background, bar nav. */
   variant?: 'home' | 'course';
 }
 const { title, description, variant = 'course' } = Astro.props;

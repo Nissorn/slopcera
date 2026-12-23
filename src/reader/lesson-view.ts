@@ -12,17 +12,6 @@ import type {
 import { chunkIndex, sentenceStatus, splitSentences, summarize } from '~/domain';
 import { blockHtml, inlineHtml } from './inline-md';
 
-/**
- * Everything one lesson page renders, as plain data with HTML fragments already produced.
- * Pure: built from a VerifiedCourse at build time. Community pages (#4) will build the same view
- * from D1, so there is one renderer.
- *
- * The page's HTML is the client data. Every feedback state (a misconception note per wrong
- * option, the explanation for the right one), every citation popover, and every sentence status
- * is in the markup. Quiz feedback is CSS (:has(input:checked)), popovers use the native Popover
- * API, and the misconception link is a #b-{blockId} fragment highlighted with :target.
- * JavaScript does two things: KaTeX on [data-tex] and the code copy button.
- */
 export interface LessonView {
   course: { slug: CourseSlug; title: string; summary: string; counts: VerificationCounts };
   lesson: { slug: LessonSlug; title: string; position: number; total: number; readingMinutes: number };
@@ -32,19 +21,15 @@ export interface LessonView {
   next: { title: string; href: string } | null;
   blocks: readonly BlockView[];
   quiz: readonly QuizView[];
-  /** Every chunk cited anywhere in this lesson, once, in order of first citation. */
   sources: readonly SourceChunkView[];
   lessonCounts: VerificationCounts;
-  /** Only pages with math load KaTeX. */
   hasMath: boolean;
-  /** Union of the course's SourceDoc macros, emitted as <script type="application/json" id="tex-macros">. */
   macros: Readonly<Record<string, string>>;
 }
 
 export interface CiteRef {
   chunkId: ChunkId;
   page: number;
-  /** DOM id of the popover: `src-${chunkId}`. */
   popoverId: string;
 }
 
@@ -52,7 +37,6 @@ export type BlockView =
   | {
       kind: 'prose';
       id: BlockId;
-      /** DOM id: `b-${id}`. */
       anchor: string;
       paragraphs: readonly (readonly SentenceView[])[];
       cites: readonly CiteRef[];
@@ -69,18 +53,14 @@ export type BlockView =
 
 export interface SentenceView {
   claimId: string;
-  /** Inline HTML; math is left as <span class="tex" data-tex="..."> for the browser. */
   html: string;
   status: SentenceStatus;
-  /** Shown to learners when status is 'accepted'. */
   acceptedReason: string | null;
-  /** The block's cites: the judge's scope is the block. */
   cites: readonly CiteRef[];
 }
 
 export interface QuizView {
   id: QuizItemId;
-  /** Radio group name and DOM id: `q-${id}`. */
   domId: string;
   stemHtml: string;
   options: readonly {
@@ -100,7 +80,6 @@ export interface SourceChunkView extends CiteRef {
   html: string;
 }
 
-/** The ONE URL scheme for course pages. Pages, cards, prerequisite links, and tests use it. */
 export function href(course: CourseSlug, lesson?: LessonSlug, block?: BlockId): string {
   const path = lesson ? `/courses/${course}/${lesson}/` : `/courses/${course}/`;
   return block ? `${path}#b-${block}` : path;

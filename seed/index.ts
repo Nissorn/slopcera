@@ -2,16 +2,6 @@ import { z } from 'zod';
 import { VerifiedCourse } from '~/domain';
 import { type Stmt, courseStatements } from '~/store';
 
-/**
- * The seed list is the directory. Adding a course = dropping a JSON file in seed/courses/.
- * Nothing else lists seeds: static paths, D1 rows, and tests all call seedCourses().
- *
- * import.meta.glob is a Vite feature, and every consumer runs under Vite: the Astro build
- * (getStaticPaths), the Workers test pool, and vite-node (scripts/seed-sql.ts).
- *
- * Parsing with VerifiedCourse runs the cross-checks (claim IDs match the splitter, cites resolve,
- * no contradicted claim), so a broken fixture fails `astro build` and `npm test`, not a visitor.
- */
 const files = import.meta.glob<unknown>('./courses/*.json', { eager: true, import: 'default' });
 
 let cache: readonly VerifiedCourse[] | undefined;
