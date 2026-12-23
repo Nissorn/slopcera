@@ -97,6 +97,11 @@
   color: var(--ink);
 }
 
+.confirm input {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .choice .num {
   width: 64px;
 }
@@ -213,6 +218,7 @@
 
 main.learning {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-content: start;
 }
@@ -291,6 +297,7 @@ main.learning {
 }
 
 .card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r);
@@ -371,6 +378,7 @@ main.learning {
 main.account {
   max-width: 720px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -401,6 +409,7 @@ main.account {
 
 .confirm {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
@@ -421,9 +430,12 @@ main.account {
     grid-template-columns: minmax(0, 1fr);
   }
   .course-row {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .course-row .resume {
-    margin-left: 76px;
+    grid-column: 2;
+    justify-self: start;
+    align-self: start;
   }
 }
