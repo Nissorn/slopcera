@@ -124,6 +124,8 @@ function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now
   }
 }
 
+type ProgressOutcome = 'ok' | 'not_found' | 'not_enrolled';
+
 /**
  * Saves one progress event as one statement that only matches an enrolled learner, so there is no read-then-write race.
  * A retried attempt id changes no row and still answers 'ok'. The server derives `correct` from the quiz item.
@@ -133,12 +135,15 @@ export async function recordProgress(
   user: UserId,
   write: ProgressWrite,
   now: Millis,
-): Promise<'ok' | 'not_found' | 'not_enrolled'> {
+): Promise<ProgressOutcome> {
   const { meta } = await recordStatement(db, user, write, now).run();
-  if (meta.changes > 0) return 'ok';
+  return meta.changes > 0 ? 'ok' : whyNoRowChanged(db, user, write);
+}
+
+async function whyNoRowChanged(db: D1Database, user: UserId, write: ProgressWrite): Promise<ProgressOutcome> {
   const item = write.event.kind === 'attempt' ? `${write.lesson}#${write.event.item}` : null;
   const block = write.event.kind === 'read' ? write.event.block : null;
-  const why = await db
+  const found = await db
     .prepare(
       `SELECT (SELECT count(*) FROM lesson WHERE id = ?2) AS lesson,
               (SELECT count(*) FROM quiz_item WHERE id = ?3) AS item,
@@ -147,8 +152,8 @@ export async function recordProgress(
     )
     .bind(user, write.lesson, item, block)
     .first<{ lesson: number; item: number; block: number; enrolled: number }>();
-  if (!why || why.lesson === 0 || (item !== null && why.item === 0) || (block !== null && why.block === 0)) return 'not_found';
-  return why.enrolled === 0 ? 'not_enrolled' : 'ok';
+  if (!found || found.lesson === 0 || (item !== null && found.item === 0) || (block !== null && found.block === 0)) return 'not_found';
+  return found.enrolled === 0 ? 'not_enrolled' : 'ok';
 }
 
 interface EnrollmentRow {
