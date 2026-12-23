@@ -692,7 +692,7 @@ export async function acceptClaim(db: D1Database, owner: string, slug: string, l
   if (state.kind !== 'fresh') return { kind: 'invalid', message: 'Check this lesson again before you accept a sentence.' };
 
   const sentence = state.verification.claims.find((c) => c.claimId === claim);
-  const equation = state.verification.equations.find((e) => `${e.blockId}#eq` === claim);
+  const equation = state.verification.equations.find((e) => equationClaimId(e.blockId) === claim);
   const latex = equation && toLesson(read.row, read.quiz).blocks.find((b) => b.id === equation.blockId);
   const text =
     sentence?.label === 'unsupported'
@@ -735,7 +735,7 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   const report = review.gate.report;
   const accepted = report.lessons.flatMap((l) => [
     ...l.claims.filter((c) => c.accepted).map((c) => qualifiedClaimId(l.lesson, c.claimId)),
-    ...l.equations.filter((e) => e.accepted).map((e) => `${l.lesson}/${e.blockId}#eq`),
+    ...l.equations.filter((e) => e.accepted).map((e) => qualifiedClaimId(l.lesson, equationClaimId(e.blockId))),
   ]);
   const won = `EXISTS (SELECT 1 FROM course_version WHERE course_id = ?1 AND version = ?2 AND published_at = ?3)`;
   const m = w.meta;
