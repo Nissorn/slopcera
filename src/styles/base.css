@@ -147,10 +147,7 @@ pre {
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    transform 0.15s;
+  transition: transform 0.15s var(--ease);
 }
 
 .btn:hover {

@@ -110,7 +110,6 @@ main.land {
   background: linear-gradient(90deg, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1));
   background-size: 200% 100%;
   box-shadow: 0 16px 50px -18px rgba(138, 92, 246, 0.5);
-  transition: box-shadow 0.3s;
   animation: pan 8s linear infinite;
 }
 
@@ -287,9 +286,7 @@ main.land {
   padding: 12px 12px 20px;
   display: flex;
   flex-direction: column;
-  transition:
-    transform 0.3s var(--ease),
-    box-shadow 0.3s;
+  transition: transform 0.3s var(--ease);
 }
 
 .course-card:hover {
