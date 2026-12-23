@@ -1,11 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BACKGROUND_LABELS, summarize } from '~/domain';
 import { seedCourses } from '../../seed';
+import { fakeGoogle } from '../fakes/google';
+import { app, signIn } from '../support';
 import { page, scan } from './page';
 
 const [fixture] = seedCourses();
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('catalog page', () => {
+  it('is private to a signed-in learner, whose name is in the page, and is not private to a visitor', async () => {
+    const cookie = await signIn(fakeGoogle().person({ name: 'Ada Lovelace' }));
+    const signedIn = await app('/', { headers: { cookie } });
+    expect(signedIn.headers.get('cache-control')).toBe('private, no-store');
+    expect(await signedIn.text()).toContain('Ada Lovelace');
+    expect(((await app('/')).headers.get('cache-control') ?? '').includes('private')).toBe(false);
+  });
+
   it('lists the seeded course with title, summary, tags, target background, sources, and slop check counts, without signing in', async () => {
     const { status, html } = await page('/');
     expect(status).toBe(200);

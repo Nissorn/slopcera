@@ -10,6 +10,7 @@ import '~/styles/home.css';
 export const prerender = false;
 
 const user = await currentUser(appEnv(env).db, Astro.request);
+if (user) Astro.response.headers.set('cache-control', 'private, no-store');
 const query = CatalogQuery.parse(Object.fromEntries(Astro.url.searchParams));
 const courses = await listCourses(env.DB, query);
 const filtered = query.q !== '' || query.tag !== undefined;
