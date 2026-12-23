@@ -1,11 +1,11 @@
 import {
   Background,
   BlockId,
-  type CourseId,
+  CourseId,
   type CourseProgress,
-  type CourseSlug,
+  CourseSlug,
   type GoogleIdentity,
-  type LessonSlug,
+  LessonSlug,
   type Millis,
   Pace,
   type ProgressRow,
@@ -227,13 +227,13 @@ export async function learnerCourses(db: D1Database, user: UserId, now: Millis, 
 
   return (enrollments as D1Result<EnrollmentRow>).results.flatMap((e) => {
     const current = (lessonsBy.get(e.course_id) ?? []).map((l) => ({
-      slug: l.slug as LessonSlug,
+      slug: LessonSlug.parse(l.slug),
       title: l.title,
       position: l.position + 1,
     }));
     if (current.length === 0) return [];
     const rows: ProgressRow[] = (progressBy.get(e.course_id) ?? []).map((p) => ({
-      slug: p.slug as LessonSlug,
+      slug: LessonSlug.parse(p.slug),
       status: p.status,
       lastBlock: p.last_block_id === null ? null : BlockId.parse(p.last_block_id),
       completedAt: p.completed_at === null ? null : millis(p.completed_at),
@@ -243,7 +243,7 @@ export async function learnerCourses(db: D1Database, user: UserId, now: Millis, 
     return [
       courseProgress({
         enrollment: {
-          course: { id: e.course_id as CourseId, slug: e.slug as CourseSlug, title: e.title },
+          course: { id: CourseId.parse(e.course_id), slug: CourseSlug.parse(e.slug), title: e.title },
           pace: Pace.parse(JSON.parse(e.pace_json)),
           startedAt: millis(e.started_at),
         },
