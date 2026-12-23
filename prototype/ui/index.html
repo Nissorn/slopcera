@@ -32,6 +32,7 @@
     { k: "A", name: "Notion doc + aurora AI", file: "variants/a.html" },
     { k: "B", name: "Coursera path + gradient hero", file: "variants/b.html" },
     { k: "C", name: "Siri glass focus mode", file: "variants/c.html" },
+    { k: "D", name: "Chosen: C home + B learning", file: "variants/d.html" },
   ];
   const f = document.getElementById("f"), label = document.getElementById("label");
   const idx = () => Math.max(0, V.findIndex(v => v.k === (new URLSearchParams(location.search).get("variant") || "A")));
