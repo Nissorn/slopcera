@@ -42,6 +42,7 @@ export {
   millis,
   paceStatus,
   type CourseProgress,
+  type GoogleIdentity,
   type LessonProgress,
   type LessonState,
   type PaceStatus,

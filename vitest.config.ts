@@ -13,7 +13,11 @@ export default defineConfig({
       config: true,
       main: `./${OUT}/bundle/entry.mjs`,
       miniflare: {
-        bindings: { TEST_MIGRATIONS: migrations },
+        bindings: {
+          TEST_MIGRATIONS: migrations,
+          GOOGLE_CLIENT_ID: 'test-google-client-id',
+          GOOGLE_CLIENT_SECRET: 'test-google-client-secret',
+        },
         // The adapter adds ASSETS at build time, so cloudflare.config.ts does not declare it.
         assets: { directory: `./${OUT}/assets`, binding: 'ASSETS' },
       },

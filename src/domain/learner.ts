@@ -69,6 +69,12 @@ export interface User {
   background: Background | null;
 }
 
+export interface GoogleIdentity {
+  sub: string;
+  email: string;
+  name: string;
+}
+
 export type LessonState = 'not_started' | 'in_progress' | 'complete';
 
 export interface LessonProgress {
