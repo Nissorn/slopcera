@@ -10,7 +10,7 @@ async function start(root: HTMLElement): Promise<void> {
   root.dataset.state = 'loading';
   const lesson = root.dataset.lessonId;
   const ready = load(root.dataset.course!);
-  watchQuiz(lesson, ready);
+  reportQuizChoices(lesson, ready);
   if (lesson) watchReading(lesson, ready);
 
   const snapshot = await ready;
@@ -50,7 +50,7 @@ async function post(body: unknown): Promise<boolean> {
 const enrolled = (s: LearnerSnapshot | null): boolean => s?.signedIn === true && s.course !== null;
 
 /** Quiz feedback is CSS from the static page. This only reports the choice, and never awaits it or touches `.feedback`. */
-function watchQuiz(lesson: string | undefined, ready: Promise<LearnerSnapshot | null>): void {
+function reportQuizChoices(lesson: string | undefined, ready: Promise<LearnerSnapshot | null>): void {
   if (!lesson) return;
   document.addEventListener('change', (event) => {
     const input = event.target;
