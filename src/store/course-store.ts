@@ -1,17 +1,22 @@
-import { type CourseId, type DraftCourse, type VerifiedCourse, qualifiedClaimId, withCounts } from '~/domain';
+import { type DraftCourse, type VerifiedCourse, equationClaimId, qualifiedClaimId, withCounts } from '~/domain';
 import { type Stmt, stmt } from './statements';
 
 export type CourseWrite =
   | { kind: 'seed'; course: VerifiedCourse; version: number; publishedAt: number }
-  | { kind: 'draft'; course: DraftCourse; courseId: CourseId; ownerUserId: string; sourceKind: 'pdf' | 'import' | 'mcp' };
+  | { kind: 'draft'; course: DraftCourse; ownerUserId: string; sourceKind: 'pdf' | 'import' | 'mcp' };
 
 const DRAFT_VERSION = `(SELECT version FROM course_version WHERE course_id = ?1 AND published_at IS NULL)`;
 
+/**
+ * A seed write replaces the published version and everything it names. A draft write fills the one
+ * draft version (opening one after the published version if needed) and leaves the live course row,
+ * its sources, and every stored source doc as they are: publish copies the draft's meta and doc ids.
+ */
 // ON CONFLICT DO UPDATE, not INSERT OR REPLACE: REPLACE does not fire DELETE triggers, which would desync chunk_fts.
 export function courseStatements(write: CourseWrite): Stmt[] {
   const { course } = write;
   const seed = write.kind === 'seed';
-  const courseId = seed ? course.meta.slug : write.courseId;
+  const courseId = course.meta.slug;
   const V = seed ? String(write.version) : DRAFT_VERSION;
   const now = seed ? write.publishedAt : Date.now();
   const m = course.meta;
@@ -36,11 +41,9 @@ export function courseStatements(write: CourseWrite): Stmt[] {
       : stmt(
           `INSERT INTO course (id, slug, owner_user_id, title, summary, tags_json, target_background, prerequisites_note,
                                status, current_version, source_kind, created_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'draft', NULL, ?9, ?10, ?10)
-           ON CONFLICT(id) DO UPDATE SET title = excluded.title, summary = excluded.summary, tags_json = excluded.tags_json,
-             target_background = excluded.target_background, prerequisites_note = excluded.prerequisites_note,
-             updated_at = excluded.updated_at`,
-          courseId, m.slug, write.ownerUserId, m.title, m.summary, JSON.stringify(m.tags), m.targetBackground,
+           VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'draft', NULL, ?8, ?9, ?9)
+           ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at WHERE course.owner_user_id = excluded.owner_user_id`,
+          courseId, write.ownerUserId, m.title, m.summary, JSON.stringify(m.tags), m.targetBackground,
           m.prerequisitesNote, write.sourceKind, now,
         ),
   );
@@ -54,11 +57,13 @@ export function courseStatements(write: CourseWrite): Stmt[] {
         )
       : // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
         stmt(
-          `INSERT INTO course_version (course_id, version, published_at, report_json)
-           SELECT ?1, COALESCE(${DRAFT_VERSION}, (SELECT COALESCE(MAX(version), 0) + 1 FROM course_version WHERE course_id = ?1)), NULL, NULL
+          `INSERT INTO course_version (course_id, version, published_at, report_json, meta_json, doc_ids_json, rev)
+           SELECT ?1, COALESCE(${DRAFT_VERSION}, (SELECT COALESCE(MAX(version), 0) + 1 FROM course_version WHERE course_id = ?1)),
+                  NULL, NULL, ?2, ?3, 1
             WHERE true
-           ON CONFLICT(course_id, version) DO UPDATE SET report_json = NULL`,
-          courseId,
+           ON CONFLICT(course_id, version) DO UPDATE SET report_json = NULL, meta_json = excluded.meta_json,
+             doc_ids_json = excluded.doc_ids_json, rev = course_version.rev + 1`,
+          courseId, JSON.stringify(m), JSON.stringify(course.sources.map((d) => d.id)),
         ),
   );
 
@@ -70,15 +75,9 @@ export function courseStatements(write: CourseWrite): Stmt[] {
               json_extract(value, '$.sha256'), json_extract(value, '$.pageCount'), json_extract(value, '$.license'),
               json_extract(value, '$.macros'), json_extract(value, '$.ingest')
          FROM json_each(?1) WHERE true
-       ON CONFLICT(id) DO UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
-         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest`,
+       ON CONFLICT(id) DO ${seed ? `UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
+         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest` : 'NOTHING'}`,
       JSON.stringify(docs),
-    ),
-    stmt(`DELETE FROM course_source WHERE course_id = ?1`, courseId),
-    stmt(
-      `INSERT INTO course_source (course_id, doc_id, position) SELECT ?1, value, key FROM json_each(?2)`,
-      courseId,
-      JSON.stringify(course.sources.map((d) => d.id)),
     ),
     // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
     stmt(
@@ -87,11 +86,21 @@ export function courseStatements(write: CourseWrite): Stmt[] {
               json_extract(value, '$.ordinal'), json_extract(value, '$.kind'), json_extract(value, '$.md'),
               json_extract(value, '$.flags')
          FROM json_each(?1) WHERE true
-       ON CONFLICT(id) DO UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
-         md = excluded.md, flags_json = excluded.flags_json`,
+       ON CONFLICT(id) DO ${seed ? `UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
+         md = excluded.md, flags_json = excluded.flags_json` : 'NOTHING'}`,
       JSON.stringify(chunks),
     ),
   );
+  if (seed) {
+    out.push(
+      stmt(`DELETE FROM course_source WHERE course_id = ?1`, courseId),
+      stmt(
+        `INSERT INTO course_source (course_id, doc_id, position) SELECT ?1, value, key FROM json_each(?2)`,
+        courseId,
+        JSON.stringify(course.sources.map((d) => d.id)),
+      ),
+    );
+  }
 
   // UNIQUE (course_id, version, position) would reject an in-place reorder, so positions go negative first.
   const rows = JSON.stringify(
@@ -160,14 +169,25 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   );
 
   if (seed) {
-    const accepted = write.course.verification.lessons.flatMap((l) =>
-      l.claims.flatMap((c) => (c.accepted ? [{ claimId: qualifiedClaimId(l.lesson, c.claimId), reason: c.accepted.reason }] : [])),
+    const latexOf = new Map(
+      write.course.lessons.flatMap((l) => l.blocks.flatMap((b) => (b.kind === 'equation' ? [[`${l.slug}/${b.id}`, b.latex] as const] : []))),
     );
+    const accepted = write.course.verification.lessons.flatMap((l) => [
+      ...l.claims.flatMap((c) =>
+        c.accepted ? [{ claimId: qualifiedClaimId(l.lesson, c.claimId), text: c.text, reason: c.accepted.reason }] : [],
+      ),
+      ...l.equations.flatMap((e) =>
+        e.accepted
+          ? [{ claimId: qualifiedClaimId(l.lesson, equationClaimId(e.blockId)), text: latexOf.get(`${l.lesson}/${e.blockId}`) ?? '', reason: e.accepted.reason }]
+          : [],
+      ),
+    ]);
     out.push(
       stmt(`DELETE FROM accepted_claim WHERE course_id = ?1 AND version = ?2`, courseId, write.version),
       stmt(
-        `INSERT INTO accepted_claim (course_id, version, claim_id, reason, accepted_at)
-         SELECT ?1, ?2, json_extract(value, '$.claimId'), json_extract(value, '$.reason'), ?3 FROM json_each(?4)`,
+        `INSERT INTO accepted_claim (course_id, version, claim_id, reason, accepted_at, claim_text)
+         SELECT ?1, ?2, json_extract(value, '$.claimId'), json_extract(value, '$.reason'), ?3, json_extract(value, '$.text')
+           FROM json_each(?4)`,
         courseId, write.version, write.publishedAt, JSON.stringify(accepted),
       ),
     );

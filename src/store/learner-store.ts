@@ -89,7 +89,9 @@ export async function enroll(db: D1Database, user: UserId, course: CourseSlug, p
 }
 
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
-const ENROLLED_LESSON = `FROM lesson l JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1`;
+// A draft lesson row exists before publish; learners can only write against published versions.
+const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
+const ENROLLED_LESSON = `FROM lesson l ${PUBLISHED} JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1`;
 
 function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now: Millis): D1PreparedStatement {
   const { event } = write;
@@ -117,7 +119,7 @@ function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now
         .prepare(
           `INSERT OR IGNORE INTO quiz_attempt (id, user_id, quiz_item_id, chosen, correct, source, created_at)
            SELECT ?1 || ':' || ?5, ?1, q.id, ?4, q.correct = ?4, 'web', ?6
-             FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1
+             FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id ${PUBLISHED} JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1
             WHERE q.lesson_id = ?2 AND q.id = ?2 || '#' || ?3`,
         )
         .bind(user, write.lesson, event.item, event.chosen, event.attemptId, now);
@@ -141,7 +143,7 @@ async function whyNoRowChanged(db: D1Database, user: UserId, write: ProgressWrit
   const block = write.event.kind === 'read' ? write.event.block : null;
   const found = await db
     .prepare(
-      `SELECT (SELECT count(*) FROM lesson WHERE id = ?2) AS lesson,
+      `SELECT (SELECT count(*) FROM lesson l ${PUBLISHED} WHERE l.id = ?2) AS lesson,
               (SELECT count(*) FROM quiz_item WHERE id = ?3) AS item,
               (SELECT count(*) FROM lesson l WHERE l.id = ?2 AND ${hasBlock(4)}) AS block,
               (SELECT count(*) ${ENROLLED_LESSON} WHERE l.id = ?2) AS enrolled`,

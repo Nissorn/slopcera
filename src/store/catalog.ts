@@ -7,6 +7,10 @@ export const CatalogQuery = z.object({
     .optional()
     .transform((s) => s?.trim().slice(0, 120) ?? ''),
   tag: z.string().max(40).optional(),
+  verified: z
+    .string()
+    .optional()
+    .transform((v) => v === '1'),
 });
 export type CatalogQuery = z.infer<typeof CatalogQuery>;
 
@@ -57,6 +61,7 @@ export async function listCourses(db: D1Database, query: CatalogQuery): Promise<
 
   const join = match ? `JOIN catalog_fts ON catalog_fts.course_id = c.id AND catalog_fts MATCH ${bind(match)}` : '';
   const tag = query.tag ? `AND EXISTS (SELECT 1 FROM json_each(c.tags_json) WHERE value = ${bind(query.tag)})` : '';
+  const verified = query.verified ? 'AND v.n_contradicted = 0' : '';
   const order = match ? 'bm25(catalog_fts), ' : '';
 
   const { results } = await db
@@ -70,7 +75,7 @@ export async function listCourses(db: D1Database, query: CatalogQuery): Promise<
          FROM course c
          JOIN course_version v ON v.course_id = c.id AND v.version = c.current_version
          ${join}
-        WHERE c.status = 'published' ${tag}
+        WHERE c.status = 'published' ${tag} ${verified}
         ORDER BY ${order}v.published_at DESC, c.title
         LIMIT 50`,
     )

@@ -75,11 +75,11 @@ describe('writing a course and listing it', () => {
     const { verification: _v, ...draft } = structuredClone(rawCourse());
     draft.meta.slug = 'drafty';
     const write = () =>
-      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), courseId: CourseId.parse('drafty-id'), ownerUserId: 'u1', sourceKind: 'import' });
+      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), ownerUserId: 'u1', sourceKind: 'import' });
     await runStatements(env.DB, write());
     await runStatements(env.DB, write());
     expect(await card('drafty')).toBeUndefined();
-    const versions = await env.DB.prepare(`SELECT version, report_json FROM course_version WHERE course_id = 'drafty-id'`).all();
+    const versions = await env.DB.prepare(`SELECT version, report_json FROM course_version WHERE course_id = 'drafty'`).all();
     expect(versions.results, 'second draft write reuses the one draft version').toEqual([{ version: 1, report_json: null }]);
   });
 
@@ -96,11 +96,11 @@ describe('writing a course and listing it', () => {
     draft.meta.slug = 'keyed-draft';
     await runStatements(
       env.DB,
-      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), courseId: CourseId.parse('keyed-draft-id'), ownerUserId: 'u-keyed', sourceKind: 'import' }),
+      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), ownerUserId: 'u-keyed', sourceKind: 'import' }),
     );
-    const drafted = await env.DB.prepare(`SELECT id FROM lesson WHERE course_id = 'keyed-draft-id' ORDER BY position`).all<{ id: string }>();
+    const drafted = await env.DB.prepare(`SELECT id FROM lesson WHERE course_id = 'keyed-draft' ORDER BY position`).all<{ id: string }>();
     expect(drafted.results.map((r) => r.id)).toEqual(
-      draft.lessons.map((l) => lessonRowId(CourseId.parse('keyed-draft-id'), 1, LessonSlug.parse(l.slug))),
+      draft.lessons.map((l) => lessonRowId(CourseId.parse('keyed-draft'), 1, LessonSlug.parse(l.slug))),
     );
   });
 
@@ -111,11 +111,11 @@ describe('writing a course and listing it', () => {
     const { verification: _v, ...draft } = structuredClone(rawCourse());
     draft.meta.slug = 'report-draft';
     const write = () =>
-      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), courseId: CourseId.parse('report-id'), ownerUserId: 'u-report', sourceKind: 'import' });
+      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), ownerUserId: 'u-report', sourceKind: 'import' });
     await runStatements(env.DB, write());
-    await env.DB.prepare(`UPDATE course_version SET report_json = '{"checked":true}' WHERE course_id = 'report-id'`).run();
+    await env.DB.prepare(`UPDATE course_version SET report_json = '{"checked":true}' WHERE course_id = 'report-draft'`).run();
     await runStatements(env.DB, write());
-    const row = await env.DB.prepare(`SELECT report_json FROM course_version WHERE course_id = 'report-id'`).all();
+    const row = await env.DB.prepare(`SELECT report_json FROM course_version WHERE course_id = 'report-draft'`).all();
     expect(row.results).toEqual([{ report_json: null }]);
   });
 
