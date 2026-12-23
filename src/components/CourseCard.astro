@@ -1,0 +1,44 @@
+---
+import { BACKGROUND_LABELS } from '~/domain';
+import { href } from '~/reader';
+import type { CourseCard } from '~/store';
+import SlopCounts from './SlopCounts.astro';
+
+interface Props {
+  card: CourseCard;
+}
+const { card } = Astro.props;
+
+const HUES = [
+  ['--g1', '--g2'],
+  ['--g2', '--g3'],
+  ['--g3', '--g4'],
+  ['--g4', '--g1'],
+] as const;
+const [h1, h2] = HUES[[...card.slug].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]!;
+---
+<article class="course-card glass">
+  <div class="art" style={`--h1:var(${h1});--h2:var(${h2})`}>
+    <span class="background">For {BACKGROUND_LABELS[card.targetBackground]} background</span>
+  </div>
+  <ul class="tags" aria-label="Tags">
+    {card.tags.map((t) => <li><a href={`/?tag=${encodeURIComponent(t)}`}>{t}</a></li>)}
+  </ul>
+  <h2><a href={href(card.slug)}>{card.title}</a></h2>
+  <p class="summary">{card.summary}</p>
+  <div class="meta">
+    <p class="sources">
+      From{' '}
+      {card.sources.map((s, i) => (
+        <>
+          {i > 0 && ', '}
+          {s.url ? <a href={s.url}>{s.title}</a> : <span>{s.title}</span>}
+        </>
+      ))}
+    </p>
+    <p class="lesson-count">{card.lessonCount} {card.lessonCount === 1 ? 'lesson' : 'lessons'}</p>
+  </div>
+  <div class="foot">
+    <SlopCounts counts={card.counts} />
+  </div>
+</article>

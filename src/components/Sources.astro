@@ -1,0 +1,20 @@
+---
+// Without the Popover API the attribute is ignored and chunks list inline.
+import type { LessonView } from '~/reader';
+interface Props {
+  chunks: LessonView['sources'];
+}
+---
+{Astro.props.chunks.length > 0 && (
+  <section class="sources" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources for this lesson</h2>
+    {Astro.props.chunks.map((c) => (
+      <div popover id={c.popoverId} class="source-chunk" data-page={c.page}>
+        <p class="source-title">
+          {c.docUrl ? <a href={c.docUrl}>{c.docTitle}</a> : c.docTitle}, page {c.page}
+        </p>
+        <div class="source-text" set:html={c.html} />
+      </div>
+    ))}
+  </section>
+)}

@@ -25,13 +25,25 @@ cd slopcera
 
 The first `./dev up` builds the container, which takes about a minute. Later runs start in a few seconds.
 
-Then log in to Cloudflare, once per fresh clone:
+Then install packages and set up the local database:
 
 ```sh
-./dev run npx wrangler login --device
+./dev run npm install
+./dev run npm run db:local
 ```
 
-Wrangler prints a URL and a code. Open the URL in your Mac browser, check that the code matches, and approve it.
+`db:local` applies the migrations in `migrations/` and loads the seeded course from `seed/courses/` into a local D1 database under `.cloudflare/state`. Run it again after you change a migration or a seed course.
+
+### Cloudflare credentials
+
+Commands that reach your Cloudflare account (deploy, remote database, `wrangler tail`) read an API token from `.env` in the repo root. Git ignores this file.
+
+```sh
+CLOUDFLARE_API_TOKEN=...
+CLOUDFLARE_ACCOUNT_ID=...
+```
+
+Create the token in the Cloudflare dashboard with a custom policy. It needs these account permissions: Workers Scripts Edit, D1 Edit, Workers Tail Read, and Account Settings Read. It also needs these user permissions: Memberships Read and User Details Read. Your account ID is on the account home page.
 
 ### Commands
 
@@ -40,8 +52,8 @@ Wrangler prints a URL and a code. Open the URL in your Mac browser, check that t
 | `./dev up` | Build and start the container. |
 | `./dev sh` | Open a shell inside the container. Type `exit` to leave. |
 | `./dev run <cmd>` | Run one command inside the container, for example `./dev run npm install` or `./dev run npm test`. Starts the container if it is stopped. |
-| `./dev down` | Stop the container. Keeps installed packages and your Cloudflare login. |
-| `./dev clean` | Delete the container, its image, and all its volumes. You must log in to Cloudflare again afterward. |
+| `./dev down` | Stop the container. Keeps installed packages and the local database. |
+| `./dev clean` | Delete the container, its image, and all its volumes. |
 
 Edit code on your Mac with any editor. The repo folder is mounted into the container at `/app`, so changes show up in both places at once.
 
@@ -51,10 +63,10 @@ The container forwards these ports to your Mac:
 
 | Port | Use | Start it with |
 | --- | --- | --- |
-| 4321 | Astro dev server | `./dev run npx astro dev --host 0.0.0.0 --port 4321` |
-| 8787 | `wrangler dev` | `./dev run npx wrangler dev --ip 0.0.0.0 --port 8787` |
+| 4321 | Astro dev server, or a preview of the production build | `./dev run npm run dev`, or `./dev run npm run build && ./dev run npm run preview` |
+| 8787 | Spare | |
 
-Open `http://localhost:4321` or `http://localhost:8787` in your Mac browser. A server must bind to `0.0.0.0`. If it binds to `localhost`, it is reachable only inside the container. To forward another port, add it under `ports` in `compose.yaml` and run `./dev down && ./dev up`.
+Both servers run the Worker in the Cloudflare runtime with the local D1 database. Open `http://localhost:4321` in your Mac browser. A server must bind to `0.0.0.0`. If it binds to `localhost`, it is reachable only inside the container. To forward another port, add it under `ports` in `compose.yaml` and run `./dev down && ./dev up`.
 
 ### Secrets
 
@@ -67,7 +79,48 @@ GEMINI_API_KEY=...         # ticket #4
 OPENROUTER_API_KEY=...     # ticket #5
 ```
 
-Deployed secrets go to Cloudflare with `./dev run npx wrangler secret put <NAME>`.
+Deployed secrets go to Cloudflare with `./dev run npx wrangler secret put <NAME> --name slopcera`.
+
+### Check and test
+
+| Command | What it does |
+| --- | --- |
+| `./dev run npm test` | Build the site, then run every test in the Cloudflare Workers runtime with a real D1 database. |
+| `./dev run npx vitest run test/http/lesson.test.ts` | Run one test file. Run `npm run build` first, because the HTTP tests use the built Worker. |
+| `./dev run npm run typecheck` | Type-check the TypeScript and Astro files. |
+| `./dev run npm run check:model-ids` | Fail if a model ID from `config/models.json` appears in `src/`. |
+
+CI runs the same checks on every push (`.github/workflows/ci.yml`).
+
+### Deploy
+
+Every push to `main` deploys after CI passes. The deploy job builds the site, applies new migrations, reloads the seeded courses into the remote D1 database, and deploys the Worker to `https://slopcera.nskrvyt.workers.dev`. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, with the same values as `.env`.
+
+To deploy by hand from the container:
+
+```sh
+./dev run npm run build
+./dev run npm run db:remote
+./dev run npm run deploy
+```
+
+The D1 database ID is in `package.json` under `config.d1`. `cloudflare.config.ts` and the npm scripts read it from there.
+
+`docs/cpu.md` records CPU time per route and explains how to measure it with `wrangler tail`.
+
+### Where the code lives
+
+| Path | Contents |
+| --- | --- |
+| `src/domain/` | Zod schemas for courses, lessons, blocks, quizzes, chunks, and the verification report. Every type comes from these schemas. |
+| `src/store/` | The only code that writes SQL: course writes, catalog search, and the AI cache. |
+| `src/reader/` | Turns a course into the lesson page's view model at build time. |
+| `src/ai/` | The model registry, the AI client (cache, `DEMO_MODE`, AI Gateway, fallback), provider interfaces, and scripted fakes. |
+| `src/pages/`, `src/components/`, `src/client/` | Astro pages and components, and the small browser scripts for KaTeX and the copy button. |
+| `config/models.json` | Which provider and model each AI step uses, plus limits. Model IDs live only here. |
+| `migrations/` | D1 schema for the full data model. |
+| `seed/courses/` | Seeded courses. Each file becomes static pages and D1 rows. |
+| `test/` | Tests at the Worker HTTP seam, the AI client, the store, and the domain schemas. |
 
 ### Clean up when you finish
 
@@ -85,5 +138,6 @@ To work on the project again, clone it and run `./dev up`.
 
 - **`Cannot connect to the Docker daemon`**: OrbStack is not running. Open OrbStack and try again.
 - **`port is already allocated`**: another program on your Mac is using 4321 or 8787. Stop that program, or change the port in `compose.yaml`.
-- **The page does not load from the Mac**: the dev server is bound to `localhost`. Restart it with `--host 0.0.0.0` (Astro) or `--ip 0.0.0.0` (wrangler).
+- **The page does not load from the Mac**: the dev server is bound to `localhost`. Start it with `npm run dev`, which binds to `0.0.0.0`.
+- **The catalog is empty or a table is missing**: run `./dev run npm run db:local`.
 - **Packages look stale after changing `package.json`**: run `./dev run npm install`.

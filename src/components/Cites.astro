@@ -1,0 +1,9 @@
+---
+import type { CiteRef } from '~/reader';
+interface Props {
+  cites: readonly CiteRef[];
+}
+---
+{Astro.props.cites.map((c) => (
+  <button class="cite" type="button" popovertarget={c.popoverId} aria-label={`Source, page ${c.page}`}>p. {c.page}</button>
+))}

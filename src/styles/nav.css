@@ -1,0 +1,199 @@
+.nav {
+  z-index: 30;
+  animation: morph 0.38s var(--ease) both;
+}
+
+.nav-in {
+  display: flex;
+  align-items: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: none;
+  background: conic-gradient(from var(--a), var(--g1), var(--g2), var(--g3), var(--g4), var(--g1));
+  animation: spin 10s linear infinite;
+  box-shadow: 0 0 10px rgba(138, 92, 246, 0.35);
+}
+
+.links {
+  display: flex;
+  gap: 4px;
+}
+
+.links a {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.links a:hover,
+.links a[aria-current] {
+  color: var(--ink);
+}
+
+.nsearch {
+  position: relative;
+  flex: 1;
+  max-width: 400px;
+  margin-left: auto;
+}
+
+.nsearch input {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  border-radius: 999px;
+  padding: 8px 14px 8px 36px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  color: var(--ink);
+}
+
+.nsearch input:focus {
+  border-color: #bdbdb8;
+  background: #fff;
+}
+
+.nsearch .icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.sbtn {
+  display: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  place-items: center;
+  flex: none;
+  color: var(--muted);
+}
+
+.sbtn:hover {
+  background: var(--hover);
+}
+
+.nav[data-state='bar'] {
+  position: sticky;
+  top: 0;
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav[data-state='bar'] .nav-in {
+  max-width: 1320px;
+  margin: 0 auto;
+  height: var(--nav-h);
+  gap: 22px;
+  padding: 0 24px;
+}
+
+.nav[data-state='bar'] .links a:hover,
+.nav[data-state='bar'] .links a[aria-current] {
+  background: var(--hover);
+}
+
+.nav[data-state='pill'] {
+  position: fixed;
+  top: 14px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
+
+.nav[data-state='pill'] .nav-in {
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+}
+
+.nav[data-state='pill'] .links {
+  background: rgba(31, 31, 30, 0.05);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 0;
+}
+
+.nav[data-state='pill'] .links a {
+  border-radius: 999px;
+  font-size: 13.5px;
+  padding: 6px 13px;
+}
+
+.nav[data-state='pill'] .links a[aria-current] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.nav[data-state='pill'] .nsearch {
+  display: none;
+}
+
+.nav[data-state='pill'] .sbtn {
+  display: grid;
+}
+
+@keyframes spin {
+  to {
+    --a: 360deg;
+  }
+}
+
+@keyframes morph {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+@media (max-width: 860px) {
+  .nav[data-state='bar'] .nav-in {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .nav .nsearch {
+    display: none;
+  }
+  .nav .sbtn {
+    display: grid;
+  }
+  .links {
+    margin-left: auto;
+  }
+  .nav[data-state='pill'] .links {
+    margin-left: 0;
+  }
+  .nav[data-state='pill'] .nav-in {
+    gap: 6px;
+    padding: 5px 6px 5px 10px;
+  }
+}

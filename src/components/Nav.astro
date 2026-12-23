@@ -1,0 +1,30 @@
+---
+/**
+ * The one nav. `pill` floats on the home page, `bar` is the flat sticky top bar everywhere else.
+ * Styles: src/styles/nav.css.
+ */
+interface Props {
+  state: 'pill' | 'bar';
+}
+const { state } = Astro.props;
+const here = Astro.url.pathname;
+const items = [{ label: 'Explore', href: '/' }];
+---
+<header class="nav" data-state={state}>
+  <div class="nav-in">
+    <a class="brand" href="/" aria-label="Slopsera home">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">Slopsera</span>
+    </a>
+    <nav class="links" aria-label="Main">
+      {items.map((i) => <a href={i.href} aria-current={i.href === here ? 'page' : undefined}>{i.label}</a>)}
+    </nav>
+    <form class="nsearch" role="search" action="/" method="get">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input type="search" name="q" placeholder="Search courses, papers, topics" aria-label="Search courses" />
+    </form>
+    <a class="sbtn" href="/#search" aria-label="Search courses">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+    </a>
+  </div>
+</header>

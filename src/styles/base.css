@@ -1,0 +1,347 @@
+@property --a {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --paper: #fbfbfa;
+  --surface: #fff;
+  --ink: #1f1f1e;
+  --ink-h: #3a3a38;
+  --muted: #6b6b68;
+  --border: #ececea;
+  --hover: #f4f4f2;
+  --g1: #4f8cff;
+  --g2: #8a5cf6;
+  --g3: #e957a6;
+  --g4: #ff9f5a;
+  --aurora: linear-gradient(110deg, var(--g1), var(--g2) 38%, var(--g3) 70%, var(--g4));
+  --ok: #1f9d55;
+  --okb: #e8f6ee;
+  --warn: #b7791f;
+  --warnb: #fdf3e1;
+  --bad: #d64545;
+  --badb: #fdecec;
+  --unv: #6b7280;
+  --unvb: #f1f2f4;
+  --r: 12px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-line: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 10px 40px -12px rgba(40, 40, 80, 0.18),
+    0 2px 6px rgba(40, 40, 80, 0.04);
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --nav-h: 60px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.6 Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--g2);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.page-title {
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+}
+
+.section-title {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 860px) {
+  .page-title {
+    font-size: 36px;
+  }
+  .section-title {
+    font-size: 21px;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: transform 0.15s var(--ease);
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.btn.primary:hover {
+  background: var(--ink-h);
+}
+
+.btn.sm {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+.pill[data-status='supported'],
+.pill[data-status='verbatim'] {
+  color: var(--ok);
+  background: var(--okb);
+}
+
+.pill[data-status='unsupported'] {
+  color: var(--warn);
+  background: var(--warnb);
+}
+
+.pill[data-status='contradicted'],
+.pill[data-status='mismatch'] {
+  color: var(--bad);
+  background: var(--badb);
+}
+
+.pill[data-status='unverified'] {
+  color: var(--unv);
+  background: var(--unvb);
+}
+
+.slop-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  gap: 2px;
+  background: var(--unvb);
+}
+
+.slop-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.slop-bar i[data-count='unsupported'] {
+  background: #e0b75f;
+}
+
+.slop-bar i[data-count='contradicted'] {
+  background: var(--bad);
+}
+
+.slop-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.slop-counts li::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: #cfcfcb;
+}
+
+.slop-counts li[data-count='supported']::before {
+  background: var(--ok);
+}
+
+.slop-counts li[data-count='unsupported']::before {
+  background: #e0b75f;
+}
+
+.slop-counts li[data-count='contradicted']::before {
+  background: var(--bad);
+}
+
+.slop-counts li[data-nonzero='true'][data-count='contradicted'] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.slop-counts[data-layout='rows'] {
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.slop-counts[data-layout='rows'] li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slop-counts[data-layout='rows'] li::before {
+  display: none;
+}
+
+.slop-counts[data-layout='rows'] .label::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: transparent;
+}
+
+.slop-counts[data-layout='rows'] li[data-count='supported'] .label::before {
+  background: var(--ok);
+}
+
+.slop-counts[data-layout='rows'] li[data-count='unsupported'] .label::before {
+  background: #e0b75f;
+}
+
+.slop-counts[data-layout='rows'] li[data-count='contradicted'] .label::before {
+  background: var(--bad);
+}
+
+.slop-counts[data-layout='rows'] li:not([data-count='supported'], [data-count='unsupported'], [data-count='contradicted']) .label {
+  color: var(--muted);
+}
+
+.slop-counts[data-layout='rows'] b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.slop-counts[data-layout='legend'] li[data-nonzero='false']:not([data-count='supported'], [data-count='unsupported'], [data-count='contradicted']) {
+  display: none;
+}

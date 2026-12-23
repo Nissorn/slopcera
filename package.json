@@ -1,0 +1,39 @@
+{
+  "name": "slopcera",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "config": {
+    "d1": "c3b5cb54-aae3-4f76-890f-9b442151e875"
+  },
+  "scripts": {
+    "dev": "astro dev --host 0.0.0.0 --port 4321",
+    "build": "astro build",
+    "preview": "astro preview --host 0.0.0.0 --port 4321",
+    "typecheck": "astro check",
+    "check:model-ids": "vite-node -c scripts/vite.config.ts scripts/check-model-ids.ts",
+    "seed:sql": "mkdir -p .generated && vite-node -c scripts/vite.config.ts scripts/seed-sql.ts > .generated/seed.sql",
+    "db:local": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 --local && cf d1 raw $npm_package_config_d1 --local --sql \"$(cat .generated/seed.sql)\" > /dev/null",
+    "test": "astro build && vitest run",
+    "deploy:dry": "cf deploy --dry-run",
+    "db:remote": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 && cf d1 raw $npm_package_config_d1 --sql \"$(cat .generated/seed.sql)\" > /dev/null",
+    "deploy": "cf deploy --prebuilt"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "astro": "^7.5.3",
+    "katex": "^0.19.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/katex": "^0.16.8",
+    "cf": "^1.3.0",
+    "typescript": "^6.0.3",
+    "vite-node": "^6.0.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  }
+}

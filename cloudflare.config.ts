@@ -1,0 +1,15 @@
+import { bindings, defineConfig } from 'cf/config';
+import models from './config/models.json' with { type: 'json' };
+import pkg from './package.json' with { type: 'json' };
+
+export default defineConfig({
+  worker: {
+    name: 'slopcera',
+    compatibilityDate: '2026-12-01',
+    env: {
+      DEMO_MODE: bindings.text('false'),
+      MODEL_REGISTRY: bindings.json(models),
+      DB: bindings.d1({ name: 'slopcera', id: pkg.config.d1 }),
+    },
+  },
+});

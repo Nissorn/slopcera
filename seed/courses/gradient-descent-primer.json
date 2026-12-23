@@ -1,0 +1,639 @@
+{
+  "meta": {
+    "slug": "gradient-descent-primer",
+    "title": "Gradient descent in three lessons",
+    "summary": "A short fixture course on how gradient descent works, how the step size decides whether it converges, and how momentum changes the update.",
+    "tags": [
+      "optimization",
+      "machine-learning",
+      "calculus"
+    ],
+    "targetBackground": "cs",
+    "prerequisitesNote": "Comfort with derivatives of a function of one or more variables."
+  },
+  "sources": [
+    {
+      "id": "ddc9c6f3",
+      "title": "A short primer on gradient descent",
+      "url": null,
+      "sha256": "ddc9c6f37ae32d140d6c190e24f64bfabef865b4b34c26a8ca5467c6c17e7704",
+      "pageCount": 6,
+      "license": "CC-BY-4.0",
+      "macros": {},
+      "ingest": "hand-written",
+      "chunks": [
+        {
+          "id": "ddc9c6f3-p1-c0",
+          "page": 1,
+          "ordinal": 0,
+          "kind": "text",
+          "md": "Gradient descent is an iterative method for minimizing a differentiable function. Starting from a guess, it repeatedly moves in the direction in which the function decreases fastest."
+        },
+        {
+          "id": "ddc9c6f3-p2-c1",
+          "page": 2,
+          "ordinal": 1,
+          "kind": "equation",
+          "md": "$$x_{k+1} = x_k - \\eta \\nabla f(x_k)$$"
+        },
+        {
+          "id": "ddc9c6f3-p2-c2",
+          "page": 2,
+          "ordinal": 2,
+          "kind": "text",
+          "md": "The positive number $\\eta$ is called the step size or learning rate. Each update moves the point against the gradient by a distance proportional to $\\eta$."
+        },
+        {
+          "id": "ddc9c6f3-p3-c3",
+          "page": 3,
+          "ordinal": 3,
+          "kind": "text",
+          "md": "On the quadratic $f(x) = \\tfrac{\\lambda}{2}x^2$ with $\\lambda > 0$ the update reduces to a scaling of the current point. The iterates converge to the minimum when $0 < \\eta < 2/\\lambda$ and diverge when $\\eta > 2/\\lambda$."
+        },
+        {
+          "id": "ddc9c6f3-p3-c4",
+          "page": 3,
+          "ordinal": 4,
+          "kind": "equation",
+          "md": "$$x_{k+1} = (1 - \\eta \\lambda)\\, x_k$$"
+        },
+        {
+          "id": "ddc9c6f3-p4-c5",
+          "page": 4,
+          "ordinal": 5,
+          "kind": "text",
+          "md": "If the step size is too large, the iterates overshoot the minimum and the loss can grow. If it is too small, progress is slow and many iterations are needed."
+        },
+        {
+          "id": "ddc9c6f3-p5-c6",
+          "page": 5,
+          "ordinal": 6,
+          "kind": "text",
+          "md": "Momentum keeps a running velocity $v_k$ that accumulates past gradients. The velocity is updated first, and the point then moves along it. Steps along a steady direction grow, while steps that keep flipping sign partly cancel. The coefficient $\\beta$ between 0 and 1 sets how much of the old velocity is kept."
+        },
+        {
+          "id": "ddc9c6f3-p5-c7",
+          "page": 5,
+          "ordinal": 7,
+          "kind": "equation",
+          "md": "$$v_{k+1} = \\beta v_k + \\nabla f(x_k), \\qquad x_{k+1} = x_k - \\eta v_{k+1}$$"
+        },
+        {
+          "id": "ddc9c6f3-p6-c8",
+          "page": 6,
+          "ordinal": 8,
+          "kind": "code",
+          "md": "```python\nx = x0\nfor _ in range(steps):\n    x = x - eta * grad(x)\n```"
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "slug": "what-is-gradient-descent",
+      "title": "What gradient descent does",
+      "prerequisites": [],
+      "allowedCites": [
+        "ddc9c6f3-p1-c0",
+        "ddc9c6f3-p2-c1",
+        "ddc9c6f3-p2-c2",
+        "ddc9c6f3-p6-c8"
+      ],
+      "blocks": [
+        {
+          "id": "intro",
+          "kind": "prose",
+          "cites": [
+            "ddc9c6f3-p1-c0"
+          ],
+          "md": "Gradient descent minimizes a differentiable function step by step. It starts from a guess and moves in the direction where the function decreases fastest."
+        },
+        {
+          "id": "rule",
+          "kind": "equation",
+          "origin": "quoted",
+          "cites": [
+            "ddc9c6f3-p2-c1"
+          ],
+          "latex": "x_{k+1} = x_k - \\eta \\nabla f(x_k)"
+        },
+        {
+          "id": "eta",
+          "kind": "prose",
+          "cites": [
+            "ddc9c6f3-p2-c2"
+          ],
+          "md": "The number $\\eta > 0$ is the step size, also called the learning rate. Each update moves the point against the gradient by a distance proportional to $\\eta$."
+        },
+        {
+          "id": "aside",
+          "kind": "prose",
+          "cites": [],
+          "md": "In practice the gradient is often estimated from a small batch of data."
+        },
+        {
+          "id": "loop",
+          "kind": "code",
+          "lang": "python",
+          "cites": [
+            "ddc9c6f3-p6-c8"
+          ],
+          "code": "def gradient_descent(grad, x0, eta, steps):\n    x = x0\n    for _ in range(steps):\n        x = x - eta * grad(x)\n    return x\n"
+        }
+      ],
+      "quiz": [
+        {
+          "id": "direction",
+          "stem": "Which way does one update move the point?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Against the gradient",
+              "misconception": null
+            },
+            {
+              "id": "B",
+              "text": "Along the gradient",
+              "misconception": {
+                "note": "That would climb the function. The rule subtracts $\\eta \\nabla f(x_k)$.",
+                "block": "rule"
+              }
+            },
+            {
+              "id": "C",
+              "text": "Perpendicular to the gradient",
+              "misconception": {
+                "note": "Moving sideways leaves $f$ unchanged to first order, so it makes no steady progress. The method moves where $f$ decreases fastest.",
+                "block": "intro"
+              }
+            },
+            {
+              "id": "D",
+              "text": "Toward the origin",
+              "misconception": {
+                "note": "The origin plays no role. The direction comes from the gradient at the current point.",
+                "block": "rule"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": "The update subtracts a multiple of the gradient, so the point moves where $f$ decreases fastest.",
+          "cites": [
+            "ddc9c6f3-p2-c1"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "step-size",
+      "title": "Choosing the step size",
+      "prerequisites": [
+        "what-is-gradient-descent"
+      ],
+      "allowedCites": [
+        "ddc9c6f3-p3-c3",
+        "ddc9c6f3-p3-c4",
+        "ddc9c6f3-p4-c5"
+      ],
+      "blocks": [
+        {
+          "id": "quadratic",
+          "kind": "prose",
+          "cites": [
+            "ddc9c6f3-p3-c3"
+          ],
+          "md": "On the quadratic $f(x) = \\tfrac{\\lambda}{2}x^2$ with $\\lambda > 0$ the update reduces to a scaling of the current point. The iterates converge to the minimum when $0 < \\eta < 2/\\lambda$."
+        },
+        {
+          "id": "scaling",
+          "kind": "equation",
+          "origin": "quoted",
+          "cites": [
+            "ddc9c6f3-p3-c4"
+          ],
+          "latex": "x_{k+1} = (1 - \\eta \\lambda)\\, x_k"
+        },
+        {
+          "id": "contraction",
+          "kind": "equation",
+          "origin": "derived",
+          "cites": [
+            "ddc9c6f3-p3-c4"
+          ],
+          "latex": "\\lvert 1 - \\eta \\lambda \\rvert < 1"
+        },
+        {
+          "id": "tradeoff",
+          "kind": "prose",
+          "cites": [
+            "ddc9c6f3-p4-c5"
+          ],
+          "md": "A step size that is too large makes the iterates overshoot the minimum. A step size that is too small makes progress slow."
+        },
+        {
+          "id": "start",
+          "kind": "prose",
+          "cites": [],
+          "md": "A common starting point is a step size near $0.01$."
+        }
+      ],
+      "quiz": [
+        {
+          "id": "too-large",
+          "stem": "For $f(x) = \\tfrac{\\lambda}{2}x^2$, what happens when $\\eta > 2/\\lambda$?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The iterates diverge",
+              "misconception": null
+            },
+            {
+              "id": "B",
+              "text": "The iterates converge faster",
+              "misconception": {
+                "note": "Past $2/\\lambda$ each step overshoots by more than it corrects, so $\\lvert 1 - \\eta\\lambda \\rvert > 1$.",
+                "block": "quadratic"
+              }
+            },
+            {
+              "id": "C",
+              "text": "The iterates converge to a different point",
+              "misconception": {
+                "note": "The minimum stays at zero. The scaling factor decides whether the iterates approach it.",
+                "block": "scaling"
+              }
+            },
+            {
+              "id": "D",
+              "text": "The iterates stop moving",
+              "misconception": {
+                "note": "The update is zero only where the gradient is zero.",
+                "block": "scaling"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": "Then $\\lvert 1 - \\eta\\lambda \\rvert > 1$, so every step lands farther from zero than the last.",
+          "cites": [
+            "ddc9c6f3-p3-c3",
+            "ddc9c6f3-p3-c4"
+          ]
+        },
+        {
+          "id": "too-small",
+          "stem": "What is the main cost of a step size that is too small?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Overshooting the minimum",
+              "misconception": {
+                "note": "Overshooting comes from a step size that is too large.",
+                "block": "tradeoff"
+              }
+            },
+            {
+              "id": "B",
+              "text": "Slow progress",
+              "misconception": null
+            },
+            {
+              "id": "C",
+              "text": "Divergence",
+              "misconception": {
+                "note": "Divergence needs a large step size, here $\\eta > 2/\\lambda$.",
+                "block": "quadratic"
+              }
+            },
+            {
+              "id": "D",
+              "text": "A different minimum",
+              "misconception": {
+                "note": "The step size changes the speed of descent, not where the minimum is.",
+                "block": "tradeoff"
+              }
+            }
+          ],
+          "correct": "B",
+          "explanation": "Small steps are safe but need many iterations.",
+          "cites": [
+            "ddc9c6f3-p4-c5"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "momentum",
+      "title": "Momentum",
+      "prerequisites": [
+        "what-is-gradient-descent",
+        "step-size"
+      ],
+      "allowedCites": [
+        "ddc9c6f3-p5-c6",
+        "ddc9c6f3-p5-c7"
+      ],
+      "blocks": [
+        {
+          "id": "idea",
+          "kind": "prose",
+          "cites": [
+            "ddc9c6f3-p5-c6"
+          ],
+          "md": "Momentum keeps a running velocity $v_k$ that accumulates past gradients. The velocity is updated first, and then the point moves along it. Steps along a steady direction grow, while steps that keep flipping sign partly cancel."
+        },
+        {
+          "id": "update",
+          "kind": "equation",
+          "origin": "quoted",
+          "cites": [
+            "ddc9c6f3-p5-c7"
+          ],
+          "latex": "v_{k+1} = \\beta v_k + \\nabla f(x_k), \\qquad x_{k+1} = x_k - \\eta v_{k+1}"
+        },
+        {
+          "id": "beta",
+          "kind": "prose",
+          "cites": [
+            "ddc9c6f3-p5-c6"
+          ],
+          "md": "The coefficient $\\beta$ between 0 and 1 sets how much of the old velocity is kept."
+        }
+      ],
+      "quiz": [
+        {
+          "id": "beta-zero",
+          "stem": "What does the update become when $\\beta = 0$?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Plain gradient descent",
+              "misconception": null
+            },
+            {
+              "id": "B",
+              "text": "The point stops moving",
+              "misconception": {
+                "note": "With $\\beta = 0$ the velocity equals the current gradient, so the point still moves.",
+                "block": "update"
+              }
+            },
+            {
+              "id": "C",
+              "text": "A velocity that grows without bound",
+              "misconception": {
+                "note": "The old velocity is discarded when $\\beta = 0$, so nothing accumulates.",
+                "block": "beta"
+              }
+            },
+            {
+              "id": "D",
+              "text": "A step size of zero",
+              "misconception": {
+                "note": "$\\eta$ is a separate parameter. $\\beta$ only controls the velocity.",
+                "block": "update"
+              }
+            }
+          ],
+          "correct": "A",
+          "explanation": "With $\\beta = 0$, $v_{k+1} = \\nabla f(x_k)$, which is the update from the first lesson.",
+          "cites": [
+            "ddc9c6f3-p5-c7"
+          ]
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "checkedAt": "2026-12-23T00:00:00Z",
+    "judge": null,
+    "lessons": [
+      {
+        "lesson": "what-is-gradient-descent",
+        "codeChecks": [],
+        "claims": [
+          {
+            "claimId": "intro#s0",
+            "blockId": "intro",
+            "text": "Gradient descent minimizes a differentiable function step by step.",
+            "cites": [
+              "ddc9c6f3-p1-c0"
+            ],
+            "label": "supported",
+            "p": 0.97,
+            "reason": null
+          },
+          {
+            "claimId": "intro#s1",
+            "blockId": "intro",
+            "text": "It starts from a guess and moves in the direction where the function decreases fastest.",
+            "cites": [
+              "ddc9c6f3-p1-c0"
+            ],
+            "label": "supported",
+            "p": 0.94,
+            "reason": null
+          },
+          {
+            "claimId": "eta#s0",
+            "blockId": "eta",
+            "text": "The number $\\eta > 0$ is the step size, also called the learning rate.",
+            "cites": [
+              "ddc9c6f3-p2-c2"
+            ],
+            "label": "supported",
+            "p": 0.97,
+            "reason": null
+          },
+          {
+            "claimId": "eta#s1",
+            "blockId": "eta",
+            "text": "Each update moves the point against the gradient by a distance proportional to $\\eta$.",
+            "cites": [
+              "ddc9c6f3-p2-c2"
+            ],
+            "label": "supported",
+            "p": 0.94,
+            "reason": null
+          },
+          {
+            "claimId": "aside#s0",
+            "blockId": "aside",
+            "text": "In practice the gradient is often estimated from a small batch of data.",
+            "cites": [],
+            "label": "unsupported",
+            "p": 1,
+            "reason": "Block has no citations."
+          }
+        ],
+        "equations": [
+          {
+            "blockId": "rule",
+            "status": "verbatim",
+            "matchedChunkId": "ddc9c6f3-p2-c1",
+            "judged": null
+          }
+        ],
+        "quizzes": [
+          {
+            "quizItemId": "direction",
+            "blindAnswer": "A",
+            "agrees": true
+          }
+        ]
+      },
+      {
+        "lesson": "step-size",
+        "codeChecks": [],
+        "claims": [
+          {
+            "claimId": "quadratic#s0",
+            "blockId": "quadratic",
+            "text": "On the quadratic $f(x) = \\tfrac{\\lambda}{2}x^2$ with $\\lambda > 0$ the update reduces to a scaling of the current point.",
+            "cites": [
+              "ddc9c6f3-p3-c3"
+            ],
+            "label": "supported",
+            "p": 0.97,
+            "reason": null
+          },
+          {
+            "claimId": "quadratic#s1",
+            "blockId": "quadratic",
+            "text": "The iterates converge to the minimum when $0 < \\eta < 2/\\lambda$.",
+            "cites": [
+              "ddc9c6f3-p3-c3"
+            ],
+            "label": "supported",
+            "p": 0.94,
+            "reason": null
+          },
+          {
+            "claimId": "tradeoff#s0",
+            "blockId": "tradeoff",
+            "text": "A step size that is too large makes the iterates overshoot the minimum.",
+            "cites": [
+              "ddc9c6f3-p4-c5"
+            ],
+            "label": "supported",
+            "p": 0.97,
+            "reason": null
+          },
+          {
+            "claimId": "tradeoff#s1",
+            "blockId": "tradeoff",
+            "text": "A step size that is too small makes progress slow.",
+            "cites": [
+              "ddc9c6f3-p4-c5"
+            ],
+            "label": "supported",
+            "p": 0.94,
+            "reason": null
+          },
+          {
+            "claimId": "start#s0",
+            "blockId": "start",
+            "text": "A common starting point is a step size near $0.01$.",
+            "cites": [],
+            "label": "unsupported",
+            "p": 1,
+            "reason": "Block has no citations.",
+            "accepted": {
+              "reason": "Common practice that the primer does not state. Kept as a hint."
+            }
+          }
+        ],
+        "equations": [
+          {
+            "blockId": "scaling",
+            "status": "verbatim",
+            "matchedChunkId": "ddc9c6f3-p3-c4",
+            "judged": null
+          },
+          {
+            "blockId": "contraction",
+            "status": "unverified",
+            "matchedChunkId": null,
+            "judged": "supported"
+          }
+        ],
+        "quizzes": [
+          {
+            "quizItemId": "too-large",
+            "blindAnswer": "A",
+            "agrees": true
+          },
+          {
+            "quizItemId": "too-small",
+            "blindAnswer": "B",
+            "agrees": true
+          }
+        ]
+      },
+      {
+        "lesson": "momentum",
+        "codeChecks": [],
+        "claims": [
+          {
+            "claimId": "idea#s0",
+            "blockId": "idea",
+            "text": "Momentum keeps a running velocity $v_k$ that accumulates past gradients.",
+            "cites": [
+              "ddc9c6f3-p5-c6"
+            ],
+            "label": "supported",
+            "p": 0.97,
+            "reason": null
+          },
+          {
+            "claimId": "idea#s1",
+            "blockId": "idea",
+            "text": "The velocity is updated first, and then the point moves along it.",
+            "cites": [
+              "ddc9c6f3-p5-c6"
+            ],
+            "label": "supported",
+            "p": 0.94,
+            "reason": null
+          },
+          {
+            "claimId": "idea#s2",
+            "blockId": "idea",
+            "text": "Steps along a steady direction grow, while steps that keep flipping sign partly cancel.",
+            "cites": [
+              "ddc9c6f3-p5-c6"
+            ],
+            "label": "supported",
+            "p": 0.91,
+            "reason": null
+          },
+          {
+            "claimId": "beta#s0",
+            "blockId": "beta",
+            "text": "The coefficient $\\beta$ between 0 and 1 sets how much of the old velocity is kept.",
+            "cites": [
+              "ddc9c6f3-p5-c6"
+            ],
+            "label": "supported",
+            "p": 0.97,
+            "reason": null
+          }
+        ],
+        "equations": [
+          {
+            "blockId": "update",
+            "status": "verbatim",
+            "matchedChunkId": "ddc9c6f3-p5-c7",
+            "judged": null
+          }
+        ],
+        "quizzes": [
+          {
+            "quizItemId": "beta-zero",
+            "blindAnswer": "A",
+            "agrees": true
+          }
+        ]
+      }
+    ]
+  }
+}

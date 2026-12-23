@@ -1,0 +1,27 @@
+{
+  "gateway": {
+    "baseUrl": "https://gateway.ai.cloudflare.com/v1",
+    "accountId": "replace-with-cloudflare-account-id",
+    "gatewayId": "slopsera"
+  },
+  "providers": {
+    "gemini": { "gatewayProvider": "google-ai-studio", "adapter": "compat", "keySecret": "GEMINI_API_KEY" },
+    "gemini-pdf": { "gatewayProvider": "google-ai-studio", "adapter": "gemini-native", "keySecret": "GEMINI_API_KEY" },
+    "openrouter": { "gatewayProvider": "openrouter", "adapter": "compat", "keySecret": "OPENROUTER_API_KEY" }
+  },
+  "steps": {
+    "ocr": { "provider": "gemini-pdf", "model": "gemini-3.5-flash-lite", "onRateLimit": "fail" },
+    "outline": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
+    "lesson": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
+    "quiz": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
+    "judge": { "provider": "gemini", "model": "gemini-decision-2", "onRateLimit": "fail" },
+    "explainer": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
+    "fallback": { "provider": "openrouter", "model": "z-ai/glm-5.3:free", "onRateLimit": "fail" }
+  },
+  "limits": {
+    "repairAttempts": 2,
+    "explainerDailyCap": 400,
+    "explainerPerUserPerMinute": 5,
+    "compilesPerCreatorPerDay": 3
+  }
+}
