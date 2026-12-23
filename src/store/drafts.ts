@@ -214,32 +214,56 @@ export async function importDraft(
   sourceKind: 'import' | 'mcp' | 'pdf',
 ): Promise<ImportResult> {
   const slug = course.meta.slug;
-  const [existing, stored] = await db.batch([
+  const docIds = JSON.stringify(course.sources.map((d) => d.id));
+  const [existing, storedDocs, stored] = await db.batch([
     db.prepare(`SELECT owner_user_id, source_kind FROM course WHERE id = ?1`).bind(slug),
-    db
-      .prepare(`SELECT id, doc_id, page, kind, md FROM source_chunk WHERE doc_id IN (SELECT value FROM json_each(?1))`)
-      .bind(JSON.stringify(course.sources.map((d) => d.id))),
+    db.prepare(`SELECT id, sha256, page_count, macros_json FROM source_doc WHERE id IN (SELECT value FROM json_each(?1))`).bind(docIds),
+    db.prepare(`SELECT id, doc_id, page, kind, md FROM source_chunk WHERE doc_id IN (SELECT value FROM json_each(?1))`).bind(docIds),
   ]);
   const row = first<{ owner_user_id: string | null; source_kind: string }>(existing!);
   if (row && (row.source_kind === 'seed' || row.owner_user_id !== owner)) {
     return { kind: 'conflict', errors: [{ path: 'meta.slug', message: `The slug ${slug} belongs to another course. Choose another slug.` }] };
   }
 
-  const errors = sourceConflicts(course, all<{ id: string; doc_id: string; page: number; kind: string; md: string }>(stored!));
+  const errors = sourceConflicts(course, all<StoredDoc>(storedDocs!), all<StoredChunk>(stored!));
   if (errors.length > 0) return { kind: 'conflict', errors };
 
   await runStatements(db, courseStatements({ kind: 'draft', course, ownerUserId: owner, sourceKind }));
   return { kind: row ? 'replaced' : 'created', slug };
 }
 
+interface StoredDoc {
+  id: string;
+  sha256: string;
+  page_count: number;
+  macros_json: string;
+}
+
+interface StoredChunk {
+  id: string;
+  doc_id: string;
+  page: number;
+  kind: string;
+  md: string;
+}
+
+const sameMacros = (a: Record<string, string>, b: Record<string, string>) =>
+  Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
+
 /** A stored source doc never changes, because published reports cite its chunks by id. */
-function sourceConflicts(course: DraftCourse, stored: readonly { id: string; doc_id: string; page: number; kind: string; md: string }[]): SchemaError[] {
+function sourceConflicts(course: DraftCourse, docs: readonly StoredDoc[], stored: readonly StoredChunk[]): SchemaError[] {
   const errors: SchemaError[] = [];
   course.sources.forEach((doc, i) => {
+    const message = `Source doc ${doc.id} is already stored with different text. Stored sources do not change: copy its chunks exactly, or use the sha256 of a different file.`;
+    const storedDoc = docs.find((d) => d.id === doc.id);
+    if (storedDoc) {
+      if (storedDoc.sha256 !== doc.sha256) errors.push({ path: `sources.${i}.sha256`, message });
+      if (storedDoc.page_count !== doc.pageCount) errors.push({ path: `sources.${i}.pageCount`, message });
+      if (!sameMacros(JSON.parse(storedDoc.macros_json), doc.macros)) errors.push({ path: `sources.${i}.macros`, message });
+    }
     const mine = stored.filter((c) => c.doc_id === doc.id);
     if (mine.length === 0) return;
     const byId = new Map(mine.map((c) => [c.id, c]));
-    const message = `Source doc ${doc.id} is already stored with different text. Stored sources do not change: copy its chunks exactly, or use the sha256 of a different file.`;
     if (mine.length !== doc.chunks.length || doc.chunks.some((c) => !byId.has(c.id))) {
       errors.push({ path: `sources.${i}.chunks`, message });
       return;

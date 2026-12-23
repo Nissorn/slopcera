@@ -101,6 +101,24 @@ describe('importing a course as JSON', () => {
     expect(res.status).toBe(409);
     expect((await res.json<{ errors: { path: string }[] }>()).errors.map((e) => e.path)).toEqual(['sources.0.chunks.1.md']);
   });
+
+  it.each([
+    ['sha256', (d: Record<string, any>) => (d.sha256 = d.id + (d.sha256.endsWith('f') ? '0' : 'f').repeat(56))],
+    ['pageCount', (d: Record<string, any>) => (d.pageCount += 1)],
+    ['macros', (d: Record<string, any>) => (d.macros = { ...d.macros, '\\RR': '\\mathbb{R}' })],
+  ])('refuses a stored source doc whose %s differs, at that field', async (field, edit) => {
+    const seedDoc = structuredClone(seedCourses()[0]!.sources[0]!) as Record<string, any>;
+    edit(seedDoc);
+    const course = { ...draftCourse(`changed-${field.toLowerCase()}`), sources: [seedDoc] } as Record<string, any>;
+    for (const l of course.lessons) {
+      l.allowedCites = [];
+      for (const b of l.blocks) b.cites = [];
+      for (const q of l.quiz ?? []) q.cites = [];
+    }
+    const res = await importCourse(await creator(), course);
+    expect(res.status).toBe(409);
+    expect((await res.json<{ errors: { path: string }[] }>()).errors.map((e) => e.path)).toEqual([`sources.0.${field}`]);
+  });
 });
 
 describe('the published course schema', () => {
