@@ -4,4 +4,4 @@ interface Props {
 }
 const { percent } = Astro.props;
 ---
-<span class="ring" style={`--pct:${percent}`} role="img" aria-label={`${percent}% complete`}><b>{percent}%</b></span>
+<span class="ring" data-ring style={`--pct:${percent}`} role="img" aria-label={`${percent}% complete`}><b>{percent}%</b></span>

@@ -17,7 +17,7 @@ const { items } = Astro.props;
       <p class="qmeta">{items.length} {items.length === 1 ? 'question' : 'questions'} · Unlimited attempts</p>
     </div>
     {items.map((q, n) => (
-      <fieldset class="quiz-item" id={q.domId}>
+      <fieldset class="quiz-item" id={q.domId} data-quiz-item={q.id}>
         <legend>
           <span class="qn">Question {n + 1} of {items.length}</span>
           <span class="stem" set:html={q.stemHtml} />

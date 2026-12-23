@@ -1,0 +1,33 @@
+---
+/**
+ * The rail boxes that depend on who is reading. The page is prerendered, so every variant is in the HTML and
+ * `data-when` picks the one that shows for the state src/client/progress.ts sets on [data-learner].
+ */
+import { signInPath } from '~/auth';
+import EnrollForm from './EnrollForm.astro';
+
+interface Props {
+  course: string;
+  next: string;
+}
+const { course, next } = Astro.props;
+---
+<section class="box" data-when="out">
+  <h2 class="eyebrow">Your progress</h2>
+  <p class="hint">Sign in with Google to save your place, follow a pace, and pick up on any device.</p>
+  <a class="btn primary" href={signInPath(next)}>Sign in</a>
+</section>
+<section class="box" data-when="none">
+  <h2 class="eyebrow">Your pace</h2>
+  <EnrollForm course={course} next={next} submit="Enroll" summary="Default pace: 3 lessons a week. Change pace" />
+</section>
+<section class="box" data-when="enrolled">
+  <h2 class="eyebrow">Your pace</h2>
+  <p class="pace-line"><span data-fill="paceLabel"></span><span class="pace-badge" data-badge></span></p>
+  <p class="pace-line muted"><span data-fill="finishLabel"></span><span data-fill="progressLabel"></span></p>
+</section>
+<section class="box" data-when="enrolled">
+  <h2 class="eyebrow">This lesson</h2>
+  <ul class="checks"><li data-check data-done="false">Read the lesson</li></ul>
+  <button class="btn primary" type="button" data-complete>Mark lesson complete</button>
+</section>

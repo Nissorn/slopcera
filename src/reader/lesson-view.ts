@@ -1,7 +1,9 @@
 import type {
   BlockId,
   ChunkId,
+  CourseId,
   CourseSlug,
+  LessonRowId,
   LessonSlug,
   OptionId,
   QuizItemId,
@@ -9,10 +11,12 @@ import type {
   VerificationCounts,
   VerifiedCourse,
 } from '~/domain';
-import { chunkIndex, sentenceStatus, splitSentences, summarize } from '~/domain';
+import { chunkIndex, lessonRowId, sentenceStatus, splitSentences, summarize } from '~/domain';
 import { blockHtml, inlineHtml } from './inline-md';
 
 export interface LessonView {
+  /** The row id of this lesson in the version the page was built from. Progress writes point at it. */
+  lessonId: LessonRowId;
   course: { slug: CourseSlug; title: string; summary: string; counts: VerificationCounts };
   lesson: { slug: LessonSlug; title: string; position: number; total: number; readingMinutes: number };
   modules: readonly { slug: LessonSlug; title: string; href: string; current: boolean }[];
@@ -99,7 +103,7 @@ function readingMinutes(blocks: VerifiedCourse['lessons'][number]['blocks']): nu
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
-export function lessonView(course: VerifiedCourse, slug: LessonSlug): LessonView {
+export function lessonView(course: VerifiedCourse, slug: LessonSlug, stored: { id: CourseId; version: number }): LessonView {
   const index = course.lessons.findIndex((l) => l.slug === slug);
   const lesson = course.lessons[index];
   const verdicts = course.verification.lessons[index];
@@ -207,6 +211,7 @@ export function lessonView(course: VerifiedCourse, slug: LessonSlug): LessonView
   const lessonBySlug = new Map(course.lessons.map((l) => [l.slug, l]));
 
   return {
+    lessonId: lessonRowId(stored.id, stored.version, slug),
     course: { slug: course.meta.slug, title: course.meta.title, summary: course.meta.summary, counts: summarize(course.verification.lessons) },
     lesson: { slug, title: lesson.title, position: index + 1, total: course.lessons.length, readingMinutes: readingMinutes(lesson.blocks) },
     modules: course.lessons.map((l) => ({ slug: l.slug, title: l.title, href: href(course.meta.slug, l.slug), current: l.slug === slug })),
