@@ -165,7 +165,8 @@ main.studio {
 
 /* The Publish glow is the report's only gradient: it marks the moment the slop check passes. */
 #pub.ready {
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(138, 92, 246, 0.35), 0 14px 34px -10px rgba(138, 92, 246, 0.6);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px color-mix(in srgb, var(--g2) 35%, transparent),
+    0 14px 34px -10px color-mix(in srgb, var(--g2) 60%, transparent);
 }
 
 .pubwrap:has(#pub.ready)::before {
@@ -177,7 +178,7 @@ main.studio {
   background: var(--aurora);
   filter: blur(14px);
   opacity: 0;
-  animation: halo 1.4s ease-out 0.6s;
+  animation: halo 1.4s var(--ease) 0.6s;
 }
 
 @keyframes halo {
@@ -311,7 +312,7 @@ main.studio {
 }
 
 .fhead {
-  background: #fcfcfb;
+  background: var(--paper);
   border-bottom: 1px solid var(--border);
   font-size: 12px;
   font-weight: 600;
@@ -339,7 +340,7 @@ main.studio {
 
 .frow > div + div {
   border-left: 1px solid var(--border);
-  background: #fdfdfc;
+  background: var(--paper);
 }
 
 .frow .k {
@@ -371,7 +372,7 @@ main.studio {
 }
 
 .srcp {
-  color: #3a3a37;
+  color: var(--ink-h);
   border-left: 3px solid var(--border);
   padding-left: 12px;
   font-size: 16px;
