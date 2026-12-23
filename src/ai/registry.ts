@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MODEL_STEPS, ModelStep } from '~/domain';
 
-export const AdapterName = z.enum(['compat', 'gemini-native']);
+export const AdapterName = z.enum(['compat', 'gemini-native', 'decisions']);
 export type AdapterName = z.infer<typeof AdapterName>;
 
 export const ProviderConfig = z.object({
@@ -40,6 +40,12 @@ export const ModelRegistry = z
         ctx.addIssue({ code: 'custom', path: ['steps', step, 'provider'], message: `unknown provider ${r.steps[step].provider}` });
       }
     }
+    for (const step of MODEL_STEPS) {
+      const route = r.steps[step];
+      if (r.providers[route.provider]?.adapter === 'decisions' && route.onRateLimit !== 'fail') {
+        ctx.addIssue({ code: 'custom', path: ['steps', step, 'onRateLimit'], message: 'a Decisions step has no chat model to fall back to' });
+      }
+    }
     if (r.steps.fallback.onRateLimit !== 'fail') {
       ctx.addIssue({ code: 'custom', path: ['steps', 'fallback', 'onRateLimit'], message: 'the fallback step must not fall back again' });
     }
@@ -57,6 +63,12 @@ export interface ResolvedRoute {
   fallback: ResolvedRoute | null;
 }
 
+const ROUTE_URL: Record<AdapterName, (gateway: string, provider: string, model: string) => string> = {
+  compat: (gateway) => `${gateway}/compat/chat/completions`,
+  'gemini-native': (gateway, provider, model) => `${gateway}/${provider}/v1beta/models/${model}:generateContent`,
+  decisions: (gateway, provider) => `${gateway}/${provider}/v1beta/decisions`,
+};
+
 export function resolveRoute(registry: ModelRegistry, step: ModelStep): ResolvedRoute {
   const route = registry.steps[step];
   const provider = registry.providers[route.provider]!;
@@ -67,10 +79,7 @@ export function resolveRoute(registry: ModelRegistry, step: ModelStep): Resolved
     step,
     modelRef: model,
     model: route.model,
-    url:
-      provider.adapter === 'compat'
-        ? `${gateway}/compat/chat/completions`
-        : `${gateway}/${provider.gatewayProvider}/v1beta/models/${route.model}:generateContent`,
+    url: ROUTE_URL[provider.adapter](gateway, provider.gatewayProvider, route.model),
     adapter: provider.adapter,
     keySecret: provider.keySecret,
     temperature: route.temperature,
