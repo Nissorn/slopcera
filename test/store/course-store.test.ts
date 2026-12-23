@@ -157,7 +157,7 @@ describe('source chunks', () => {
   it('are full-text searchable once written', async () => {
     await runStatements(env.DB, seedWrite(course('chunky')));
     const hit = await env.DB.prepare(
-      `SELECT c.id FROM chunk_fts JOIN source_chunk c ON c.rid = chunk_fts.rowid WHERE chunk_fts MATCH 'gradient'`,
+      `SELECT c.id FROM chunk_fts JOIN source_chunk c ON c.rid = chunk_fts.rowid WHERE chunk_fts MATCH 'gradient' AND c.doc_id = 'abcdef12'`,
     ).first<{ id: string }>();
     expect(hit?.id).toBe('abcdef12-p1-c0');
   });
@@ -166,7 +166,7 @@ describe('source chunks', () => {
     const edited = course('chunky', (r) => (r.sources[0]!.chunks[0]!.md = 'Momentum accumulates velocity.'));
     await runStatements(env.DB, seedWrite(edited));
     const find = (term: string) =>
-      env.DB.prepare(`SELECT c.id FROM chunk_fts JOIN source_chunk c ON c.rid = chunk_fts.rowid WHERE chunk_fts MATCH ?1`).bind(term).all();
+      env.DB.prepare(`SELECT c.id FROM chunk_fts JOIN source_chunk c ON c.rid = chunk_fts.rowid WHERE chunk_fts MATCH ?1 AND c.doc_id = 'abcdef12'`).bind(term).all();
     expect((await find('momentum')).results).toHaveLength(1);
     expect((await find('negative')).results).toEqual([]);
   });

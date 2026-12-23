@@ -8,9 +8,9 @@
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0 --port 4321",
     "typecheck": "astro check",
-    "check:model-ids": "vite-node scripts/check-model-ids.ts",
-    "seed:sql": "mkdir -p .generated && vite-node scripts/seed-sql.ts > .generated/seed.sql",
-    "db:local": "npm run seed:sql && cf d1 migrations apply 3f2b6c1e-8a4d-4e5f-9b7a-1c2d3e4f5a6b --local && cf d1 execute 3f2b6c1e-8a4d-4e5f-9b7a-1c2d3e4f5a6b --local --file .generated/seed.sql",
+    "check:model-ids": "vite-node -c scripts/vite.config.ts scripts/check-model-ids.ts",
+    "seed:sql": "mkdir -p .generated && vite-node -c scripts/vite.config.ts scripts/seed-sql.ts > .generated/seed.sql",
+    "db:local": "npm run seed:sql && cf d1 migrations apply 3f2b6c1e-8a4d-4e5f-9b7a-1c2d3e4f5a6b --local && cf d1 raw 3f2b6c1e-8a4d-4e5f-9b7a-1c2d3e4f5a6b --local --sql \"$(cat .generated/seed.sql)\" > /dev/null",
     "test": "astro build && vitest run",
     "deploy:dry": "cf deploy --dry-run"
   },

@@ -1,4 +1,13 @@
 ---
+import { env } from 'cloudflare:workers';
+import { CatalogQuery, listCourses } from '~/store';
+
 export const prerender = false;
+
+const query = CatalogQuery.parse(Object.fromEntries(Astro.url.searchParams));
+const courses = await listCourses(env.DB, query);
 ---
-<html lang="en"><body><h1>Slopsera</h1></body></html>
+<html lang="en"><body>
+  <h1>Slopsera</h1>
+  <ul>{courses.map((c) => <li data-course-slug={c.slug}>{c.title}</li>)}</ul>
+</body></html>
