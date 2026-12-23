@@ -1,0 +1,247 @@
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDecisions } from '../fakes/decisions';
+import { fakeGoogle } from '../fakes/google';
+import { app, json, signIn } from '../support';
+import { SENTENCE, STEM, accept, check, draftCourse, editBlock, get, importCourse, lessonPath, publish, revOf, setYoutube } from './creator';
+import { enrollForm, enrolledCourse } from './learner';
+import { attr, page, scan } from './page';
+
+let google: ReturnType<typeof fakeGoogle>;
+let judge: ReturnType<typeof fakeDecisions>;
+beforeEach(async () => {
+  google = fakeGoogle();
+  judge = fakeDecisions();
+  judge.script.quizzes.set(STEM, 'A');
+  await env.DB.prepare(`DELETE FROM ai_cache`).run();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function creatorWith(slug: string): Promise<string> {
+  const sid = await signIn(google.person());
+  expect((await importCourse(sid, draftCourse(slug))).status).toBe(201);
+  return sid;
+}
+
+const html = async (path: string, cookie: string) => (await get(path, cookie)).text();
+const lessonStates = async (sid: string, slug: string) =>
+  Object.fromEntries((await scan(await html(`/create/${slug}/`, sid), '.review-lessons li', ['data-lesson-slug', 'data-state'])).map((r) => [r.attrs['data-lesson-slug'], r.attrs['data-state']]));
+const rows = async (sid: string, slug: string, lesson: string) =>
+  scan(await html(lessonPath(slug, lesson), sid), '.frow', ['data-claim', 'data-status']);
+const statusOf = async (sid: string, slug: string, lesson: string) =>
+  Object.fromEntries((await rows(sid, slug, lesson)).map((r) => [r.attrs['data-claim'], r.attrs['data-status']]));
+
+describe('the slop check report', () => {
+  it('checks one lesson with exactly one judge request and lists every item beside its source passage and page', async () => {
+    const sid = await creatorWith('one-check');
+    const res = await check(sid, 'one-check', 'one');
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toBe(lessonPath('one-check', 'one'));
+    expect(judge.requests).toHaveLength(1);
+    expect(judge.requests[0]!.claims).toEqual([SENTENCE.walks, SENTENCE.step]);
+
+    expect(await statusOf(sid, 'one-check', 'one')).toEqual({ 'intro#s0': 'supported', 'intro#s1': 'supported', 'update#eq': 'verbatim', q1: 'supported' });
+    const [first] = await rows(sid, 'one-check', 'one');
+    expect(first!.text).toContain(SENTENCE.walks);
+    expect(first!.text).toContain('Primer · page 1');
+    expect(first!.text).toContain('Gradient descent follows the negative gradient.');
+    expect(await lessonStates(sid, 'one-check')).toEqual({ one: 'fresh', two: 'unchecked' });
+  });
+
+  it('checks an uncited lesson without calling the judge and marks its sentence unsupported', async () => {
+    const sid = await creatorWith('uncited');
+    expect((await check(sid, 'uncited', 'two')).status).toBe(303);
+    expect(judge.requests).toHaveLength(0);
+    expect(await statusOf(sid, 'uncited', 'two')).toEqual({ 'note#s0': 'unsupported' });
+  });
+
+  it('marks only the edited lesson stale, and a re-check calls the judge for that lesson alone', async () => {
+    const sid = await creatorWith('edit-one');
+    await check(sid, 'edit-one', 'one');
+    await check(sid, 'edit-one', 'two');
+    expect(await lessonStates(sid, 'edit-one')).toEqual({ one: 'fresh', two: 'fresh' });
+
+    const edited = 'Gradient descent follows the negative gradient. It needs a step size.';
+    expect((await editBlock(sid, 'edit-one', 'one', 'intro', edited)).status).toBe(303);
+    expect(await lessonStates(sid, 'edit-one')).toEqual({ one: 'stale', two: 'fresh' });
+
+    const before = judge.requests.length;
+    await check(sid, 'edit-one', 'one');
+    expect(judge.requests.slice(before).map((r) => r.claims)).toEqual([['Gradient descent follows the negative gradient.', SENTENCE.step]]);
+    expect(await lessonStates(sid, 'edit-one')).toEqual({ one: 'fresh', two: 'fresh' });
+  });
+
+  it('answers 503 when the judge is rate limited and stores nothing', async () => {
+    const sid = await creatorWith('limited');
+    judge.script.status = 429;
+    const res = await check(sid, 'limited', 'one');
+    expect(res.status).toBe(503);
+    expect(await res.text()).toContain('rate limit');
+    expect(await lessonStates(sid, 'limited')).toEqual({ one: 'unchecked', two: 'unchecked' });
+  });
+
+  it('requires a written reason to accept, and accepts only an unsupported item', async () => {
+    const sid = await creatorWith('reasons');
+    await check(sid, 'reasons', 'one');
+    await check(sid, 'reasons', 'two');
+    expect((await accept(sid, 'reasons', 'two', 'note#s0', '  ')).status).toBe(400);
+    expect((await accept(sid, 'reasons', 'one', 'intro#s0', 'Because.')).status).toBe(400);
+    expect((await accept(sid, 'reasons', 'two', 'note#s0', 'Common knowledge in optimization.')).status).toBe(303);
+    expect(await statusOf(sid, 'reasons', 'two')).toEqual({ 'note#s0': 'accepted' });
+  });
+
+  it('accepts the YouTube link forms, clears on empty, and refuses anything else', async () => {
+    const sid = await creatorWith('videos');
+    const id = 'dQw4w9WgXcQ';
+    for (const url of [`https://youtu.be/${id}`, `https://www.youtube.com/watch?v=${id}&t=3`, `https://www.youtube.com/embed/${id}`, `https://youtube.com/shorts/${id}`]) {
+      expect((await setYoutube(sid, 'videos', 'one', url)).status, url).toBe(303);
+      expect(await attr(await html(lessonPath('videos', 'one'), sid), '#youtube-url', 'value'), url).toEqual([`https://youtu.be/${id}`]);
+    }
+    expect((await setYoutube(sid, 'videos', 'one', 'https://vimeo.com/123')).status).toBe(400);
+    expect((await setYoutube(sid, 'videos', 'one', '')).status).toBe(303);
+    expect(await attr(await html(lessonPath('videos', 'one'), sid), '#youtube-url', 'value')).toEqual(['']);
+  });
+
+  it('previews a draft lesson as learners would see it, with unchecked sentences flagged', async () => {
+    const sid = await creatorWith('preview');
+    const res = await get('/create/preview/preview/one/', sid);
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect((await scan(body, '.preview-bar')).length).toBe(1);
+    expect(await attr(body, '.claim[data-claim]', 'data-status')).toEqual(['unsupported', 'unsupported']);
+    expect((await scan(body, '.quiz-item')).length).toBe(1);
+  });
+
+  it("hides a creator's draft from everyone else", async () => {
+    await creatorWith('private');
+    const other = await signIn(google.person());
+    expect((await get('/create/private/', other)).status).toBe(404);
+    expect((await get(lessonPath('private', 'one'), other)).status).toBe(404);
+    expect((await get('/create/private/preview/one/', other)).status).toBe(404);
+    expect((await editBlock(other, 'private', 'one', 'intro', 'Mine now.')).status).toBe(404);
+    expect((await check(other, 'private', 'one')).status).toBe(404);
+    expect((await page('/courses/private/')).status).toBe(404);
+    expect((await app('/create/private/')).headers.get('location')).toMatch(/^\/signin\?next=/);
+  });
+
+  it('refuses a creator form post from another origin', async () => {
+    const sid = await creatorWith('cross-site');
+    const res = await app(`${lessonPath('cross-site', 'one')}check`, { method: 'POST', headers: { cookie: sid, origin: 'https://evil.example' } });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    expect(judge.requests).toHaveLength(0);
+  });
+});
+
+describe('publishing', () => {
+  it('refuses a contradicted claim, then publishes after an edit, a re-check, and an accepted sentence', async () => {
+    const sid = await creatorWith('gated');
+    judge.script.claims.set(SENTENCE.walks, 'contradicted');
+    await check(sid, 'gated', 'one');
+    await check(sid, 'gated', 'two');
+    expect(await attr(await html('/create/gated/', sid), '#pub', 'disabled')).toEqual(['']);
+
+    const refused = await publish(sid, 'gated');
+    expect(refused.status).toBe(409);
+    const kinds = await attr(await refused.text(), '[data-blocker]', 'data-blocker');
+    expect(kinds).toEqual(['contradicted', 'unsupported']);
+
+    await editBlock(sid, 'gated', 'one', 'intro', `Gradient descent follows the negative gradient. ${SENTENCE.step}`);
+    await check(sid, 'gated', 'one');
+    await accept(sid, 'gated', 'two', 'note#s0', 'Momentum is introduced in the next paper.');
+    await setYoutube(sid, 'gated', 'one', 'https://youtu.be/dQw4w9WgXcQ');
+    const review = await html('/create/gated/', sid);
+    expect(await attr(review, '#pub', 'disabled')).toEqual([null]);
+    expect(await attr(review, '#pub', 'class')).toEqual(['btn primary ready']);
+
+    const done = await publish(sid, 'gated');
+    expect(done.status).toBe(303);
+    expect(done.headers.get('location')).toBe('/courses/gated/');
+
+    const overview = await page('/courses/gated/');
+    expect(overview.status).toBe(200);
+    expect((await scan(overview.html, '.lesson-list > li > a')).map((a) => a.text)).toEqual(['One', 'Two']);
+
+    const two = await page('/courses/gated/two/');
+    expect(two.status).toBe(200);
+    expect((await scan(two.html, '.accepted-note')).map((n) => n.text)).toEqual(['Accepted by the creator: Momentum is introduced in the next paper.']);
+    const one = await page('/courses/gated/one/');
+    expect(await attr(one.html, '.video iframe', 'src')).toEqual(['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']);
+    expect(await attr(one.html, '.claim[data-claim]', 'data-status')).toEqual(['supported', 'supported']);
+  });
+
+  it('lists a published course in the catalog with its counts, including under zero contradicted', async () => {
+    const sid = await creatorWith('listed');
+    await check(sid, 'listed', 'one');
+    await check(sid, 'listed', 'two');
+    await accept(sid, 'listed', 'two', 'note#s0', 'Background fact.');
+    expect((await publish(sid, 'listed')).status).toBe(303);
+
+    for (const path of ['/', '/?verified=1']) {
+      const counts = (await scan((await page(path)).html, '[data-course-slug="listed"] .slop-counts li')).map((l) => l.text);
+      expect(counts, path).toContain('2 supported');
+      expect(counts, path).toContain('1 unsupported');
+      expect(counts, path).toContain('0 contradicted');
+    }
+  });
+
+  it('refuses a publish whose rev is older than the draft', async () => {
+    const sid = await creatorWith('raced');
+    await check(sid, 'raced', 'one');
+    await check(sid, 'raced', 'two');
+    await accept(sid, 'raced', 'two', 'note#s0', 'Background fact.');
+    const seen = await revOf(sid, 'raced');
+    await setYoutube(sid, 'raced', 'one', 'https://youtu.be/dQw4w9WgXcQ');
+    expect((await publish(sid, 'raced', seen)).status).toBe(409);
+    expect((await page('/courses/raced/')).status).toBe(404);
+    expect((await publish(sid, 'raced')).status).toBe(303);
+  });
+});
+
+describe('a new version of a published course', () => {
+  async function publishedCourse(slug: string): Promise<string> {
+    const sid = await creatorWith(slug);
+    await check(sid, slug, 'one');
+    await check(sid, slug, 'two');
+    await accept(sid, slug, 'two', 'note#s0', 'Background fact.');
+    expect((await publish(sid, slug)).status).toBe(303);
+    return sid;
+  }
+  const lessonIdOn = async (path: string) => (await attr((await page(path)).html, 'main[data-lesson-id]', 'data-lesson-id'))[0]!;
+
+  it("keeps a learner's progress and the old version's rows when the creator publishes again", async () => {
+    const creator = await publishedCourse('versioned');
+    const learner = await signIn(google.person());
+    await enrollForm(learner, { course: 'versioned', next: '/courses/versioned/' });
+    const v1 = await lessonIdOn('/courses/versioned/one/');
+    expect(v1).toBe('versioned/v1/one');
+    expect((await json('/api/progress', learner, { lesson: v1, event: { kind: 'complete' } })).status).toBe(204);
+
+    expect((await editBlock(creator, 'versioned', 'two', 'note', 'Momentum helps a lot.')).status).toBe(303);
+    await check(creator, 'versioned', 'two');
+    await accept(creator, 'versioned', 'two', 'note#s0', 'Background fact.');
+    expect((await publish(creator, 'versioned')).status).toBe(303);
+
+    expect(await lessonIdOn('/courses/versioned/one/')).toBe('versioned/v2/one');
+    expect((await enrolledCourse(learner, 'versioned')).lessons).toEqual([
+      { slug: 'one', state: 'complete' },
+      { slug: 'two', state: 'not_started' },
+    ]);
+    expect((await json('/api/progress', learner, { lesson: v1, event: { kind: 'read', block: 'intro' } })).status, 'v1 rows remain').toBe(204);
+  });
+
+  it('refuses progress against a lesson of an unpublished draft', async () => {
+    const creator = await publishedCourse('drafted');
+    const learner = await signIn(google.person());
+    await enrollForm(learner, { course: 'drafted', next: '/courses/drafted/' });
+    await setYoutube(creator, 'drafted', 'one', 'https://youtu.be/dQw4w9WgXcQ');
+    const res = await json('/api/progress', learner, { lesson: 'drafted/v2/one', event: { kind: 'complete' } });
+    expect(res.status).toBe(404);
+  });
+
+  it('opens the draft with the published reports still fresh, so only the edited lesson needs a check', async () => {
+    const creator = await publishedCourse('forked');
+    expect((await editBlock(creator, 'forked', 'two', 'note', 'Momentum helps a lot.')).status).toBe(303);
+    expect(await lessonStates(creator, 'forked')).toEqual({ one: 'fresh', two: 'stale' });
+  });
+});

@@ -506,7 +506,8 @@ export type EditResult = { kind: 'ok' } | { kind: 'not-found' } | { kind: 'inval
  * needs a re-check) and acceptances. A concurrent second copy fails the one-draft index and rolls back.
  */
 function forkStatements(courseId: string, from: number, to: number): Stmt[] {
-  const newLesson = `?1 || '/v' || ?3 || '/' || l.slug`;
+  // D1 binds JS numbers as REAL, and REAL concatenates as '2.0'.
+  const newLesson = `?1 || '/v' || CAST(?3 AS INTEGER) || '/' || l.slug`;
   return [
     stmt(
       `INSERT INTO course_version (course_id, version, published_at, report_json, meta_json, doc_ids_json, rev)
