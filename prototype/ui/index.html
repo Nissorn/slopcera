@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Three Slopsera UI directions, switchable via ?variant=A|B|C. Run: python3 -m http.server 4321 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slopsera UI prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; background: #fff; }
+  .proto-bar {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; padding: 6px;
+    background: #111; color: #fff; border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+    font: 500 13px/1 ui-sans-serif, system-ui, sans-serif; outline: 2px dashed #ff0;
+  }
+  .proto-bar button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 999px; }
+  .proto-bar button:hover { background: #333; }
+  .proto-bar span { padding: 0 10px; min-width: 210px; text-align: center; }
+  .proto-bar small { opacity: .6; margin-left: 6px; }
+</style>
+</head>
+<body>
+<iframe id="f" title="variant"></iframe>
+<div class="proto-bar" role="toolbar" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span id="label"></span>
+  <button id="next" aria-label="Next variant">→</button>
+</div>
+<script>
+  const V = [
+    { k: "A", name: "Notion doc + aurora AI", file: "variants/a.html" },
+    { k: "B", name: "Coursera path + gradient hero", file: "variants/b.html" },
+    { k: "C", name: "Siri glass focus mode", file: "variants/c.html" },
+  ];
+  const f = document.getElementById("f"), label = document.getElementById("label");
+  const idx = () => Math.max(0, V.findIndex(v => v.k === (new URLSearchParams(location.search).get("variant") || "A")));
+  function show(i) {
+    const v = V[(i + V.length) % V.length];
+    const u = new URL(location.href); u.searchParams.set("variant", v.k); history.replaceState(null, "", u);
+    const screen = new URLSearchParams(location.search).get("screen");
+    f.src = v.file + (screen ? "#" + screen : "");
+    label.innerHTML = v.k + " · " + v.name + "<small>← →</small>";
+  }
+  const step = d => show(idx() + d);
+  document.getElementById("prev").onclick = () => step(-1);
+  document.getElementById("next").onclick = () => step(1);
+  const onKey = e => {
+    const t = e.target; if (t && (t.closest?.("input,textarea,[contenteditable]"))) return;
+    if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1);
+  };
+  addEventListener("keydown", onKey);
+  addEventListener("message", e => { if (e.data?.protoKey) onKey({ key: e.data.protoKey, target: null }); });
+  show(idx());
+</script>
+</body>
+</html>
