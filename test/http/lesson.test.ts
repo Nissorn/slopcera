@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chunkIndex } from '~/domain';
+import { OptionId, chunkIndex, lessonRowId } from '~/domain';
 import { href } from '~/reader';
-import { seedCourses } from '../../seed';
+import { PROGRESS_API, LEARNER_API } from '~/client/api';
+import { SEED_VERSION, seedCourses } from '../../seed';
 import { attr, page, scan } from './page';
 
 const [fixture] = seedCourses();
@@ -112,16 +113,50 @@ describe('lesson pages', () => {
     expect(notes.map((n) => n.text)).toEqual(Array(3).fill('Likely misconception:'));
   });
 
-  it('can show quiz feedback with no script that talks to the network', async () => {
+  it('show quiz feedback from the stylesheet alone, so it needs no script and no network', async () => {
+    const { html } = await page(firstUrl);
+    const sheets = (await attr(html, 'link[rel=stylesheet][href^="/"]', 'href')) as string[];
+    const css = (await Promise.all(sheets.map(async (href) => (await page(href)).html))).join('\n');
+    for (const option of OptionId.options) {
+      const rule = new RegExp(`:has\\(input\\[value=["']?${option}["']?\\]:checked\\)\\s*\\.feedback\\[data-for=["']?${option}["']?\\]`);
+      expect(css, `a rule that shows the feedback for option ${option}`).toMatch(rule);
+    }
+  });
+
+  it('run scripts that call only the progress and learner endpoints', async () => {
     const { html } = await page(firstUrl);
     const inline = await scan(html, 'script:not([src])', ['type']);
     expect(inline.every((s) => s.attrs.type === 'application/json'), 'inline scripts are data only').toBe(true);
     const srcs = (await attr(html, 'script[src]', 'src')) as string[];
     expect(srcs.length).toBeGreaterThan(0);
-    for (const src of srcs) {
+
+    const scripts = new Map<string, string>();
+    const load = async (src: string): Promise<void> => {
+      if (scripts.has(src)) return;
       const { html: js } = await page(src);
-      expect(js, src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/);
+      scripts.set(src, js);
+      for (const [, dep] of js.matchAll(/(?:import|from)\s*["'](\.\/[^"']+\.js)["']/g)) await load(new URL(dep!, `http://example.com${src}`).pathname);
+    };
+    for (const src of srcs) await load(src);
+
+    const allowed = new Set<string>([PROGRESS_API, LEARNER_API]);
+    for (const [src, js] of scripts) {
+      for (const endpoint of js.match(/\/api\/[A-Za-z0-9/_-]*/g) ?? []) expect(allowed.has(endpoint), `${src} calls ${endpoint}`).toBe(true);
+      expect(js, `${src} reaches an outside address`).not.toMatch(/https?:\/\//);
+      expect(js, `${src} opens a socket`).not.toMatch(/WebSocket|EventSource|XMLHttpRequest/);
     }
+    const everything = [...scripts.values()].join('\n');
+    expect(everything, 'the lesson page reports progress').toContain(PROGRESS_API);
+    expect(everything, 'the lesson page reads the learner snapshot').toContain(LEARNER_API);
+  });
+
+  it('say which stored lesson and quiz items the page shows, for progress to point at', async () => {
+    const { html } = await page(href(slug, second!.slug));
+    expect(await attr(html, 'main[data-learner]', 'data-lesson-id')).toEqual([lessonRowId(slug as never, SEED_VERSION, second!.slug)]);
+    expect(await attr(html, 'main[data-learner]', 'data-course')).toEqual([slug]);
+    expect(await attr(html, '.quiz-item', 'data-quiz-item')).toEqual(second!.quiz.map((q) => q.id));
+    expect(await attr(html, '.blocks > section', 'data-block')).toEqual(second!.blocks.map((b) => b.id));
+    expect(await attr(html, '.modules li', 'data-lesson-slug')).toEqual(fixture!.lessons.map((l) => l.slug));
   });
 
   it('link to the previous and next lesson', async () => {

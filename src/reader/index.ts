@@ -9,3 +9,4 @@ export {
   lessonView,
 } from './lesson-view';
 export { blockHtml, inlineHtml, texHtml } from './inline-md';
+export { type CourseView, type Dashboard, dashboard, type LearnerSnapshot, initialOf, learnerSnapshot } from './learner-view';

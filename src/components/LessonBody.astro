@@ -13,7 +13,7 @@ const { blocks } = Astro.props;
 ---
 <div class="blocks">
 {blocks.map((b) => (
-  <section id={b.anchor} class={`block block-${b.kind}`}>
+  <section id={b.anchor} class={`block block-${b.kind}`} data-block={b.id}>
     {b.kind === 'prose' && b.paragraphs.map((sentences) => (
       <p>
         {sentences.map((s) => (

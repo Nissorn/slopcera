@@ -29,3 +29,23 @@ export {
   type SentenceStatus,
 } from './verification';
 export { splitSentences, type Sentence } from './sentences';
+export {
+  IsoDate,
+  Millis,
+  Pace,
+  PaceChoice,
+  ProgressWrite,
+  UserId,
+  courseProgress,
+  isoDay,
+  millis,
+  paceFromChoice,
+  paceStatus,
+  type CourseProgress,
+  type GoogleIdentity,
+  type LessonProgress,
+  type LessonState,
+  type PaceStatus,
+  type ProgressRow,
+  type User,
+} from './learner';

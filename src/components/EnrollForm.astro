@@ -1,0 +1,32 @@
+---
+import type { Pace } from '~/domain';
+interface Props {
+  course: string;
+  next: string;
+  submit: string;
+  summary: string;
+  current?: Pace;
+  quiet?: boolean;
+}
+const { course, next, submit, summary, current, quiet = false } = Astro.props;
+const target = current?.kind === 'target';
+const lessons = current?.kind === 'per-week' ? current.lessons : 3;
+---
+<form class="enroll" method="post" action="/learning/enroll">
+  <input type="hidden" name="course" value={course} />
+  <input type="hidden" name="next" value={next} />
+  <details class="pace-fields">
+    <summary>{summary}</summary>
+    <label class="choice">
+      <input type="radio" name="pace" value="per-week" checked={!target} />
+      <span>Lessons per week</span>
+      <input class="num" type="number" name="lessons" min="1" max="21" value={lessons} aria-label="Lessons per week" />
+    </label>
+    <label class="choice">
+      <input type="radio" name="pace" value="target" checked={target} />
+      <span>Finish by</span>
+      <input class="date" type="date" name="date" value={current?.kind === 'target' ? current.date : undefined} aria-label="Target finish date" />
+    </label>
+  </details>
+  <button class={quiet ? 'btn sm' : 'btn primary'} type="submit">{submit}</button>
+</form>

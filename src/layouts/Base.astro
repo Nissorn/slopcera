@@ -7,8 +7,9 @@ interface Props {
   title: string;
   description?: string;
   variant?: 'home' | 'course';
+  user?: { displayName: string } | null;
 }
-const { title, description, variant = 'course' } = Astro.props;
+const { title, description, variant = 'course', user } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -23,7 +24,7 @@ const { title, description, variant = 'course' } = Astro.props;
     <slot name="head" />
   </head>
   <body class={`variant-${variant}`}>
-    <Nav state={variant === 'home' ? 'pill' : 'bar'} />
+    <Nav state={variant === 'home' ? 'pill' : 'bar'} user={user} />
     <slot />
   </body>
 </html>

@@ -6,8 +6,8 @@ export interface Found {
 }
 
 /** GET a path from the built Worker and return what a browser would receive. */
-export async function page(path: string): Promise<{ status: number; html: string }> {
-  const res = await app(path);
+export async function page(path: string, init?: RequestInit): Promise<{ status: number; html: string }> {
+  const res = await app(path, init);
   return { status: res.status, html: await res.text() };
 }
 
