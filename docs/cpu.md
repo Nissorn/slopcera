@@ -31,3 +31,11 @@ Measured on 2026-12-23 against version `0e920e07` at `https://slopcera.nskrvyt.w
 | Unknown path (404) | 6 | 404 | 0 | 2 | 1 |
 
 Every route stays under 10 ms. The course overview and lesson pages are static assets. In 210 requests to a lesson page, the tail recorded no Worker invocation, so those pages use no Worker CPU time and do not count toward the daily request limit.
+
+## Not yet measured
+
+Ticket #3 added these on-demand routes. They need a deploy and a `wrangler tail` run before they get a row above. Each does one D1 batch and small JSON or HTML work, but that is unmeasured.
+
+- `/learning` and `/account` (pages), `/` (now reads the session).
+- `/api/learner/courses/:slug` (one batch of four reads) and `POST /api/progress` (one write, plus one read when the write changes no row).
+- `/signin`, `/auth/google/callback` (one outbound fetch to Google, one D1 batch, SHA-256), `/signout`, `/learning/enroll`, `/account/background`, `/account/delete`.

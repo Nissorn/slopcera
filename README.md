@@ -70,7 +70,7 @@ Both servers run the Worker in the Cloudflare runtime with the local D1 database
 
 ### Secrets
 
-Put local secrets in `.dev.vars` in the repo root. Wrangler reads this file, and git ignores it. Later tickets add these values:
+Put local secrets in `.dev.vars` in the repo root. The dev server reads this file, and git ignores it. A secret must also be declared in `cloudflare.config.ts` with `bindings.secret()`, or the Worker does not see it. Restart the dev server after you edit `.dev.vars`. Later tickets add these values:
 
 ```sh
 GOOGLE_CLIENT_ID=...       # ticket #3
@@ -80,6 +80,15 @@ OPENROUTER_API_KEY=...     # ticket #5
 ```
 
 Deployed secrets go to Cloudflare with `./dev run npx wrangler secret put <NAME> --name slopcera`.
+
+#### Google sign-in
+
+Create an OAuth client of type Web application in the Google Cloud console, and put its ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Add these authorized redirect URIs. The path is always `/auth/google/callback`:
+
+- `http://localhost:4321/auth/google/callback` for the dev server.
+- `https://slopcera.nskrvyt.workers.dev/auth/google/callback` for the deployed Worker.
+
+Run `./dev run npx wrangler secret put GOOGLE_CLIENT_ID --name slopcera` and the same for `GOOGLE_CLIENT_SECRET` before the first deploy that includes sign-in. The tests need no Google account: `vitest.config.ts` sets test values, and `test/fakes/google.ts` answers Google's token endpoint.
 
 ### Check and test
 
@@ -113,10 +122,11 @@ The D1 database ID is in `package.json` under `config.d1`. `cloudflare.config.ts
 | Path | Contents |
 | --- | --- |
 | `src/domain/` | Zod schemas for courses, lessons, blocks, quizzes, chunks, and the verification report. Every type comes from these schemas. |
-| `src/store/` | The only code that writes SQL: course writes, catalog search, and the AI cache. |
-| `src/reader/` | Turns a course into the lesson page's view model at build time. |
+| `src/store/` | The only code that writes SQL: course writes, catalog search, the AI cache, and the learner tables (`learner-store.ts`). |
+| `src/auth/` | Google OAuth and D1 sessions. Import only from `~/auth`. |
+| `src/reader/` | Turns a course into the lesson page's view model at build time, and a learner's progress into the text the dashboard and the course pages show. |
 | `src/ai/` | The model registry, the AI client (cache, `DEMO_MODE`, AI Gateway, fallback), provider interfaces, and scripted fakes. |
-| `src/pages/`, `src/components/`, `src/client/` | Astro pages and components, and the small browser scripts for KaTeX and the copy button. |
+| `src/pages/`, `src/components/`, `src/client/` | Astro pages and components, and the small browser scripts: KaTeX, the copy button, and `progress.ts`, which fills in the learner's state on prerendered pages. |
 | `config/models.json` | Which provider and model each AI step uses, plus limits. Model IDs live only here. |
 | `migrations/` | D1 schema for the full data model. |
 | `seed/courses/` | Seeded courses. Each file becomes static pages and D1 rows. |
