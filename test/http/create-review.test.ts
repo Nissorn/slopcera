@@ -80,6 +80,15 @@ describe('the slop check report', () => {
     expect(await lessonStates(sid, 'limited')).toEqual({ one: 'unchecked', two: 'unchecked' });
   });
 
+  it('answers 503 when the judge fails with a server error and stores nothing', async () => {
+    const sid = await creatorWith('judge-down');
+    judge.script.status = 500;
+    const res = await check(sid, 'judge-down', 'one');
+    expect(res.status).toBe(503);
+    expect(await res.text()).toContain('could not be reached');
+    expect(await lessonStates(sid, 'judge-down')).toEqual({ one: 'unchecked', two: 'unchecked' });
+  });
+
   it('requires a written reason to accept, and accepts only an unsupported item', async () => {
     const sid = await creatorWith('reasons');
     await check(sid, 'reasons', 'one');

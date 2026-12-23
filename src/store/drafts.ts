@@ -501,14 +501,21 @@ export async function checkDraftLesson(db: D1Database, judge: Judge, owner: stri
   const w = await working(db, owner, slug);
   const read = w && (await readLesson(db, w.courseId, w.version, w.docIdsJson, lesson));
   if (!read) return { kind: 'not-found' };
-  const outcome = await checkLesson(
-    {
-      lesson: toLesson(read.row, read.quiz),
-      chunks: new Map([...read.passages].map(([id, p]) => [id, p.chunk])),
-      macros: read.macros,
-    },
-    judge,
-  );
+  let outcome;
+  try {
+    outcome = await checkLesson(
+      {
+        lesson: toLesson(read.row, read.quiz),
+        chunks: new Map([...read.passages].map(([id, p]) => [id, p.chunk])),
+        macros: read.macros,
+      },
+      judge,
+    );
+  } catch (e) {
+    // The AI client throws on a non-429 HTTP failure so Workflow steps retry; a creator's request has no retry, so it is a 503.
+    console.error('lesson check failed', e);
+    return { kind: 'judge-unavailable', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
+  }
   if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', message: UNAVAILABLE[outcome.reason] };
   await db
     .prepare(
