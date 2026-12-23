@@ -131,6 +131,27 @@ describe('courseProgress', () => {
     expect(p.resume).toMatchObject({ slug: 'two', position: 2, title: 'Two', block: 'b2' });
   });
 
+  it('resumes at the next unfinished lesson, with no block, once the last-touched lesson is complete', () => {
+    const p = build([row('one', { status: 'complete', completedAt: 100, updatedAt: 200, block: 'a' })]);
+    expect(p.resume).toMatchObject({ slug: 'two', position: 2, title: 'Two', block: null });
+  });
+
+  it('skips lessons that are already complete when looking for the next unfinished one', () => {
+    const p = build([
+      row('two', { status: 'complete', completedAt: 100, updatedAt: 100 }),
+      row('one', { status: 'complete', completedAt: 200, updatedAt: 200, block: 'a' }),
+    ]);
+    expect(p.resume).toMatchObject({ slug: 'three', block: null });
+  });
+
+  it('wraps to the first unfinished lesson when none after the last-touched complete lesson is left', () => {
+    const p = build([
+      row('one', { block: 'a', updatedAt: 100 }),
+      row('three', { status: 'complete', completedAt: 200, updatedAt: 200, block: 'z' }),
+    ]);
+    expect(p.resume).toMatchObject({ slug: 'one', position: 1, block: null });
+  });
+
   it('counts a lesson complete when any version of it is complete, using the earliest completion date', () => {
     const rows = [
       row('one', { status: 'complete', completedAt: 5 * DAY, updatedAt: 5 * DAY }),

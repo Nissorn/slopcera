@@ -140,7 +140,19 @@ describe('saving progress', () => {
     expect(view.progressLabel).toBe(`1 of ${lessons.length} lessons`);
     expect(view.percent).toBe(33);
     expect(view.lessons[0]!.state).toBe('complete');
-    expect(view.resumeHref, 'a read after completing still moves the resume point').toBe(lessonUrl(0, 'loop'));
+    expect(view.resumeHref, 'a read on a completed lesson does not pull the resume point back to it').toBe(lessonUrl(1));
+  });
+
+  it('resumes at the start of the next lesson after the learner completes the one they were reading', async () => {
+    const sid = await learner().signIn();
+    await enrollForm(sid);
+    await report(sid, 0, { kind: 'read', block: 'rule' });
+    expect((await enrolledCourse(sid)).resumeHref).toBe(lessonUrl(0, 'rule'));
+    await report(sid, 0, { kind: 'complete' });
+    const view = await enrolledCourse(sid);
+    expect(view.resumeHref).toBe(lessonUrl(1));
+    expect(view.resumeHref).not.toContain('#');
+    expect(view.resumeLesson).toBe(2);
   });
 
   it('keeps the first completion date when a lesson is marked complete again', async () => {

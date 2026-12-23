@@ -148,7 +148,9 @@ export interface ProgressRow {
 /**
  * Folds per-version progress rows onto the current version's lessons by slug. A lesson is complete if any
  * version's row is complete, dated by the earliest completion. Rows for lessons the current version dropped count for nothing.
- * Resume is the most recently updated row among current lessons, or lesson 1 with no block.
+ * Resume is the most recently updated row among current lessons, at its last block, or lesson 1 with no block when there are none.
+ * Once that lesson is complete, resume moves to the first unfinished lesson after it, else the first unfinished lesson in the course, with no block.
+ * A finished course keeps the last-touched lesson and its block, which the dashboard shows as "Review".
  */
 export function courseProgress(input: {
   enrollment: { course: CourseProgress['course']; pace: Pace; startedAt: Millis };
@@ -171,8 +173,12 @@ export function courseProgress(input: {
 
   const known = new Set(current.map((l) => l.slug));
   const latest = rows.filter((r) => known.has(r.slug)).reduce<ProgressRow | null>((a, r) => (a && a.updatedAt >= r.updatedAt ? a : r), null);
-  const resumeLesson = lessons.find((l) => l.slug === latest?.slug) ?? lessons[0];
-  if (!resumeLesson) throw new Error(`course ${enrollment.course.slug} has no lessons`);
+  const touched = lessons.find((l) => l.slug === latest?.slug) ?? lessons[0];
+  if (!touched) throw new Error(`course ${enrollment.course.slug} has no lessons`);
+  const unfinished = (l: LessonProgress) => l.state !== 'complete';
+  const next = touched.state === 'complete' ? (lessons.find((l) => l.position > touched.position && unfinished(l)) ?? lessons.find(unfinished)) : undefined;
+  const resumeLesson = next ?? touched;
+  const resumeBlock = next ? null : (latest?.lastBlock ?? null);
 
   return {
     course: enrollment.course,
@@ -181,7 +187,7 @@ export function courseProgress(input: {
     lessons,
     completed: completedAt.length,
     quiz,
-    resume: { slug: resumeLesson.slug, title: resumeLesson.title, position: resumeLesson.position, block: latest?.lastBlock ?? null },
+    resume: { slug: resumeLesson.slug, title: resumeLesson.title, position: resumeLesson.position, block: resumeBlock },
     activeAt: millis(Math.max(enrollment.startedAt, latest?.updatedAt ?? 0)),
   };
 }
