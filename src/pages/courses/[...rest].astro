@@ -5,7 +5,7 @@
  * so tests that call the Worker directly see the same thing production does.
  */
 import { env } from 'cloudflare:workers';
-import { CourseId } from '~/domain';
+import { CourseId, CourseSlug, LessonSlug } from '~/domain';
 import CourseOverview from '~/components/CourseOverview.astro';
 import LessonPage from '~/components/LessonPage.astro';
 import PlainCode from '~/components/PlainCode.astro';
@@ -17,7 +17,11 @@ export const prerender = false;
 const parts = (Astro.params.rest ?? '').split('/').filter(Boolean);
 const notFound = () => new Response('No such course.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 if (parts.length < 1 || parts.length > 2) return notFound();
-const [slug, lesson] = parts as [string, string | undefined];
+const slugParsed = CourseSlug.safeParse(parts[0]);
+const lessonParsed = parts[1] === undefined ? null : LessonSlug.safeParse(parts[1]);
+if (!slugParsed.success || lessonParsed?.success === false) return notFound();
+const slug = slugParsed.data;
+const lesson = lessonParsed?.data;
 const assets = (env as unknown as { ASSETS: Fetcher }).ASSETS;
 
 const course = lesson ? null : await publishedCourse(env.DB, slug);
@@ -29,7 +33,7 @@ if (found.kind === 'missing') return notFound();
 const view =
   page?.kind === 'found'
     ? lessonView({
-        course: { ...page.value.course, id: CourseId.parse(page.value.course.id), slug: page.value.course.slug as never },
+        course: { ...page.value.course, id: CourseId.parse(page.value.course.id), slug },
         outline: page.value.outline,
         lesson: page.value.lesson,
         verification: page.value.verification,

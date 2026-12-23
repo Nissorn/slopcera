@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
-import { CourseId, summarize } from '~/domain';
+import { CourseId, CourseSlug, LessonSlug, summarize } from '~/domain';
 import { appEnv } from '~/env';
 import LessonPage from '~/components/LessonPage.astro';
 import PlainCode from '~/components/PlainCode.astro';
@@ -11,12 +11,17 @@ import { lessonReport } from '~/store';
 
 export const prerender = false;
 
-const { slug, lesson } = Astro.params as { slug: string; lesson: string };
+const notFound = () => new Response('No such lesson in a course of yours.', { status: 404, headers: { 'cache-control': 'private, no-store' } });
+const slugParsed = CourseSlug.safeParse(Astro.params.slug);
+const lessonParsed = LessonSlug.safeParse(Astro.params.lesson);
+if (!slugParsed.success || !lessonParsed.success) return notFound();
+const slug = slugParsed.data;
+const lesson = lessonParsed.data;
 const app = appEnv(env);
 const user = await currentUser(app.db, Astro.request);
 if (!user) return Astro.redirect(signInPath(`/create/${slug}/preview/${lesson}/`), 303);
 const report = await lessonReport(app.db, user.id, slug, lesson);
-if (!report) return new Response('No such lesson in a course of yours.', { status: 404, headers: { 'cache-control': 'private, no-store' } });
+if (!report) return notFound();
 Astro.response.headers.set('cache-control', 'private, no-store');
 
 // A draft may cite a chunk that does not exist; the report lists that failure, the preview drops the cite.
@@ -28,7 +33,7 @@ const lessonShown = {
 };
 const verification = previewVerification(lessonShown, report.state);
 const view = lessonView({
-  course: { id: CourseId.parse(slug), slug: slug as never, title: report.course.title, summary: '', version: report.course.version, counts: summarize([verification]) },
+  course: { id: CourseId.parse(slug), slug, title: report.course.title, summary: '', version: report.course.version, counts: summarize([verification]) },
   outline: report.outline,
   lesson: lessonShown,
   verification,
