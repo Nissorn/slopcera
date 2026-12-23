@@ -25,3 +25,12 @@ These rules hold across every ticket. The spec explains why.
 - Work on one ticket per branch, cut from `main`. Open a PR that names the ticket, and check every acceptance criterion before you open it.
 - Test at the two seams the spec names: the slop check interface with a scripted fake judge, and the Worker's HTTP and MCP interface in the Cloudflare Workers test pool with a fake model gateway. Assert what a caller observes.
 - The `prototype/ui-design` branch holds throwaway reference code. Rebuild components properly in the app, and keep that branch out of `main`.
+
+## Dev environment
+
+Node, npm, and wrangler run only inside the OrbStack container, never on the Mac. Edit files on the Mac as usual; the repo is mounted at `/app`.
+
+- Run every Node command through `./dev run`, for example `./dev run npm install` or `./dev run npx wrangler d1 migrations apply DB --local`. `./dev sh` opens a shell.
+- `node_modules`, `.wrangler`, the npm cache, and the wrangler login live in Docker volumes. Do not install anything globally on the Mac.
+- Bind dev servers to all interfaces so the Mac browser can reach them: `astro dev --host 0.0.0.0 --port 4321`, `wrangler dev --ip 0.0.0.0 --port 8787`. To expose a new port, add it to `compose.yaml`.
+- Log in to Cloudflare with `./dev run npx wrangler login --device`, which needs no callback port, or put `CLOUDFLARE_API_TOKEN` in `.env`, which is gitignored.

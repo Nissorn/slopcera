@@ -1,0 +1,7 @@
+{
+  "name": "slopcera",
+  "dockerComposeFile": ["../compose.yaml"],
+  "service": "dev",
+  "workspaceFolder": "/app",
+  "shutdownAction": "none"
+}

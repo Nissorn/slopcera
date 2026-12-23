@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Run the dev environment in OrbStack. Usage: ./dev up|sh|run <cmd>|down|clean
+set -euo pipefail
+cd "$(dirname "$0")"
+
+tty_flag=()
+[[ -t 0 && -t 1 ]] || tty_flag=(-T)
+
+ensure_up() {
+  [[ -n "$(docker compose ps -q --status running dev 2>/dev/null)" ]] || docker compose up -d --build
+}
+
+case "${1:-}" in
+  up)    docker compose up -d --build ;;
+  sh)    ensure_up; docker compose exec "${tty_flag[@]}" dev bash ;;
+  run)   shift; ensure_up; docker compose exec "${tty_flag[@]}" dev "$@" ;;
+  down)  docker compose down ;;
+  clean) docker compose down --volumes --rmi local --remove-orphans ;;
+  *)
+    cat <<'USAGE'
+./dev up           build and start the container
+./dev sh           open a shell inside it
+./dev run <cmd>    run one command inside it, e.g. ./dev run npm test
+./dev down         stop it (keeps node_modules and the wrangler login)
+./dev clean        remove the container, image, and all volumes
+USAGE
+    exit 1 ;;
+esac
