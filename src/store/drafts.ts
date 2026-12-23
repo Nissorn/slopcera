@@ -1,6 +1,5 @@
 import type { Judge } from '~/ai';
 import {
-  type Chunk,
   type ChunkId,
   type ClaimId,
   type CourseMeta,
@@ -9,7 +8,6 @@ import {
   type LessonSlug,
   type LessonVerification,
   type OptionId,
-  type QuizItem,
   type VerificationCounts,
   equationClaimId,
   lessonRowId,
@@ -29,10 +27,19 @@ import {
   publishGate,
 } from '~/verify';
 import { courseStatements } from './course-store';
+import {
+  type LessonRow,
+  type Passage,
+  type QuizRow,
+  all,
+  countsOf,
+  first,
+  lessonContent,
+  lessonContentQueries,
+  quizShortId,
+  toLesson,
+} from './lesson-rows';
 import { type Stmt, runStatements, stmt } from './statements';
-
-// Rows are validated when written (import parses DraftCourse, edits touch one checked field), so
-// reads JSON.parse and cast instead of running Zod on the request path.
 
 interface CourseRow {
   id: string;
@@ -47,27 +54,6 @@ interface CourseRow {
   doc_ids_json: string | null;
 }
 
-interface LessonRow {
-  id: string;
-  slug: string;
-  position: number;
-  title: string;
-  blocks_json: string;
-  youtube_id: string | null;
-  prerequisites_json: string;
-  allowed_cites_json: string;
-}
-
-interface QuizRow {
-  id: string;
-  lesson_id: string;
-  stem: string;
-  options_json: string;
-  correct: string;
-  explanation: string;
-  cites_json: string;
-}
-
 interface CheckRow {
   lesson_id: string;
   input_sha: string;
@@ -80,23 +66,6 @@ interface AcceptRow {
   claim_id: string;
   claim_text: string;
   reason: string;
-}
-
-interface ChunkRow {
-  id: string;
-  doc_id: string;
-  page: number;
-  ordinal: number;
-  kind: Chunk['kind'];
-  md: string;
-  flags_json: string;
-  doc_title: string;
-  doc_url: string | null;
-}
-
-export interface Passage {
-  chunk: Chunk;
-  doc: { id: string; title: string; url: string | null };
 }
 
 /** The version a creator works on: the draft if there is one, else the current published version. */
@@ -116,8 +85,6 @@ async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const quizShortId = (row: QuizRow) => row.id.slice(row.lesson_id.length + 1);
-
 /** Hashed from the stored strings, so a check and a later read agree without re-serializing. */
 function inputSha(docIdsJson: string, lesson: LessonRow, quiz: readonly QuizRow[]): Promise<string> {
   return sha256Hex(
@@ -129,35 +96,6 @@ function inputSha(docIdsJson: string, lesson: LessonRow, quiz: readonly QuizRow[
       quiz.map((q) => [quizShortId(q), q.stem, q.options_json, q.correct, q.explanation, q.cites_json]),
     ]),
   );
-}
-
-function toLesson(row: LessonRow, quiz: readonly QuizRow[]): Lesson {
-  return {
-    slug: row.slug as LessonSlug,
-    title: row.title,
-    youtubeId: row.youtube_id,
-    prerequisites: JSON.parse(row.prerequisites_json),
-    allowedCites: JSON.parse(row.allowed_cites_json),
-    blocks: JSON.parse(row.blocks_json),
-    quiz: quiz.map(
-      (q) =>
-        ({
-          id: quizShortId(q),
-          stem: q.stem,
-          options: JSON.parse(q.options_json),
-          correct: q.correct,
-          explanation: q.explanation,
-          cites: JSON.parse(q.cites_json),
-        }) as QuizItem,
-    ),
-  } as Lesson;
-}
-
-function toPassage(r: ChunkRow): Passage {
-  return {
-    chunk: { id: r.id as ChunkId, page: r.page, ordinal: r.ordinal, kind: r.kind, md: r.md, flags: JSON.parse(r.flags_json) },
-    doc: { id: r.doc_id, title: r.doc_title, url: r.doc_url },
-  };
 }
 
 function acceptancesFor(lesson: string, rows: readonly AcceptRow[]): Acceptance[] {
@@ -177,9 +115,6 @@ function stateOf(sha: string, check: CheckRow | undefined, accepted: readonly Ac
     checkedAt: check.checked_at,
   };
 }
-
-const first = <T>(r: D1Result) => (r.results as T[])[0];
-const all = <T>(r: D1Result) => r.results as T[];
 
 async function working(db: D1Database, owner: string, slug: string): Promise<Working | null> {
   const row = await db
@@ -292,43 +227,23 @@ interface LessonRead {
   sha: string;
 }
 
-const CITED = `(SELECT value FROM lesson l, json_each(l.allowed_cites_json) WHERE l.id = ?1
-                UNION SELECT c.value FROM lesson l, json_each(l.blocks_json) b, json_each(b.value, '$.cites') c WHERE l.id = ?1
-                UNION SELECT c.value FROM quiz_item q, json_each(q.cites_json) c WHERE q.lesson_id = ?1)`;
-
 /** The lesson, its quiz, its stored report and acceptances, and only the chunks it names. */
 async function readLesson(db: D1Database, courseId: string, version: number, docIdsJson: string, slug: string): Promise<LessonRead | null> {
   const id = lessonRowId(courseId as never, version, slug as never);
-  const [lesson, quiz, check, accepted, chunks, docs] = await db.batch([
-    db.prepare(`SELECT * FROM lesson WHERE id = ?1`).bind(id),
-    db.prepare(`SELECT * FROM quiz_item WHERE lesson_id = ?1 ORDER BY position`).bind(id),
+  const results = await db.batch([
+    ...lessonContentQueries(db, id, docIdsJson),
     db.prepare(`SELECT * FROM lesson_check WHERE lesson_id = ?1`).bind(id),
     db
       .prepare(`SELECT claim_id, claim_text, reason FROM accepted_claim WHERE course_id = ?1 AND version = ?2 AND substr(claim_id, 1, length(?3) + 1) = ?3 || '/'`)
       .bind(courseId, version, slug),
-    db
-      .prepare(
-        `SELECT ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url
-           FROM source_chunk ch JOIN source_doc d ON d.id = ch.doc_id
-          WHERE ch.doc_id IN (SELECT value FROM json_each(?2)) AND ch.id IN ${CITED}
-          ORDER BY ch.doc_id, ch.page, ch.ordinal`,
-      )
-      .bind(id, docIdsJson),
-    db
-      .prepare(`SELECT d.macros_json FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`)
-      .bind(docIdsJson),
   ]);
-  const row = first<LessonRow>(lesson!);
-  if (!row) return null;
-  const quizRows = all<QuizRow>(quiz!);
+  const content = lessonContent(results);
+  if (!content) return null;
   return {
-    row,
-    quiz: quizRows,
-    check: first<CheckRow>(check!),
-    accepted: acceptancesFor(slug, all<AcceptRow>(accepted!)),
-    passages: new Map(all<ChunkRow>(chunks!).map((r) => [r.id as ChunkId, toPassage(r)])),
-    macros: Object.assign({}, ...all<{ macros_json: string }>(docs!).map((d) => JSON.parse(d.macros_json))),
-    sha: await inputSha(docIdsJson, row, quizRows),
+    ...content,
+    check: first<CheckRow>(results[4]!),
+    accepted: acceptancesFor(slug, all<AcceptRow>(results[5]!)),
+    sha: await inputSha(docIdsJson, content.row, content.quiz),
   };
 }
 
@@ -478,16 +393,7 @@ export async function myCourses(db: D1Database, owner: string): Promise<MyCourse
     version: r.version,
     draft: r.published_at === null,
     lessonCount: r.lesson_count,
-    counts:
-      r.n_supported === null
-        ? null
-        : {
-            supported: r.n_supported,
-            unsupported: r.n_unsupported,
-            contradicted: r.n_contradicted,
-            unverifiedEquations: r.n_unverified_equations,
-            quizDisagreements: r.n_quiz_disagreements,
-          },
+    counts: r.n_supported === null ? null : countsOf({ ...r, n_supported: r.n_supported }),
   }));
 }
 
@@ -523,12 +429,6 @@ export async function lessonReport(db: D1Database, owner: string, slug: string, 
 
 export type CheckResult = { kind: 'checked' } | { kind: 'judge-unavailable'; message: string } | { kind: 'not-found' };
 
-const UNAVAILABLE: Record<'offline' | 'rate-limited' | 'invalid', string> = {
-  offline: 'The judge is not available offline. Nothing was stored; try again later.',
-  'rate-limited': 'The judge hit its rate limit. Nothing was stored; wait a minute and check this lesson again.',
-  invalid: 'The judge returned an answer that could not be read. Nothing was stored; check this lesson again.',
-};
-
 /** One lesson per request: its code checks and at most one judge call fit one Worker invocation. */
 export async function checkDraftLesson(db: D1Database, judge: Judge, owner: string, slug: string, lesson: string, now: number): Promise<CheckResult> {
   const w = await working(db, owner, slug);
@@ -549,7 +449,7 @@ export async function checkDraftLesson(db: D1Database, judge: Judge, owner: stri
     console.error('lesson check failed', e);
     return { kind: 'judge-unavailable', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
   }
-  if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', message: UNAVAILABLE[outcome.reason] };
+  if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', message: outcome.message };
   await db
     .prepare(
       `INSERT INTO lesson_check (lesson_id, input_sha, report_json, judge_json, checked_at) VALUES (?1, ?2, ?3, ?4, ?5)
@@ -674,9 +574,7 @@ export async function setYoutube(db: D1Database, owner: string, slug: string, le
   const w = await ensureDraft(db, owner, slug);
   if (!w) return { kind: 'not-found' };
   const row = lessonRowId(w.courseId as never, w.version, lesson as never);
-  const [res] = await db.batch(
-    [stmt(`UPDATE lesson SET youtube_id = ?2 WHERE id = ?1`, row, id), bumpRev(w)].map((s) => db.prepare(s.sql).bind(...s.params)),
-  );
+  const [res] = await runStatements(db, [stmt(`UPDATE lesson SET youtube_id = ?2 WHERE id = ?1`, row, id), bumpRev(w)]);
   return res!.meta.changes > 0 ? { kind: 'ok' } : { kind: 'not-found' };
 }
 
@@ -739,156 +637,26 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   ]);
   const won = `EXISTS (SELECT 1 FROM course_version WHERE course_id = ?1 AND version = ?2 AND published_at = ?3)`;
   const m = w.meta;
-  const [cas] = await db.batch(
-    [
-      stmt(
-        `UPDATE course_version SET published_at = ?3, report_json = ?5 WHERE course_id = ?1 AND version = ?2 AND published_at IS NULL AND rev = ?4`,
-        w.courseId, w.version, now, rev, JSON.stringify(withCounts(report)),
-      ),
-      stmt(
-        `UPDATE course SET status = 'published', current_version = ?2, title = ?4, summary = ?5, tags_json = ?6,
-           target_background = ?7, prerequisites_note = ?8, updated_at = ?3
-         WHERE id = ?1 AND ${won}`,
-        w.courseId, w.version, now, m.title, m.summary, JSON.stringify(m.tags), m.targetBackground, m.prerequisitesNote,
-      ),
-      stmt(`DELETE FROM course_source WHERE course_id = ?1 AND ${won}`, w.courseId, w.version, now),
-      stmt(
-        `INSERT INTO course_source (course_id, doc_id, position) SELECT ?1, value, key FROM json_each(?4) WHERE ${won}`,
-        w.courseId, w.version, now, w.docIdsJson,
-      ),
-      stmt(
-        `DELETE FROM accepted_claim WHERE course_id = ?1 AND version = ?2 AND claim_id NOT IN (SELECT value FROM json_each(?4)) AND ${won}`,
-        w.courseId, w.version, now, JSON.stringify(accepted),
-      ),
-    ].map((s) => db.prepare(s.sql).bind(...s.params)),
-  );
+  const [cas] = await runStatements(db, [
+    stmt(
+      `UPDATE course_version SET published_at = ?3, report_json = ?5 WHERE course_id = ?1 AND version = ?2 AND published_at IS NULL AND rev = ?4`,
+      w.courseId, w.version, now, rev, JSON.stringify(withCounts(report)),
+    ),
+    stmt(
+      `UPDATE course SET status = 'published', current_version = ?2, title = ?4, summary = ?5, tags_json = ?6,
+         target_background = ?7, prerequisites_note = ?8, updated_at = ?3
+       WHERE id = ?1 AND ${won}`,
+      w.courseId, w.version, now, m.title, m.summary, JSON.stringify(m.tags), m.targetBackground, m.prerequisitesNote,
+    ),
+    stmt(`DELETE FROM course_source WHERE course_id = ?1 AND ${won}`, w.courseId, w.version, now),
+    stmt(
+      `INSERT INTO course_source (course_id, doc_id, position) SELECT ?1, value, key FROM json_each(?4) WHERE ${won}`,
+      w.courseId, w.version, now, w.docIdsJson,
+    ),
+    stmt(
+      `DELETE FROM accepted_claim WHERE course_id = ?1 AND version = ?2 AND claim_id NOT IN (SELECT value FROM json_each(?4)) AND ${won}`,
+      w.courseId, w.version, now, JSON.stringify(accepted),
+    ),
+  ]);
   return cas!.meta.changes > 0 ? { kind: 'published', version: w.version } : { kind: 'changed' };
-}
-
-// --- readers ------------------------------------------------------------------------------------
-
-export interface ReaderLesson {
-  course: { id: string; slug: string; title: string; summary: string; version: number; counts: VerificationCounts };
-  outline: { slug: LessonSlug; title: string }[];
-  lesson: Lesson;
-  verification: LessonVerification;
-  passages: ReadonlyMap<ChunkId, Passage>;
-  macros: Record<string, string>;
-}
-
-export type PublishedLookup<T> = { kind: 'seed' } | { kind: 'missing' } | { kind: 'found'; value: T };
-
-interface PublishedRow {
-  id: string;
-  title: string;
-  summary: string;
-  tags_json: string;
-  target_background: string;
-  prerequisites_note: string | null;
-  source_kind: string;
-  status: string;
-  version: number | null;
-  doc_ids_json: string | null;
-  n_supported: number;
-  n_unsupported: number;
-  n_contradicted: number;
-  n_unverified_equations: number;
-  n_quiz_disagreements: number;
-}
-
-const countsOf = (r: PublishedRow): VerificationCounts => ({
-  supported: r.n_supported,
-  unsupported: r.n_unsupported,
-  contradicted: r.n_contradicted,
-  unverifiedEquations: r.n_unverified_equations,
-  quizDisagreements: r.n_quiz_disagreements,
-});
-
-async function publishedRow(db: D1Database, slug: string): Promise<PublishedLookup<PublishedRow & { version: number; doc_ids_json: string }>> {
-  const row = await db
-    .prepare(
-      `SELECT c.id, c.title, c.summary, c.tags_json, c.target_background, c.prerequisites_note, c.source_kind, c.status,
-              v.version, v.doc_ids_json, v.n_supported, v.n_unsupported, v.n_contradicted, v.n_unverified_equations, v.n_quiz_disagreements
-         FROM course c LEFT JOIN course_version v ON v.course_id = c.id AND v.version = c.current_version
-        WHERE c.id = ?1`,
-    )
-    .bind(slug)
-    .first<PublishedRow>();
-  if (!row) return { kind: 'missing' };
-  if (row.source_kind === 'seed') return { kind: 'seed' };
-  if (row.status !== 'published' || row.version === null || row.doc_ids_json === null) return { kind: 'missing' };
-  return { kind: 'found', value: row as PublishedRow & { version: number; doc_ids_json: string } };
-}
-
-export async function publishedLesson(db: D1Database, slug: string, lesson: string): Promise<PublishedLookup<ReaderLesson>> {
-  const found = await publishedRow(db, slug);
-  if (found.kind !== 'found') return found;
-  const c = found.value;
-  const [read, extra] = await Promise.all([
-    readLesson(db, c.id, c.version, c.doc_ids_json, lesson),
-    db.batch([
-      db.prepare(`SELECT slug, title FROM lesson WHERE course_id = ?1 AND version = ?2 ORDER BY position`).bind(c.id, c.version),
-      db
-        .prepare(
-          `SELECT r.value AS report FROM course_version v, json_each(v.report_json, '$.lessons') r
-            WHERE v.course_id = ?1 AND v.version = ?2 AND json_extract(r.value, '$.lesson') = ?3`,
-        )
-        .bind(c.id, c.version, lesson),
-    ]),
-  ]);
-  const report = first<{ report: string }>(extra[1]!);
-  if (!read || !report) return { kind: 'missing' };
-  return {
-    kind: 'found',
-    value: {
-      course: { id: c.id, slug: c.id, title: c.title, summary: c.summary, version: c.version, counts: countsOf(c) },
-      outline: all<{ slug: LessonSlug; title: string }>(extra[0]!),
-      lesson: toLesson(read.row, read.quiz),
-      verification: JSON.parse(report.report),
-      passages: read.passages,
-      macros: read.macros,
-    },
-  };
-}
-
-export interface PublishedCourse {
-  slug: string;
-  title: string;
-  summary: string;
-  tags: string[];
-  targetBackground: CourseMeta['targetBackground'];
-  prerequisitesNote: string | null;
-  counts: VerificationCounts;
-  sources: { title: string; url: string | null; license: string }[];
-  lessons: { slug: LessonSlug; title: string; prerequisites: LessonSlug[] }[];
-}
-
-export async function publishedCourse(db: D1Database, slug: string): Promise<PublishedLookup<PublishedCourse>> {
-  const found = await publishedRow(db, slug);
-  if (found.kind !== 'found') return found;
-  const c = found.value;
-  const [sources, lessons] = await db.batch([
-    db
-      .prepare(`SELECT d.title, d.url, d.license FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`)
-      .bind(c.doc_ids_json),
-    db.prepare(`SELECT slug, title, prerequisites_json FROM lesson WHERE course_id = ?1 AND version = ?2 ORDER BY position`).bind(c.id, c.version),
-  ]);
-  return {
-    kind: 'found',
-    value: {
-      slug: c.id,
-      title: c.title,
-      summary: c.summary,
-      tags: JSON.parse(c.tags_json),
-      targetBackground: c.target_background as CourseMeta['targetBackground'],
-      prerequisitesNote: c.prerequisites_note,
-      counts: countsOf(c),
-      sources: all<{ title: string; url: string | null; license: string }>(sources!),
-      lessons: all<{ slug: LessonSlug; title: string; prerequisites_json: string }>(lessons!).map((l) => ({
-        slug: l.slug,
-        title: l.title,
-        prerequisites: JSON.parse(l.prerequisites_json),
-      })),
-    },
-  };
 }

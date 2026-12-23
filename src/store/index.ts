@@ -12,11 +12,7 @@ export {
   type LessonReport,
   type LessonSummary,
   type MyCourse,
-  type Passage,
   type PublishResult,
-  type PublishedCourse,
-  type PublishedLookup,
-  type ReaderLesson,
   acceptClaim,
   checkDraftLesson,
   courseReview,
@@ -25,8 +21,8 @@ export {
   lessonReport,
   myCourses,
   publishDraft,
-  publishedCourse,
-  publishedLesson,
   setYoutube,
   youtubeId,
 } from './drafts';
+export { type Passage } from './lesson-rows';
+export { type PublishedCourse, type PublishedLookup, type ReaderLesson, publishedCourse, publishedLesson } from './published';
