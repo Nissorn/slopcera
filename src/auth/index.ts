@@ -38,7 +38,6 @@ export function signInPath(next: string): string {
   return `/signin?next=${encodeURIComponent(next)}`;
 }
 
-/** Sends the browser to Google. The `oauth` cookie carries the state and the validated `next` path to the callback. */
 export function beginSignIn(app: AppEnv, request: Request): Response {
   const url = new URL(request.url);
   const next = safeNext(url.searchParams.get('next'), url.origin);
@@ -57,7 +56,6 @@ function refused(request: Request): Response {
   });
 }
 
-/** Completes the Google redirect: 303 to `next` with a session cookie, or 400 for any failed check. */
 export async function finishSignIn(app: AppEnv, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const [cookieState, packedNext] = (readOauthCookie(request) ?? '').split('.');
@@ -82,13 +80,11 @@ export async function finishSignIn(app: AppEnv, request: Request): Promise<Respo
   return redirect(next, 303, [sessionCookie(token, request), clearOauthCookie(request)]);
 }
 
-/** The signed-in user, or null for no cookie, an unknown session, or an expired one. */
 export async function currentUser(db: D1Database, request: Request): Promise<User | null> {
   const token = readSessionToken(request);
   return token ? sessionUser(db, await hashToken(token), millis(Date.now())) : null;
 }
 
-/** Deletes this session and returns the `Set-Cookie` value that clears it. */
 export async function endSession(db: D1Database, request: Request): Promise<string> {
   const token = readSessionToken(request);
   if (token) await deleteSession(db, await hashToken(token));

@@ -33,7 +33,6 @@ async function load(course: string): Promise<LearnerSnapshot | null> {
   }
 }
 
-/** True when the server saved the event. A failed save never throws into the page. */
 async function post(body: unknown): Promise<boolean> {
   try {
     const res = await fetch(PROGRESS_API, {
@@ -63,7 +62,7 @@ function watchQuiz(lesson: string | undefined, ready: Promise<LearnerSnapshot | 
   });
 }
 
-/** The last block whose top passed into the upper part of the screen is the learner's place. Saved at most every 10 seconds. */
+/** The last block to reach the upper part of the screen is the learner's place. */
 function watchReading(lesson: string, ready: Promise<LearnerSnapshot | null>): void {
   let current: string | null = null;
   let saved: string | null = null;

@@ -1,8 +1,5 @@
 ---
-/**
- * One post enrolls, or changes the pace of an enrollment. Works without JavaScript.
- * Fields: course, next, pace (per-week | target), lessons, date.
- */
+/** Works without JavaScript: one post enrolls, or changes the pace of an existing enrollment. */
 import type { Pace } from '~/domain';
 interface Props {
   course: string;
@@ -10,8 +7,9 @@ interface Props {
   submit: string;
   summary: string;
   current?: Pace;
+  quiet?: boolean;
 }
-const { course, next, submit, summary, current } = Astro.props;
+const { course, next, submit, summary, current, quiet = false } = Astro.props;
 const target = current?.kind === 'target';
 const lessons = current?.kind === 'per-week' ? current.lessons : 3;
 ---
@@ -31,5 +29,5 @@ const lessons = current?.kind === 'per-week' ? current.lessons : 3;
       <input class="date" type="date" name="date" value={current?.kind === 'target' ? current.date : undefined} aria-label="Target finish date" />
     </label>
   </details>
-  <button class="btn primary" type="submit">{submit}</button>
+  <button class={quiet ? 'btn sm' : 'btn primary'} type="submit">{submit}</button>
 </form>

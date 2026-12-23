@@ -14,7 +14,6 @@ export function millis(n: number): Millis {
 
 const utcDay = (at: number) => new Date(at).toISOString().slice(0, 10);
 
-/** A UTC calendar day, `YYYY-MM-DD`. */
 export const IsoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -89,7 +88,6 @@ export interface LessonProgress {
   state: LessonState;
 }
 
-/** The typed server model for one enrolled course. The dashboard and the static-page snapshot both derive from it. */
 export interface CourseProgress {
   course: { id: CourseId; slug: CourseSlug; title: string };
   pace: Pace;

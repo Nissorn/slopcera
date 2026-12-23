@@ -74,6 +74,10 @@
   color: var(--ink);
 }
 
+.course-row .enroll:not(:has(details[open])) button {
+  display: none;
+}
+
 .choice {
   display: flex;
   align-items: center;
@@ -185,6 +189,10 @@
 
 .rail .btn {
   justify-content: center;
+}
+
+.btn[hidden] {
+  display: none;
 }
 
 .course .enroll-card {

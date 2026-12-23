@@ -32,7 +32,6 @@ function toUser(r: UserRow): User {
   };
 }
 
-/** Inserts or updates by `google_sub`, so one Google account is always one user. */
 export async function upsertGoogleUser(db: D1Database, who: GoogleIdentity, now: Millis): Promise<User> {
   const row = await db
     .prepare(

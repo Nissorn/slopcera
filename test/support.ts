@@ -32,7 +32,6 @@ export async function signIn(person: Person & { code: string }, next = '/learnin
   return `sid=${sid}`;
 }
 
-/** POST a same-origin HTML form, as a browser would. */
 export function form(path: string, cookie: string | null, fields: Record<string, string>): Promise<Response> {
   return app(path, {
     method: 'POST',
@@ -41,7 +40,6 @@ export function form(path: string, cookie: string | null, fields: Record<string,
   });
 }
 
-/** POST a JSON body, as the lesson page script does. */
 export function json(path: string, cookie: string | null, body: unknown, contentType = 'application/json'): Promise<Response> {
   return app(path, {
     method: 'POST',
