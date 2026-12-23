@@ -126,20 +126,21 @@ export function paceStatus(input: {
   if (done >= total) return { kind: 'finished', on: isoDay(completedAt.length > 0 ? Math.max(...completedAt) : now) };
 
   const baseline = completedAt.filter((t) => t < pace.setAt).length;
+  const diff = done - expectedLessons(pace, baseline, total, now);
+  return { kind: diff >= PACE_MARGIN ? 'ahead' : diff <= -PACE_MARGIN ? 'behind' : 'on_track', finishBy: finishBy(pace, baseline, total) };
+}
+
+const PACE_MARGIN = 1;
+
+function expectedLessons(pace: Pace, baseline: number, total: number, now: Millis): number {
   const elapsed = Math.max(0, now - pace.setAt);
-  let expected: number;
-  let finishBy: IsoDate;
-  if (pace.kind === 'per-week') {
-    expected = Math.min(total, baseline + (pace.lessons * elapsed) / WEEK_MS);
-    finishBy = isoDay(pace.setAt + Math.ceil((total - baseline) / pace.lessons) * WEEK_MS);
-  } else {
-    const span = Date.parse(`${pace.date}T00:00:00Z`) + DAY_MS - pace.setAt;
-    const fraction = span <= 0 ? 1 : Math.min(1, elapsed / span);
-    expected = baseline + (total - baseline) * fraction;
-    finishBy = pace.date;
-  }
-  const diff = done - expected;
-  return { kind: diff >= 1 ? 'ahead' : diff <= -1 ? 'behind' : 'on_track', finishBy };
+  if (pace.kind === 'per-week') return Math.min(total, baseline + (pace.lessons * elapsed) / WEEK_MS);
+  const span = Date.parse(`${pace.date}T00:00:00Z`) + DAY_MS - pace.setAt;
+  return baseline + (total - baseline) * (span <= 0 ? 1 : Math.min(1, elapsed / span));
+}
+
+function finishBy(pace: Pace, baseline: number, total: number): IsoDate {
+  return pace.kind === 'per-week' ? isoDay(pace.setAt + Math.ceil((total - baseline) / pace.lessons) * WEEK_MS) : pace.date;
 }
 
 export interface ProgressRow {
@@ -176,14 +177,8 @@ export function courseProgress(input: {
     return { ...l, state: dates.length > 0 ? 'complete' : mine.length > 0 ? 'in_progress' : 'not_started' };
   });
 
-  const known = new Set(current.map((l) => l.slug));
-  const latest = rows.filter((r) => known.has(r.slug)).reduce<ProgressRow | null>((a, r) => (a && a.updatedAt >= r.updatedAt ? a : r), null);
-  const touched = lessons.find((l) => l.slug === latest?.slug) ?? lessons[0];
-  if (!touched) throw new Error(`course ${enrollment.course.slug} has no lessons`);
-  const unfinished = (l: LessonProgress) => l.state !== 'complete';
-  const next = touched.state === 'complete' ? (lessons.find((l) => l.position > touched.position && unfinished(l)) ?? lessons.find(unfinished)) : undefined;
-  const resumeLesson = next ?? touched;
-  const resumeBlock = next ? null : (latest?.lastBlock ?? null);
+  const latest = latestRow(rows, new Set(current.map((l) => l.slug)));
+  const resume = resumePoint(lessons, latest);
 
   return {
     course: enrollment.course,
@@ -192,7 +187,20 @@ export function courseProgress(input: {
     lessons,
     completed: completedAt.length,
     quiz,
-    resume: { slug: resumeLesson.slug, title: resumeLesson.title, position: resumeLesson.position, block: resumeBlock },
+    resume,
     activeAt: millis(Math.max(enrollment.startedAt, latest?.updatedAt ?? 0)),
   };
+}
+
+function latestRow(rows: readonly ProgressRow[], known: ReadonlySet<LessonSlug>): ProgressRow | null {
+  return rows.filter((r) => known.has(r.slug)).reduce<ProgressRow | null>((a, r) => (a && a.updatedAt >= r.updatedAt ? a : r), null);
+}
+
+function resumePoint(lessons: readonly LessonProgress[], latest: ProgressRow | null): CourseProgress['resume'] {
+  const touched = lessons.find((l) => l.slug === latest?.slug) ?? lessons[0];
+  if (!touched) throw new Error('course has no lessons');
+  const unfinished = (l: LessonProgress) => l.state !== 'complete';
+  const next = touched.state === 'complete' ? (lessons.find((l) => l.position > touched.position && unfinished(l)) ?? lessons.find(unfinished)) : undefined;
+  const lesson = next ?? touched;
+  return { slug: lesson.slug, title: lesson.title, position: lesson.position, block: next ? null : (latest?.lastBlock ?? null) };
 }
