@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-tty_flag=()
-[[ -t 0 && -t 1 ]] || tty_flag=(-T)
+# Allocate a TTY only when there is one. (macOS bash 3.2 errors on empty arrays under set -u.)
+if [[ -t 0 && -t 1 ]]; then exec_dev=(docker compose exec dev); else exec_dev=(docker compose exec -T dev); fi
 
 ensure_up() {
   [[ -n "$(docker compose ps -q --status running dev 2>/dev/null)" ]] || docker compose up -d --build
@@ -12,8 +12,8 @@ ensure_up() {
 
 case "${1:-}" in
   up)    docker compose up -d --build ;;
-  sh)    ensure_up; docker compose exec "${tty_flag[@]}" dev bash ;;
-  run)   shift; ensure_up; docker compose exec "${tty_flag[@]}" dev "$@" ;;
+  sh)    ensure_up; "${exec_dev[@]}" bash ;;
+  run)   shift; ensure_up; "${exec_dev[@]}" "$@" ;;
   down)  docker compose down ;;
   clean) docker compose down --volumes --rmi local --remove-orphans ;;
   *)
