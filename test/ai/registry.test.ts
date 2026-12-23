@@ -41,6 +41,19 @@ describe('model registry', () => {
     expect(r.error?.issues.map((i) => i.path.join('.'))).toContain('steps.judge');
   });
 
+  it('sends the judge to the Decisions endpoint with the model in the body, not the URL', () => {
+    expect(registry.providers[registry.steps.judge.provider]!.adapter).toBe('decisions');
+    const route = resolveRoute(registry, 'judge');
+    expect(route.url).toBe(`${registry.gateway.baseUrl}/${registry.gateway.accountId}/${registry.gateway.gatewayId}/google-ai-studio/v1beta/decisions`);
+    expect(route.adapter).toBe('decisions');
+  });
+
+  it('rejects a Decisions step that would fall back to a chat model', () => {
+    const r = withSteps((c) => (c.steps.judge.onRateLimit = 'fallback'));
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toContain('steps.judge.onRateLimit');
+  });
+
   it('rejects an unknown provider and a fallback that falls back', () => {
     expect(withSteps((c) => (c.steps.quiz.provider = 'nowhere')).success).toBe(false);
     expect(withSteps((c) => (c.steps.fallback.onRateLimit = 'fallback')).success).toBe(false);
