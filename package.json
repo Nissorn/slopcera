@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "version": "0.0.0",
+  "config": {
+    "d1": "c3b5cb54-aae3-4f76-890f-9b442151e875"
+  },
   "scripts": {
     "dev": "astro dev --host 0.0.0.0 --port 4321",
     "build": "astro build",
@@ -10,9 +13,11 @@
     "typecheck": "astro check",
     "check:model-ids": "vite-node -c scripts/vite.config.ts scripts/check-model-ids.ts",
     "seed:sql": "mkdir -p .generated && vite-node -c scripts/vite.config.ts scripts/seed-sql.ts > .generated/seed.sql",
-    "db:local": "npm run seed:sql && cf d1 migrations apply 3f2b6c1e-8a4d-4e5f-9b7a-1c2d3e4f5a6b --local && cf d1 raw 3f2b6c1e-8a4d-4e5f-9b7a-1c2d3e4f5a6b --local --sql \"$(cat .generated/seed.sql)\" > /dev/null",
+    "db:local": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 --local && cf d1 raw $npm_package_config_d1 --local --sql \"$(cat .generated/seed.sql)\" > /dev/null",
     "test": "astro build && vitest run",
-    "deploy:dry": "cf deploy --dry-run"
+    "deploy:dry": "cf deploy --dry-run",
+    "db:remote": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 && cf d1 raw $npm_package_config_d1 --sql \"$(cat .generated/seed.sql)\" > /dev/null",
+    "deploy": "cf deploy --prebuilt"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
