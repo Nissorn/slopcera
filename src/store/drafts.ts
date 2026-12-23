@@ -8,8 +8,10 @@ import {
   type Lesson,
   type LessonSlug,
   type LessonVerification,
+  type OptionId,
   type QuizItem,
   type VerificationCounts,
+  equationClaimId,
   lessonRowId,
   qualifiedClaimId,
   summarize,
@@ -339,6 +341,27 @@ export interface LessonSummary {
   counts: VerificationCounts | null;
 }
 
+/** A blocker with what the creator needs to find it: the lesson's title and the sentence, equation, or quiz stem it names. */
+export type DescribedBlocker = Blocker & { lessonTitle: string; subject: string | null; answerKey: OptionId | null };
+
+function describeBlocker(b: Blocker, row: LessonRow, state: LessonState, quiz: readonly QuizRow[]): DescribedBlocker {
+  const base = { lessonTitle: row.title, subject: null, answerKey: null };
+  switch (b.kind) {
+    case 'contradicted':
+    case 'unsupported': {
+      const claim = state.kind === 'fresh' ? state.verification.claims.find((c) => c.claimId === b.claimId) : undefined;
+      const equation = (JSON.parse(row.blocks_json) as Lesson['blocks']).find((x) => x.kind === 'equation' && equationClaimId(x.id) === b.claimId);
+      return { ...b, ...base, subject: claim?.text ?? (equation?.kind === 'equation' ? equation.latex : null) };
+    }
+    case 'quiz-disagrees': {
+      const q = quiz.find((x) => quizShortId(x) === b.quizItemId);
+      return { ...b, ...base, subject: q?.stem ?? null, answerKey: (q?.correct as OptionId | undefined) ?? null };
+    }
+    default:
+      return { ...b, ...base };
+  }
+}
+
 export interface CourseReview {
   slug: string;
   meta: CourseMeta;
@@ -351,6 +374,8 @@ export interface CourseReview {
   /** Over fresh lessons only. */
   counts: VerificationCounts;
   gate: GateResult;
+  /** The gate's blockers, in its order, described. Empty when the gate is open. */
+  blockers: DescribedBlocker[];
 }
 
 async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
@@ -376,6 +401,8 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
     }),
   );
   const fresh = states.flatMap(({ state }) => (state.kind === 'fresh' ? [state.verification] : []));
+  const gate = publishGate(states.map(({ row, state }) => ({ slug: row.slug as LessonSlug, state })));
+  const bySlug = new Map(states.map((s) => [s.row.slug, s]));
   return {
     slug: w.courseId,
     meta: w.meta,
@@ -391,7 +418,13 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
       counts: state.kind === 'fresh' ? summarize([state.verification]) : null,
     })),
     counts: summarize(fresh),
-    gate: publishGate(states.map(({ row, state }) => ({ slug: row.slug as LessonSlug, state }))),
+    gate,
+    blockers: gate.open
+      ? []
+      : gate.blockers.map((b) => {
+          const { row, state } = bySlug.get(b.lesson)!;
+          return describeBlocker(b, row, state, quizBy.get(row.id) ?? []);
+        }),
   };
 }
 
@@ -685,7 +718,7 @@ export async function acceptClaim(db: D1Database, owner: string, slug: string, l
 
 export type PublishResult =
   | { kind: 'published'; version: number }
-  | { kind: 'blocked'; blockers: readonly Blocker[] }
+  | { kind: 'blocked'; blockers: readonly DescribedBlocker[] }
   | { kind: 'changed' }
   | { kind: 'nothing-to-publish' }
   | { kind: 'not-found' };
@@ -697,7 +730,7 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   if (!w.draft) return { kind: 'nothing-to-publish' };
   if (w.rev !== rev) return { kind: 'changed' };
   const review = await reviewOf(db, w);
-  if (!review.gate.open) return { kind: 'blocked', blockers: review.gate.blockers };
+  if (!review.gate.open) return { kind: 'blocked', blockers: review.blockers };
 
   const report = review.gate.report;
   const accepted = report.lessons.flatMap((l) => [

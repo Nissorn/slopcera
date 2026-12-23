@@ -224,8 +224,10 @@ main.studio {
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  font-weight: 500;
+  color: var(--ok);
+  background: var(--okb);
+  border: 1px solid color-mix(in srgb, var(--ok) 25%, transparent);
   border-radius: 8px;
   padding: 5px 11px;
   animation: tick-in 0.4s var(--ease) both;
@@ -242,6 +244,12 @@ main.studio {
   font-size: 11px;
   color: #fff;
   background: var(--ok);
+}
+
+.gate[data-passed='false'] {
+  color: var(--bad);
+  background: var(--badb);
+  border-color: color-mix(in srgb, var(--bad) 25%, transparent);
 }
 
 .gate[data-passed='false'] .gi {

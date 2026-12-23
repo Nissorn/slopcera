@@ -42,7 +42,9 @@ const message = {
     {result.kind === 'blocked' && (
       <section class="card pad blockers" aria-labelledby="blockers-h">
         <h2 id="blockers-h">What blocks publishing</h2>
-        <ul>{result.blockers.map((b) => <li data-blocker={b.kind}>{blockerText(b)}</li>)}</ul>
+        <ul>{result.blockers.map((b) => (
+              <li data-blocker={b.kind}><a class="link" href={`/create/${slug}/${b.lesson}/`}>{b.lessonTitle}</a> · {blockerText(b)}</li>
+            ))}</ul>
       </section>
     )}
     <p><a class="btn" href={review}>Back to the slop check report</a></p>

@@ -8,7 +8,7 @@ import {
   equationClaimId,
   splitSentences,
 } from '~/domain';
-import type { Passage } from '~/store';
+import type { DescribedBlocker, Passage } from '~/store';
 import type { Blocker, LessonState } from '~/verify';
 import { blockHtml, inlineHtml, texHtml } from './inline-md';
 
@@ -124,20 +124,29 @@ export function codeCheckText(f: CodeCheckFailure): string {
   return `${f.check} · ${f.path}: ${f.message}`;
 }
 
-export function blockerText(b: Blocker): string {
+const SUBJECT_CHARS = 90;
+
+function truncated(text: string): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > SUBJECT_CHARS ? `${flat.slice(0, SUBJECT_CHARS - 1).trimEnd()}…` : flat;
+}
+
+/** What blocks publishing, after the lesson title the page shows as a link to the lesson's report. */
+export function blockerText(b: DescribedBlocker): string {
+  const quoted = (fallback: string) => (b.subject === null ? fallback : `“${truncated(b.subject)}”`);
   switch (b.kind) {
     case 'unchecked':
-      return `${b.lesson}: not checked yet.`;
+      return 'Not checked yet.';
     case 'stale':
-      return `${b.lesson}: edited since its last check. Check it again.`;
+      return 'Edited since its last check. Check it again.';
     case 'code-check':
-      return `${b.lesson}: ${codeCheckText(b.failure)}`;
+      return codeCheckText(b.failure);
     case 'contradicted':
-      return `${b.lesson}: ${b.claimId} is contradicted by its source. Edit it.`;
+      return `${quoted(b.claimId)} is contradicted by its source. Edit it.`;
     case 'quiz-disagrees':
-      return `${b.lesson}: answering quiz ${b.quizItemId} from its passages gives ${b.blind ?? 'no answer'}, not the answer key.`;
+      return `${truncated(b.subject ?? b.quizItemId)}: answering from the passages alone gave ${b.blind ?? 'no answer'}; the key says ${b.answerKey ?? '?'}.`;
     case 'unsupported':
-      return `${b.lesson}: ${b.claimId} is unsupported. Edit it, or accept it with a reason.`;
+      return `${quoted(b.claimId)} is unsupported. Edit it, or accept it with a reason.`;
   }
 }
 

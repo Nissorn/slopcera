@@ -152,8 +152,15 @@ describe('publishing', () => {
 
     const refused = await publish(sid, 'gated');
     expect(refused.status).toBe(409);
-    const kinds = await attr(await refused.text(), '[data-blocker]', 'data-blocker');
-    expect(kinds).toEqual(['contradicted', 'unsupported']);
+    const refusedHtml = await refused.text();
+    expect(await attr(refusedHtml, '[data-blocker]', 'data-blocker')).toEqual(['contradicted', 'unsupported']);
+    const blockerTexts = [
+      `One · “${SENTENCE.walks}” is contradicted by its source. Edit it.`,
+      `Two · “${SENTENCE.momentum}” is unsupported. Edit it, or accept it with a reason.`,
+    ];
+    expect((await scan(refusedHtml, '[data-blocker]')).map((b) => b.text)).toEqual(blockerTexts);
+    expect(await attr(refusedHtml, '[data-blocker] a', 'href')).toEqual([lessonPath('gated', 'one'), lessonPath('gated', 'two')]);
+    expect((await scan(await html('/create/gated/', sid), '[data-blocker]')).map((b) => b.text)).toEqual(blockerTexts);
 
     await editBlock(sid, 'gated', 'one', 'intro', `Gradient descent follows the negative gradient. ${SENTENCE.step}`);
     await check(sid, 'gated', 'one');
@@ -177,6 +184,14 @@ describe('publishing', () => {
     const one = await page('/courses/gated/one/');
     expect(await attr(one.html, '.video iframe', 'src')).toEqual(['https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']);
     expect(await attr(one.html, '.claim[data-claim]', 'data-status')).toEqual(['supported', 'supported']);
+  });
+
+  it('names a quiz disagreement by its stem, the blind answer, and the key', async () => {
+    const sid = await creatorWith('blind');
+    judge.script.quizzes.set(STEM, 'B');
+    await check(sid, 'blind', 'one');
+    const blockers = await scan(await html('/create/blind/', sid), '[data-blocker="quiz-disagrees"]');
+    expect(blockers.map((b) => b.text)).toEqual([`One · ${STEM}: answering from the passages alone gave B; the key says A.`]);
   });
 
   it("shows learners the creator's reason under an accepted equation", async () => {

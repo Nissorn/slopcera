@@ -6,6 +6,7 @@ export * from './learner-store';
 export {
   type CheckResult,
   type CourseReview,
+  type DescribedBlocker,
   type EditResult,
   type ImportResult,
   type LessonReport,

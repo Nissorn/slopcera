@@ -18,7 +18,7 @@ if (!user) return Astro.redirect(signInPath(`/create/${slug}/`), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
 const review = await courseReview(app.db, user.id, slug);
 if (!review) Astro.response.status = 404;
-const blockers = review && !review.gate.open ? review.gate.blockers : [];
+const blockers = review?.blockers ?? [];
 const chips = gateChips(blockers);
 const open = review?.gate.open === true && review.draft;
 const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.slug) ?? [];
@@ -76,7 +76,9 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
         {blockers.length > 0 && (
           <section class="card pad blockers" aria-labelledby="blockers-h">
             <h2 id="blockers-h">What blocks publishing</h2>
-            <ul>{blockers.map((b) => <li data-blocker={b.kind}>{blockerText(b)}</li>)}</ul>
+            <ul>{blockers.map((b) => (
+              <li data-blocker={b.kind}><a class="link" href={`/create/${review.slug}/${b.lesson}/`}>{b.lessonTitle}</a> · {blockerText(b)}</li>
+            ))}</ul>
           </section>
         )}
 
