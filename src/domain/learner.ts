@@ -48,6 +48,11 @@ export const PaceChoice = z.discriminatedUnion('pace', [
 ]);
 export type PaceChoice = z.infer<typeof PaceChoice>;
 
+export function paceFromChoice(choice: PaceChoice, now: Millis): Pace | null {
+  if (choice.pace === 'per-week') return { kind: 'per-week', lessons: choice.lessons, setAt: now };
+  return choice.date < isoDay(now) ? null : { kind: 'target', date: choice.date, setAt: now };
+}
+
 export type PaceStatus =
   | { kind: 'ahead' | 'on_track' | 'behind'; finishBy: IsoDate }
   | { kind: 'finished'; on: IsoDate };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type BlockId, type CourseId, type CourseSlug, type IsoDate, type LessonSlug, type Millis, type Pace, courseProgress, millis, paceStatus } from '~/domain';
+import { type BlockId, type CourseId, type CourseSlug, type IsoDate, type LessonSlug, type Millis, type Pace, courseProgress, millis, paceFromChoice, paceStatus } from '~/domain';
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -194,5 +194,19 @@ describe('courseProgress', () => {
 
   it('passes the quiz totals through', () => {
     expect(build([], { attempts: 4, correct: 3 }).quiz).toEqual({ attempts: 4, correct: 3 });
+  });
+});
+
+describe('paceFromChoice', () => {
+  const now = at(12 * 3600 * 1000);
+
+  it('stamps a weekly choice with the moment it was made', () => {
+    expect(paceFromChoice({ pace: 'per-week', lessons: 3 }, now)).toEqual({ kind: 'per-week', lessons: 3, setAt: now });
+  });
+
+  it('accepts a target of today or later and refuses one before today', () => {
+    expect(paceFromChoice({ pace: 'target', date: day('2026-03-01') }, now)).toEqual({ kind: 'target', date: day('2026-03-01'), setAt: now });
+    expect(paceFromChoice({ pace: 'target', date: day('2026-03-02') }, now)).not.toBeNull();
+    expect(paceFromChoice({ pace: 'target', date: day('2026-02-28') }, now)).toBeNull();
   });
 });

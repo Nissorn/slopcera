@@ -39,6 +39,7 @@ export {
   courseProgress,
   isoDay,
   millis,
+  paceFromChoice,
   paceStatus,
   type CourseProgress,
   type GoogleIdentity,
