@@ -1,6 +1,6 @@
 ---
 import { SEED_VERSION, seedCourses } from '../../../../seed';
-import type { CourseId } from '~/domain';
+import { CourseId } from '~/domain';
 import { lessonView } from '~/reader';
 import Base from '~/layouts/Base.astro';
 import LessonBody from '~/components/LessonBody.astro';
@@ -16,7 +16,7 @@ export function getStaticPaths() {
   return seedCourses().flatMap((course) =>
     course.lessons.map((l) => ({
       params: { slug: course.meta.slug, lesson: l.slug },
-      props: { view: lessonView(course, l.slug, { id: course.meta.slug as unknown as CourseId, version: SEED_VERSION }) },
+      props: { view: lessonView(course, l.slug, { id: CourseId.parse(course.meta.slug), version: SEED_VERSION }) },
     })),
   );
 }
