@@ -24,5 +24,5 @@ export {
   type Providers,
   type SourceIngestor,
 } from './providers';
-export { JUDGE_PROMPT_VERSION, createJudge } from './judge';
+export { createJudge } from './judge';
 export { fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from './fakes';

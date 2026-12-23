@@ -1,4 +1,4 @@
-import { JUDGE_PROMPT_VERSION, type Judge } from '~/ai';
+import type { Judge } from '~/ai';
 import {
   type Chunk,
   type ChunkId,
@@ -72,7 +72,7 @@ export async function checkLesson(input: LessonCheckInput, judge: Judge): Promis
       return {
         kind: 'checked',
         verification: plan.finish(out.value, failures),
-        judge: { model: out.modelRef, promptVersion: JUDGE_PROMPT_VERSION },
+        judge: { model: out.modelRef, promptVersion: judge.promptVersion },
       };
     case 'offline':
       return { kind: 'judge-unavailable', reason: 'offline', message: out.message, codeChecks: failures };

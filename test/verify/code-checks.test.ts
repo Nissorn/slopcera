@@ -17,7 +17,7 @@ describe('a clean lesson', () => {
       equations: [{ blockId: 'update', status: 'verbatim', matchedChunkId: 'abcdef12-p2-c1', judged: null, accepted: null }],
       quizzes: [{ quizItemId: 'q1', blindAnswer: 'A', agrees: true }],
     });
-    expect(out.judge).toMatchObject({ promptVersion: 'judge-v1' });
+    expect(out.judge).toEqual({ model: 'fake/scripted', promptVersion: 'scripted' });
     expect(judge.calls).toBe(1);
   });
 });

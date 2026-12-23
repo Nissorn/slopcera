@@ -45,6 +45,7 @@ export function recording(judge: Judge): Judge & { requests: JudgeInput[] } {
   const requests: JudgeInput[] = [];
   return {
     requests,
+    promptVersion: judge.promptVersion,
     async judgeLesson(input) {
       requests.push(input);
       return judge.judgeLesson(input);

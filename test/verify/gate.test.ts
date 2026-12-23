@@ -16,7 +16,7 @@ describe('publishGate', () => {
     const gate = publishGate([await lessonOne()]);
     expect(gate).toMatchObject({
       open: true,
-      report: { checkedAt: '1970-01-01T00:00:01.000Z', judge: { promptVersion: 'judge-v1' }, lessons: [{ lesson: 'one', codeChecks: [] }] },
+      report: { checkedAt: '1970-01-01T00:00:01.000Z', judge: { promptVersion: 'scripted' }, lessons: [{ lesson: 'one', codeChecks: [] }] },
     });
   });
 
