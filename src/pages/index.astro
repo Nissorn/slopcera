@@ -13,7 +13,7 @@ const user = await currentUser(appEnv(env).db, Astro.request);
 if (user) Astro.response.headers.set('cache-control', 'private, no-store');
 const query = CatalogQuery.parse(Object.fromEntries(Astro.url.searchParams));
 const courses = await listCourses(env.DB, query);
-const filtered = query.q !== '' || query.tag !== undefined;
+const filtered = query.q !== '' || query.tag !== undefined || query.verified;
 const catalog = filtered ? await listCourses(env.DB, CatalogQuery.parse({})) : courses;
 const tags = [...new Set(catalog.flatMap((c) => c.tags))].sort();
 const n = courses.length;
@@ -37,6 +37,9 @@ const n = courses.length;
         </form>
         {tags.length > 0 && (
           <ul class="topics" aria-label="Topics">
+            <li>
+              <a class="tag verified" href={query.verified ? '/' : '/?verified=1'} aria-current={query.verified ? 'true' : undefined}>Zero contradicted</a>
+            </li>
             {tags.map((t) => (
               <li><a class="tag" href={`/?tag=${encodeURIComponent(t)}`} aria-current={t === query.tag ? 'true' : undefined}>{t}</a></li>
             ))}
@@ -58,6 +61,7 @@ const n = courses.length;
             {query.q !== '' && <> “{query.q}”</>}
             {query.q !== '' && query.tag && ' in'}
             {query.tag && <> topic <strong>{query.tag}</strong></>}
+            {query.verified && <> with zero contradicted claims</>}
             <span aria-hidden="true"> · </span><a href="/">Show all courses</a>
           </p>
         )}

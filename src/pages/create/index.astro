@@ -1,0 +1,83 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { appEnv } from '~/env';
+import Base from '~/layouts/Base.astro';
+import SlopCounts from '~/components/SlopCounts.astro';
+import { myCourses } from '~/store';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+import '~/styles/creator.css';
+
+export const prerender = false;
+
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath('/create/'), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const courses = await myCourses(app.db, user.id);
+---
+<Base title="Creator studio · Slopsera" user={user}>
+  <main class="learn studio">
+    <h1 class="page-title">Creator studio</h1>
+
+    <section class="card" aria-labelledby="mine-h">
+      <div class="card-head"><h2 id="mine-h">My courses</h2><span class="muted">{courses.length}</span></div>
+      {courses.length === 0 ? (
+        <p class="pad muted">You have no courses yet. Import one below.</p>
+      ) : (
+        <ul class="my-courses">
+          {courses.map((c) => (
+            <li data-course-slug={c.slug}>
+              <a class="title" href={`/create/${c.slug}/`}>{c.title}</a>
+              <span class="pill" data-status={c.draft ? 'unverified' : 'supported'}>{c.draft ? 'Draft' : 'Published'} · v{c.version}</span>
+              <span class="muted">{c.lessonCount} {c.lessonCount === 1 ? 'lesson' : 'lessons'}</span>
+              {c.counts && <SlopCounts counts={c.counts} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section class="card pad" aria-labelledby="import-h">
+      <h2 id="import-h">Import a course</h2>
+      <p class="muted">
+        Paste course JSON or choose a file. It must follow the <a class="link" href="/schema/course.v1.json">published course schema</a>.
+        Importing a slug you already own replaces its draft.
+      </p>
+      <form class="import" id="import">
+        <label for="course-json" class="sr">Course JSON</label>
+        <textarea id="course-json" name="course" rows="10" spellcheck="false" placeholder='{"meta": {...}, "sources": [...], "lessons": [...]}'></textarea>
+        <p><input type="file" name="file" accept="application/json,.json" aria-label="Course JSON file" /></p>
+        <button class="btn primary" type="submit">Import</button>
+        <ul class="import-errors" role="alert" hidden></ul>
+      </form>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('import') as HTMLFormElement;
+    const list = form.querySelector<HTMLUListElement>('.import-errors')!;
+    const show = (errors: { path: string; message: string }[]) => {
+      list.replaceChildren(
+        ...errors.map((e) => {
+          const li = document.createElement('li');
+          const code = document.createElement('code');
+          code.textContent = e.path || '(root)';
+          li.appendChild(code);
+          li.appendChild(document.createTextNode(` ${e.message}`));
+          return li;
+        }),
+      );
+      list.hidden = errors.length === 0;
+    };
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const file = (form.elements.namedItem('file') as HTMLInputElement).files?.[0];
+      const body = file ? await file.text() : (form.elements.namedItem('course') as HTMLTextAreaElement).value;
+      const res = await fetch('/api/create/courses', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+      const data = (await res.json().catch(() => ({}))) as { review?: string; errors?: { path: string; message: string }[] };
+      if (res.ok && data.review) location.href = data.review;
+      else show(data.errors ?? [{ path: '', message: `Import failed with HTTP ${res.status}.` }]);
+    });
+  </script>
+</Base>

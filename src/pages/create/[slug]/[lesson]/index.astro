@@ -1,0 +1,121 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { appEnv } from '~/env';
+import Base from '~/layouts/Base.astro';
+import { STATE_LABEL, codeCheckText, reportRows } from '~/reader/creator-view';
+import { lessonReport } from '~/store';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+import '~/styles/creator.css';
+
+export const prerender = false;
+
+const { slug, lesson: lessonSlug } = Astro.params as { slug: string; lesson: string };
+const here = `/create/${slug}/${lessonSlug}/`;
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath(here), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const report = await lessonReport(app.db, user.id, slug, lessonSlug);
+if (!report) Astro.response.status = 404;
+const rows = report ? reportRows(report.lesson, report.state, report.passages) : [];
+const failures = report?.state.kind === 'fresh' ? report.state.verification.codeChecks : [];
+const youtube = report?.lesson.youtubeId ? `https://youtu.be/${report.lesson.youtubeId}` : '';
+const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question' } as const;
+---
+<Base title={`${report?.lesson.title ?? 'Not found'} · Slop check report`} user={user}>
+  <main class="learn studio">
+    {!report ? (
+      <p>No lesson {lessonSlug} in a course of yours named {slug}. <a class="link" href="/create/">Back to your courses</a></p>
+    ) : (
+      <>
+        <div class="rh">
+          <div>
+            <nav class="crumb" aria-label="Breadcrumb">
+              <a href="/create/">Creator studio</a><span aria-hidden="true">›</span>
+              <a href={`/create/${slug}/`}>{report.course.title}</a>
+            </nav>
+            <h1 class="page-title">{report.lesson.title}</h1>
+            <p class="muted">
+              Slop check report <span class="pill" data-status={report.state.kind === 'fresh' ? 'supported' : 'unverified'} data-lesson-state={report.state.kind}>{STATE_LABEL[report.state.kind]}</span>
+            </p>
+          </div>
+          <div class="ract">
+            <form method="post" action={`${here}check`}><button class="btn primary" type="submit">Re-check this lesson</button></form>
+            <a class="btn" href={`/create/${slug}/preview/${lessonSlug}/`}>Preview as a learner</a>
+          </div>
+        </div>
+
+        {failures.length > 0 && (
+          <section class="card pad blockers" aria-labelledby="code-h">
+            <h2 id="code-h">Code checks that failed</h2>
+            <ul>{failures.map((f) => <li data-code-check={f.check}>{codeCheckText(f)}</li>)}</ul>
+          </section>
+        )}
+
+        <div class="flist" role="table" aria-label="Every claim, equation, and quiz question beside its source">
+          <div class="fhead" role="row"><div role="columnheader">Generated</div><div role="columnheader">Source passage</div></div>
+          {rows.map((r) => (
+            <div class="frow" role="row" data-kind={r.kind} data-claim={r.id} data-status={r.status}>
+              <div role="cell">
+                <div class="k"><span class="pill" data-status={r.status === 'accepted' ? 'unsupported' : r.status}>{r.statusLabel}</span><span>{KIND_LABEL[r.kind]}</span></div>
+                <div class="claim" set:html={r.html} />
+                {r.note && <div class="note">{r.note}</div>}
+                {r.acceptedReason && <div class="note accepted">Accepted: {r.acceptedReason}</div>}
+                {r.acceptAs && (
+                  <form class="accept" method="post" action={`${here}accept`}>
+                    <input type="hidden" name="claim" value={r.acceptAs} />
+                    <label>Accept with a reason <input name="reason" required maxlength="500" placeholder="Why it may stay without a source" /></label>
+                    <button class="btn sm" type="submit">Accept</button>
+                  </form>
+                )}
+              </div>
+              <div role="cell">
+                {r.passages.length === 0 ? (
+                  <div class="srcl">Source passage</div><div class="nosrc">This item cites no source passage.</div>
+                ) : (
+                  r.passages.map((p) => (
+                    <div class="passage" data-chunk={p.chunkId} data-page={p.page}>
+                      <div class="srcl">{p.docTitle} · page {p.page}</div>
+                      <div class="srcp" set:html={p.html} />
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <section class="card pad" aria-labelledby="edit-h">
+          <h2 id="edit-h">Edit blocks</h2>
+          <p class="muted">Saving a block marks this lesson as edited. Re-check it before you publish. Citations stay as they are.</p>
+          {report.lesson.blocks.map((b) => (
+            <form class="block-edit" method="post" action={`${here}blocks`} data-block={b.id}>
+              <input type="hidden" name="block" value={b.id} />
+              <label for={`edit-${b.id}`}>{b.kind === 'prose' ? 'Text' : b.kind === 'equation' ? 'LaTeX' : `Code (${b.lang})`} · {b.id}</label>
+              <textarea id={`edit-${b.id}`} name="text" rows={b.kind === 'prose' ? 5 : 3} spellcheck={b.kind === 'prose' ? 'true' : 'false'}>{b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code}</textarea>
+              <button class="btn sm" type="submit">Save block</button>
+            </form>
+          ))}
+        </section>
+
+        <section class="card pad" aria-labelledby="video-h">
+          <h2 id="video-h">Video</h2>
+          <form class="youtube" method="post" action={`${here}youtube`}>
+            <label for="youtube-url">YouTube link, shown at the top of the lesson. Leave empty to remove it.</label>
+            <input id="youtube-url" name="url" type="url" value={youtube} placeholder="https://youtu.be/…" />
+            <button class="btn sm" type="submit">Save video</button>
+          </form>
+        </section>
+        {rows.some((r) => r.kind === 'equation' || r.html.includes('data-tex') || r.passages.some((p) => p.html.includes('data-tex'))) && (
+          <script type="application/json" id="tex-macros" set:html={JSON.stringify(report.macros)} />
+        )}
+      </>
+    )}
+  </main>
+  <script>
+    import { renderMath } from '~/client/math';
+    void renderMath();
+  </script>
+</Base>

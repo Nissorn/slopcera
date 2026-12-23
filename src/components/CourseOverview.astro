@@ -1,0 +1,86 @@
+---
+/** The course overview shared by seed pages and community courses on demand. */
+import { BACKGROUND_LABELS, type Background, type LessonSlug, type VerificationCounts } from '~/domain';
+import { href } from '~/reader';
+import Base from '~/layouts/Base.astro';
+import EnrollForm from './EnrollForm.astro';
+import ProgressRing from './ProgressRing.astro';
+import SlopCounts from './SlopCounts.astro';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+
+export interface CourseOverviewData {
+  slug: string;
+  title: string;
+  summary: string;
+  tags: readonly string[];
+  targetBackground: Background;
+  prerequisitesNote: string | null;
+  counts: VerificationCounts;
+  sources: readonly { title: string; url: string | null; license: string }[];
+  lessons: readonly { slug: LessonSlug; title: string; prerequisites: readonly LessonSlug[] }[];
+}
+interface Props {
+  course: CourseOverviewData;
+}
+const { course } = Astro.props;
+const here = href(course.slug as never);
+const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
+---
+<Base title={course.title} description={course.summary}>
+  <main class="learn" data-learner data-state="out" data-course={course.slug}><article class="course">
+    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Explore</a></nav>
+    <h1 class="page-title">{course.title}</h1>
+    <p class="summary">{course.summary}</p>
+    <ul class="tags" aria-label="Tags">
+      {course.tags.map((t) => <li><a class="tag" href={`/?tag=${encodeURIComponent(t)}`}>{t}</a></li>)}
+    </ul>
+    <p class="background">For readers with a {BACKGROUND_LABELS[course.targetBackground]} background</p>
+    {course.prerequisitesNote && <p class="prereq-note">Before you start: {course.prerequisitesNote}</p>}
+
+    <section class="box enroll-card" data-when="out none" aria-label="Enroll in this course">
+      <EnrollForm course={course.slug} next={here} submit="Enroll" summary="Default pace: 3 lessons a week. Change pace" />
+    </section>
+    <section class="box enroll-card" data-when="enrolled" aria-label="Your enrollment">
+      <ProgressRing percent={0} />
+      <p class="enrolled-text">
+        <strong>You are enrolled</strong>
+        <span><span data-fill="paceLabel"></span> <span class="pace-badge" data-badge></span></span>
+        <span class="muted" data-fill="progressLabel"></span>
+      </p>
+      <a class="btn primary" data-resume href={here}>Resume</a>
+    </section>
+
+    <section aria-labelledby="sources-h">
+      <h2 id="sources-h" class="section-title">Sources</h2>
+      <ul class="source-list">
+        {course.sources.map((d) => (
+          <li>{d.url ? <a href={d.url}>{d.title}</a> : d.title} <span class="license">({d.license})</span></li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="check-h">
+      <h2 id="check-h" class="section-title">Slop check</h2>
+      <div class="box"><SlopCounts counts={course.counts} layout="legend" /></div>
+    </section>
+
+    <section aria-labelledby="lessons-h">
+      <h2 id="lessons-h" class="section-title">Lessons</h2>
+      <ol class="lesson-list">
+        {course.lessons.map((l) => (
+          <li data-lesson-slug={l.slug}>
+            <a href={href(course.slug as never, l.slug)}>{l.title}</a>
+            <span class="mstate"></span>
+            {l.prerequisites.length > 0 && (
+              <span class="prereqs"> Builds on: {l.prerequisites.map((p) => titleOf.get(p) ?? p).join(', ')}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  </article></main>
+  <script>
+    import '~/client/progress';
+  </script>
+</Base>
