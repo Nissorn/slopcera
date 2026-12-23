@@ -9,3 +9,7 @@ export function failure(status: 400 | 401 | 404 | 409 | 415, message: string, co
   for (const c of cookies) headers.append('set-cookie', c);
   return new Response(message, { status, headers });
 }
+
+export async function readForm(request: Request): Promise<FormData | null> {
+  return request.formData().catch(() => null);
+}

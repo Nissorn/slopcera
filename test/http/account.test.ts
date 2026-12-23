@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKGROUND_LABELS } from '~/domain';
 import { fakeGoogle } from '../fakes/google';
 import { app, form, signIn } from '../support';
-import { enrollForm, enrolledCourse, lessonId, quizItem, report, snapshot, userIdOf } from './learner';
+import { enrollForm, enrolledCourse, lessonId, quizItem, report, slug, snapshot, userIdOf } from './learner';
 import { attr, page, scan } from './page';
 
 let google: ReturnType<typeof fakeGoogle>;
@@ -14,6 +14,24 @@ afterEach(() => vi.unstubAllGlobals());
 
 const background = async (sub: string) =>
   (await env.DB.prepare(`SELECT background FROM user WHERE google_sub = ?1`).bind(sub).first<{ background: string | null }>())?.background;
+
+describe('a form route given something that is not form data', () => {
+  it('answers 400 instead of failing, and changes nothing', async () => {
+    const person = google.person();
+    const sid = await signIn(person);
+    await enrollForm(sid);
+    for (const path of ['/learning/enroll', '/account/background', '/account/delete']) {
+      const res = await app(path, {
+        method: 'POST',
+        headers: { origin: 'http://example.com', cookie: sid, 'content-type': 'application/json' },
+        body: JSON.stringify({ course: slug, background: 'cs', confirm: 'delete' }),
+      });
+      expect(res.status, path).toBe(400);
+    }
+    expect(await background(person.sub)).toBeNull();
+    expect((await snapshot(sid)).signedIn, 'the account is still there').toBe(true);
+  });
+});
 
 describe('background', () => {
   it('is chosen from a fixed list, shown on the account page, and can be changed', async () => {

@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { currentUser, safeNext, signInPath } from '~/auth';
 import { CourseSlug, PaceChoice, millis, paceFromChoice } from '~/domain';
 import { appEnv } from '~/env';
-import { failure, redirect } from '~/http';
+import { failure, readForm, redirect } from '~/http';
 import { enroll } from '~/store';
 
 export const prerender = false;
@@ -15,7 +15,8 @@ const field = (form: FormData, name: string) => {
 
 export const POST: APIRoute = async ({ request }) => {
   const app = appEnv(env);
-  const form = await request.formData();
+  const form = await readForm(request);
+  if (!form) return failure(400, 'Send form data.');
   const slug = CourseSlug.safeParse(field(form, 'course'));
   if (!slug.success) return failure(400, 'Unknown course.');
   const next = safeNext(field(form, 'next'), new URL(request.url).origin, `/courses/${slug.data}/`);
