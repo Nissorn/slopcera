@@ -6,6 +6,7 @@
  * Styles: src/styles/nav.css.
  */
 import { signInPath } from '~/auth';
+import { initialOf } from '~/reader';
 interface Props {
   state: 'pill' | 'bar';
   user?: { displayName: string } | null;
@@ -16,7 +17,7 @@ const items = [
   { label: 'Explore', href: '/', current: here === '/' },
   { label: 'My learning', href: '/learning', current: here.startsWith('/learning') },
 ];
-const initial = user ? (Array.from(user.displayName.trim())[0]?.toUpperCase() ?? '?') : '';
+const initial = user ? initialOf(user.displayName) : '';
 ---
 <header class="nav" data-state={state}>
   <div class="nav-in">

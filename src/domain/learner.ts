@@ -24,7 +24,7 @@ export const IsoDate = z
   .brand<'IsoDate'>();
 export type IsoDate = z.infer<typeof IsoDate>;
 
-export const DAY_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 
 export function isoDay(at: number): IsoDate {

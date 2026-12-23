@@ -39,11 +39,11 @@ const STATUS_LABELS: Record<PaceStatus['kind'], string> = {
   finished: 'Finished',
 };
 
-export function quizPercent(quiz: CourseProgress['quiz']): number | null {
+function quizPercent(quiz: CourseProgress['quiz']): number | null {
   return quiz.attempts === 0 ? null : Math.round((100 * quiz.correct) / quiz.attempts);
 }
 
-export function describeCourse(p: CourseProgress, now: number): CourseView {
+function describeCourse(p: CourseProgress, now: number): CourseView {
   const total = p.lessons.length;
   const { status, pace, resume } = p;
   const accuracy = quizPercent(p.quiz);
@@ -64,11 +64,15 @@ export function describeCourse(p: CourseProgress, now: number): CourseView {
   };
 }
 
+export function initialOf(displayName: string): string {
+  return Array.from(displayName.trim())[0]?.toUpperCase() ?? '?';
+}
+
 export function learnerSnapshot(user: User | null, course: CourseProgress | undefined, now: number): LearnerSnapshot {
   if (!user) return { signedIn: false };
   return {
     signedIn: true,
-    user: { displayName: user.displayName, initial: Array.from(user.displayName.trim())[0]?.toUpperCase() ?? '?' },
+    user: { displayName: user.displayName, initial: initialOf(user.displayName) },
     course: course ? describeCourse(course, now) : null,
   };
 }
