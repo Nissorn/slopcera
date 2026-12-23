@@ -5,7 +5,6 @@ import type PlainCode from './PlainCode.astro';
 
 interface Props {
   blocks: readonly BlockView[];
-  /** ShikiCode on prerendered pages, PlainCode on demand: passed in so Shiki never reaches the Worker bundle. */
   highlight: typeof PlainCode;
 }
 const { blocks, highlight: Code } = Astro.props;

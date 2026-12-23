@@ -24,7 +24,6 @@ const report = await lessonReport(app.db, user.id, slug, lesson);
 if (!report) return notFound();
 Astro.response.headers.set('cache-control', 'private, no-store');
 
-// A draft may cite a chunk that does not exist; the report lists that failure, the preview drops the cite.
 const known = (cites: readonly string[]) => cites.filter((c) => report.passages.has(c as never)) as typeof cites as never;
 const lessonShown = {
   ...report.lesson,

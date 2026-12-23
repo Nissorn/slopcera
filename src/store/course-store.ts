@@ -7,11 +7,6 @@ export type CourseWrite =
 
 const DRAFT_VERSION = `(SELECT version FROM course_version WHERE course_id = ?1 AND published_at IS NULL)`;
 
-/**
- * A seed write replaces the published version and everything it names. A draft write fills the one
- * draft version (opening one after the published version if needed) and leaves the live course row,
- * its sources, and every stored source doc as they are: publish copies the draft's meta and doc ids.
- */
 // ON CONFLICT DO UPDATE, not INSERT OR REPLACE: REPLACE does not fire DELETE triggers, which would desync chunk_fts.
 export function courseStatements(write: CourseWrite): Stmt[] {
   const { course } = write;
@@ -25,8 +20,6 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   const chunks = course.sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
   const lessonKey = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.slug')`;
 
-  // A draft write checks the owner in every statement, so a batch that lost an import race to
-  // another creator changes nothing.
   const guarded = (sqlFor: (owned: string) => string, ...params: (string | number | null)[]): Stmt =>
     seed
       ? stmt(sqlFor('true'), ...params)

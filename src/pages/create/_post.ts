@@ -14,10 +14,6 @@ export interface LessonPost {
   form: FormData;
 }
 
-/**
- * A form post on one lesson of the creator's draft: signed in, same origin, then back to the lesson
- * report with 303. A fetch that asks for JSON gets 204 instead of the redirect.
- */
 export async function lessonPost(ctx: APIContext, run: (p: LessonPost) => Promise<EditResult | Response>): Promise<Response> {
   const { slug, lesson } = ctx.params as { slug: string; lesson: string };
   const back = `/create/${slug}/${lesson}/`;

@@ -36,7 +36,7 @@ function lessonBlockers(slug: LessonSlug, state: LessonState): Blocker[] {
   ];
 }
 
-/** The only list of publish rules. `verification` in each fresh state already has acceptances merged. */
+/** `verification` in each fresh state already has acceptances merged. */
 export function publishGate(lessons: readonly { slug: LessonSlug; state: LessonState }[]): GateResult {
   if (lessons.length === 0) throw new Error('a course has at least one lesson to gate');
   const blockers = lessons.flatMap((l) => lessonBlockers(l.slug, l.state));

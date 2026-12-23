@@ -106,8 +106,6 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
     )}
   </main>
   <script>
-    // One lesson per request, one after another: each request gets its own CPU budget, and the
-    // judge's per-minute token limit would reject parallel checks.
     const data = document.getElementById('to-check');
     if (data) {
       const { course, lessons } = JSON.parse(data.textContent ?? '{}') as { course: string; lessons: string[] };

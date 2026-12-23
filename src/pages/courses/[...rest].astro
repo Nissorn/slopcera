@@ -1,9 +1,5 @@
 ---
-/**
- * Community courses, on demand from D1. Production serves the prerendered seed pages as static
- * assets before the Worker runs; anything that still reaches here for a seed slug is handed to ASSETS,
- * so tests that call the Worker directly see the same thing production does.
- */
+/** Production serves the prerendered seed pages as static assets before the Worker runs. */
 import { env } from 'cloudflare:workers';
 import { CourseId, CourseSlug, LessonSlug } from '~/domain';
 import CourseOverview from '~/components/CourseOverview.astro';

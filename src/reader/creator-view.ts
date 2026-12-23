@@ -22,7 +22,6 @@ export interface ReportRow {
   html: string;
   note: string | null;
   acceptedReason: string | null;
-  /** Set when the creator may accept this row with a written reason. */
   acceptAs: string | null;
   passages: readonly { chunkId: string; page: number; docTitle: string; html: string }[];
 }
@@ -42,10 +41,6 @@ function claimStatus(c: ClaimVerdict): RowStatus {
   return c.label === 'unsupported' && c.accepted ? 'accepted' : c.label;
 }
 
-/**
- * Every sentence, equation, and quiz question of the lesson, each beside its cited passages.
- * Verdicts come only from a fresh report; a stale or missing report shows every row as not checked.
- */
 export function reportRows(lesson: Lesson, state: LessonState, passages: ReadonlyMap<ChunkId, Passage>): ReportRow[] {
   const fresh: LessonVerification | null = state.kind === 'fresh' ? state.verification : null;
   const sources = (cites: readonly ChunkId[]) =>
@@ -131,7 +126,6 @@ function truncated(text: string): string {
   return flat.length > SUBJECT_CHARS ? `${flat.slice(0, SUBJECT_CHARS - 1).trimEnd()}…` : flat;
 }
 
-/** What blocks publishing, after the lesson title the page shows as a link to the lesson's report. */
 export function blockerText(b: DescribedBlocker): string {
   const quoted = (fallback: string) => (b.subject === null ? fallback : `“${truncated(b.subject)}”`);
   switch (b.kind) {
@@ -156,7 +150,6 @@ export interface GateChip {
   passed: boolean;
 }
 
-/** The hard gates as chips. Each passes when no blocker of its kind remains. */
 export function gateChips(blockers: readonly Blocker[]): GateChip[] {
   const has = (test: (b: Blocker) => boolean) => blockers.some(test);
   const code = (check: CodeCheckFailure['check']) => (b: Blocker) => b.kind === 'code-check' && b.failure.check === check;
@@ -184,11 +177,6 @@ export const STATE_LABEL: Record<LessonState['kind'], string> = { fresh: 'Checke
 
 const NOT_CHECKED = 'Not checked yet.';
 
-/**
- * What a learner would see if the draft were published as it is. Contradicted, stale, and unchecked
- * verdicts render as unsupported: the gate keeps them from learners, so the preview shows the
- * flagged sentence instead of a state no learner page has.
- */
 export function previewVerification(lesson: Lesson, state: LessonState): LessonVerification {
   if (state.kind === 'fresh') {
     const v = state.verification;

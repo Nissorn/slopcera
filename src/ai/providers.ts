@@ -48,7 +48,6 @@ export interface JudgeOutput {
   quizzes: { quizItemId: QuizItemId; answer: OptionId | null }[];
 }
 export interface Judge {
-  /** Stamped on every report this judge produces, so a prompt change is visible in published reports. */
   promptVersion: string;
   judgeLesson(input: JudgeInput): Promise<AiOutcome<JudgeOutput>>;
 }

@@ -18,7 +18,6 @@ export interface MathSpan {
   display: boolean;
 }
 
-/** The math `inlineHtml` hands to KaTeX, found by the same pattern, so a check sees what a learner's browser renders. */
 export function mathSpans(md: string): MathSpan[] {
   return [...md.matchAll(PROTECTED)].flatMap((m): MathSpan[] =>
     m[2] !== undefined ? [{ tex: m[2].trim(), display: true }] : m[3] !== undefined ? [{ tex: m[3], display: false }] : [],

@@ -18,10 +18,6 @@ import type {
 import { chunkIndex, lessonRowId, sentenceStatus, splitSentences, summarize } from '~/domain';
 import { blockHtml, inlineHtml } from './inline-md';
 
-/**
- * Everything one lesson page reads, so an on-demand page loads one lesson, not the whole course.
- * `chunks` needs only the chunks this lesson cites.
- */
 export interface LessonViewInput {
   course: { id: CourseId; slug: CourseSlug; title: string; summary: string; version: number; counts: VerificationCounts };
   outline: readonly { slug: LessonSlug; title: string }[];
@@ -29,7 +25,6 @@ export interface LessonViewInput {
   verification: LessonVerification;
   chunks: ReadonlyMap<ChunkId, { chunk: Pick<Chunk, 'page' | 'md'>; doc: Pick<SourceDoc, 'title' | 'url'> }>;
   macros: Readonly<Record<string, string>>;
-  /** Where module and pager links point. Defaults to the learner URLs. */
   lessonHref?: (lesson: LessonSlug) => string;
 }
 
@@ -123,7 +118,6 @@ function readingMinutes(blocks: Lesson['blocks']): number {
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
-/** The seed pages' adapter: a static VerifiedCourse to one lesson's input. */
 export function seedLessonInput(course: VerifiedCourse, slug: LessonSlug, stored: { id: CourseId; version: number }): LessonViewInput {
   const index = course.lessons.findIndex((l) => l.slug === slug);
   const lesson = course.lessons[index];

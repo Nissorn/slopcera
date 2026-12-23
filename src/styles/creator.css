@@ -62,7 +62,6 @@ main.studio {
   font-size: 13.5px;
 }
 
-/* The aurora marks the slop check running; it fills one step per checked lesson. */
 .check-progress {
   height: 3px;
   background: var(--hover);
@@ -163,7 +162,6 @@ main.studio {
   cursor: not-allowed;
 }
 
-/* The Publish glow is the report's only gradient: it marks the moment the slop check passes. */
 #pub.ready {
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px color-mix(in srgb, var(--g2) 35%, transparent),
     0 14px 34px -10px color-mix(in srgb, var(--g2) 60%, transparent);

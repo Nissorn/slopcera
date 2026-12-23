@@ -68,7 +68,6 @@ interface AcceptRow {
   reason: string;
 }
 
-/** The version a creator works on: the draft if there is one, else the current published version. */
 interface Working {
   courseId: string;
   version: number;
@@ -85,7 +84,6 @@ async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Hashed from the stored strings, so a check and a later read agree without re-serializing. */
 function inputSha(docIdsJson: string, lesson: LessonRow, quiz: readonly QuizRow[]): Promise<string> {
   return sha256Hex(
     JSON.stringify([
@@ -140,8 +138,6 @@ async function working(db: D1Database, owner: string, slug: string): Promise<Wor
   };
 }
 
-// --- import -------------------------------------------------------------------------------------
-
 export type ImportResult = { kind: 'created' | 'replaced'; slug: string } | { kind: 'conflict'; errors: SchemaError[] };
 
 export async function importDraft(
@@ -187,7 +183,6 @@ interface StoredChunk {
 const sameMacros = (a: Record<string, string>, b: Record<string, string>) =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
 
-/** A stored source doc never changes, because published reports cite its chunks by id. */
 function sourceConflicts(course: DraftCourse, docs: readonly StoredDoc[], stored: readonly StoredChunk[]): SchemaError[] {
   const errors: SchemaError[] = [];
   course.sources.forEach((doc, i) => {
@@ -215,8 +210,6 @@ function sourceConflicts(course: DraftCourse, docs: readonly StoredDoc[], stored
   return errors;
 }
 
-// --- reading one lesson -------------------------------------------------------------------------
-
 interface LessonRead {
   row: LessonRow;
   quiz: QuizRow[];
@@ -227,7 +220,6 @@ interface LessonRead {
   sha: string;
 }
 
-/** The lesson, its quiz, its stored report and acceptances, and only the chunks it names. */
 async function readLesson(db: D1Database, courseId: string, version: number, docIdsJson: string, slug: string): Promise<LessonRead | null> {
   const id = lessonRowId(courseId as never, version, slug as never);
   const results = await db.batch([
@@ -247,8 +239,6 @@ async function readLesson(db: D1Database, courseId: string, version: number, doc
   };
 }
 
-// --- review -------------------------------------------------------------------------------------
-
 export interface LessonSummary {
   slug: LessonSlug;
   title: string;
@@ -256,7 +246,6 @@ export interface LessonSummary {
   counts: VerificationCounts | null;
 }
 
-/** A blocker with what the creator needs to find it: the lesson's title and the sentence, equation, or quiz stem it names. */
 export type DescribedBlocker = Blocker & { lessonTitle: string; subject: string | null; answerKey: OptionId | null };
 
 function describeBlocker(b: Blocker, row: LessonRow, state: LessonState, quiz: readonly QuizRow[]): DescribedBlocker {
@@ -286,10 +275,8 @@ export interface CourseReview {
   status: CourseRow['status'];
   publishedVersion: number | null;
   lessons: LessonSummary[];
-  /** Over fresh lessons only. */
   counts: VerificationCounts;
   gate: GateResult;
-  /** The gate's blockers, in its order, described. Empty when the gate is open. */
   blockers: DescribedBlocker[];
 }
 
@@ -358,7 +345,6 @@ export interface MyCourse {
   counts: VerificationCounts | null;
 }
 
-/** The creator's own courses. Counts are the published report's; a draft's live counts are on its review page. */
 export async function myCourses(db: D1Database, owner: string): Promise<MyCourse[]> {
   const { results } = await db
     .prepare(
@@ -425,11 +411,8 @@ export async function lessonReport(db: D1Database, owner: string, slug: string, 
   };
 }
 
-// --- check --------------------------------------------------------------------------------------
-
 export type CheckResult = { kind: 'checked' } | { kind: 'judge-unavailable'; message: string } | { kind: 'not-found' };
 
-/** One lesson per request: its code checks and at most one judge call fit one Worker invocation. */
 export async function checkDraftLesson(db: D1Database, judge: Judge, owner: string, slug: string, lesson: string, now: number): Promise<CheckResult> {
   const w = await working(db, owner, slug);
   const read = w && (await readLesson(db, w.courseId, w.version, w.docIdsJson, lesson));
@@ -445,7 +428,6 @@ export async function checkDraftLesson(db: D1Database, judge: Judge, owner: stri
       judge,
     );
   } catch (e) {
-    // The AI client throws on a non-429 HTTP failure so Workflow steps retry; a creator's request has no retry, so it is a 503.
     console.error('lesson check failed', e);
     return { kind: 'judge-unavailable', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
   }
@@ -461,14 +443,8 @@ export async function checkDraftLesson(db: D1Database, judge: Judge, owner: stri
   return { kind: 'checked' };
 }
 
-// --- edits --------------------------------------------------------------------------------------
-
 export type EditResult = { kind: 'ok' } | { kind: 'not-found' } | { kind: 'invalid'; message: string };
 
-/**
- * Opens a draft copy of the published version, with its reports (hashes stay valid, so nothing
- * needs a re-check) and acceptances. A concurrent second copy fails the one-draft index and rolls back.
- */
 function forkStatements(courseId: string, from: number, to: number): Stmt[] {
   // D1 binds JS numbers as REAL, and REAL concatenates as '2.0'.
   const newLesson = `?1 || '/v' || CAST(?3 AS INTEGER) || '/' || l.slug`;
@@ -510,7 +486,6 @@ async function ensureDraft(db: D1Database, owner: string, slug: string): Promise
   try {
     await runStatements(db, forkStatements(w.courseId, w.version, w.version + 1));
   } catch (e) {
-    // Another request opened the draft first; use it.
     const again = await working(db, owner, slug);
     if (again?.draft) return again;
     throw e;
@@ -523,7 +498,6 @@ const bumpRev = (w: Working) =>
 
 const BLOCK_FIELD = { prose: 'md', equation: 'latex', code: 'code' } as const;
 
-/** Replaces the text of one block (prose md, equation latex, or code); cites are unchanged. */
 export async function editBlock(db: D1Database, owner: string, slug: string, lesson: string, blockId: string, text: string): Promise<EditResult> {
   const value = text.replaceAll('\r\n', '\n').trim();
   if (value === '') return { kind: 'invalid', message: 'A block cannot be empty.' };
@@ -578,7 +552,6 @@ export async function setYoutube(db: D1Database, owner: string, slug: string, le
   return res!.meta.changes > 0 ? { kind: 'ok' } : { kind: 'not-found' };
 }
 
-/** Accepts one unsupported sentence or judged-unsupported equation of a fresh report, bound to its current text. */
 export async function acceptClaim(db: D1Database, owner: string, slug: string, lesson: string, claim: string, reason: string, now: number): Promise<EditResult> {
   const why = reason.trim();
   if (why === '') return { kind: 'invalid', message: 'Write why this sentence may stay without a source.' };
@@ -612,8 +585,6 @@ export async function acceptClaim(db: D1Database, owner: string, slug: string, l
   return { kind: 'ok' };
 }
 
-// --- publish ------------------------------------------------------------------------------------
-
 export type PublishResult =
   | { kind: 'published'; version: number }
   | { kind: 'blocked'; blockers: readonly DescribedBlocker[] }
@@ -621,7 +592,6 @@ export type PublishResult =
   | { kind: 'nothing-to-publish' }
   | { kind: 'not-found' };
 
-/** The only writer of `published_at`. Every statement after the first applies only if the first won the rev compare. */
 export async function publishDraft(db: D1Database, owner: string, slug: string, rev: number, now: number): Promise<PublishResult> {
   const w = await working(db, owner, slug);
   if (!w) return { kind: 'not-found' };

@@ -4,11 +4,6 @@ import { lessonCheckInput } from '~/verify';
 import { proseSentences, runCodeChecks } from '~/verify/code-checks';
 import { seedCourses } from '../seed';
 
-/**
- * Times the verifier's code checks (KaTeX `renderToString` dominates) per lesson, in Node.
- * Node is a proxy: a Worker's CPU time comes from `wrangler tail` after a deploy (docs/cpu.md).
- */
-
 const WARM_RUNS = 20;
 
 const HEAVY_TEX = [
@@ -19,7 +14,6 @@ const HEAVY_TEX = [
   String.raw`\int_{-\infty}^{\infty} e^{-x^2/2}\,dx = \sqrt{2\pi}`,
 ];
 
-/** Every expression differs, so the verifier's per-lesson render cache cannot hide the cost. */
 const heavyTex = (n: number) => `${HEAVY_TEX[n % HEAVY_TEX.length]} + c_{${n}}`;
 
 function heavyLesson(): { course: DraftCourse; slug: Lesson['slug'] } {

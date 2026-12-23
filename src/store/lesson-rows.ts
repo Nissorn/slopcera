@@ -1,8 +1,5 @@
 import type { Chunk, ChunkId, Lesson, LessonSlug, QuizItem, VerificationCounts } from '~/domain';
 
-// Rows are validated when written (import parses DraftCourse, edits touch one checked field), so
-// reads JSON.parse and cast instead of running Zod on the request path.
-
 export interface LessonRow {
   id: string;
   slug: string;
@@ -86,7 +83,6 @@ export interface LessonContent {
   macros: Record<string, string>;
 }
 
-/** The lesson row, its quiz, only the chunks it names, and its sources' macros: four queries, so callers can batch their own beside them. */
 export function lessonContentQueries(db: D1Database, lessonId: string, docIdsJson: string): D1PreparedStatement[] {
   return [
     db.prepare(`SELECT * FROM lesson WHERE id = ?1`).bind(lessonId),

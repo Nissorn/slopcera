@@ -22,7 +22,7 @@ export interface AiRequest<T> {
 
 export interface DecisionQuestion {
   instructions: string;
-  /** Option key to what that option means. The API sorts the keys alphabetically. */
+  /** The API sorts the keys alphabetically. */
   criteria: Readonly<Record<string, string>>;
 }
 

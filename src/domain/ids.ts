@@ -38,7 +38,6 @@ export function claimId(block: BlockId, sentenceIndex: number): ClaimId {
   return `${block}#s${sentenceIndex}` as ClaimId;
 }
 
-/** A derived or unmatched equation is judged as one claim, so it can be accepted like a sentence. */
 export function equationClaimId(block: BlockId): ClaimId {
   return `${block}#eq` as ClaimId;
 }

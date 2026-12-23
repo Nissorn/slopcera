@@ -13,7 +13,6 @@ const CLAIM_CRITERIA: Record<ClaimLabel, string> = {
   contradicted: 'The passages state something that conflicts with the claim.',
 };
 
-/** Quoted text cannot close a tag: a closing tag inside it is broken before it is embedded. */
 const defused = (text: string) => text.replace(/<\/(chunk|claim|question)/gi, '<\\/$1');
 
 const quoted = (tag: string, text: string) => `<${tag}>${defused(text)}</${tag}>`;
@@ -68,7 +67,6 @@ function mapBack(input: JudgeInput, questions: Record<string, DecisionQuestion>,
   return issues.length > 0 ? { issues } : { claims, quizzes };
 }
 
-/** Gemini Decision 2 through the registry's `judge` step: one Decisions request per lesson. */
 export function createJudge(ai: AiClient): Judge {
   return {
     promptVersion: JUDGE_PROMPT_VERSION,

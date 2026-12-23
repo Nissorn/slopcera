@@ -1,12 +1,7 @@
 import { vi } from 'vitest';
 import type { ClaimLabel, OptionId } from '~/domain';
 
-/**
- * Fake Gemini Decisions API on global fetch. The Worker shares this test isolate, so its judge
- * calls land here. Claims are labelled by their exact `<claim>` text and default to `supported`;
- * quiz questions are answered by their `<question>` stem and must be scripted, so a test never
- * passes on a silent blind-solver answer.
- */
+/** The Worker shares this test isolate, so its judge calls land on the global fetch stubbed here. */
 export interface DecisionsScript {
   claims: Map<string, ClaimLabel | { label: ClaimLabel; p: number }>;
   quizzes: Map<string, OptionId>;

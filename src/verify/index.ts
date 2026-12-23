@@ -16,7 +16,6 @@ import {
 import { proseSentences, runCodeChecks } from './code-checks';
 import { planJudging } from './judging';
 
-/** Part of every lesson's input hash, so changing a code-check rule makes every stored report stale. */
 export const VERIFIER_VERSION = 'verify-v1';
 
 export interface SchemaError {
@@ -26,7 +25,6 @@ export interface SchemaError {
 
 export type ParsedDraft = { ok: true; course: DraftCourse } | { ok: false; errors: SchemaError[] };
 
-/** The "schema parses" check, run where course JSON enters: import, and later MCP and compile. */
 export function parseDraftCourse(raw: unknown): ParsedDraft {
   const parsed = DraftCourse.safeParse(raw);
   return parsed.success
@@ -34,11 +32,6 @@ export function parseDraftCourse(raw: unknown): ParsedDraft {
     : { ok: false, errors: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) };
 }
 
-/**
- * Everything one lesson's check reads, so a check's CPU is bounded by one lesson.
- * `chunks` holds the chunks of this course version that the lesson names. A cite missing from it is
- * not a chunk of this course.
- */
 export interface LessonCheckInput {
   lesson: Lesson;
   chunks: ReadonlyMap<ChunkId, Chunk>;
@@ -93,7 +86,6 @@ export function lessonCheckInput(course: DraftCourse, slug: LessonSlug): LessonC
   return { lesson, chunks, macros };
 }
 
-/** Lessons in order, one judge request each, never in parallel (Decision 2's per-minute token limit). */
 export async function checkCourse(course: DraftCourse, judge: Judge): Promise<readonly LessonCheck[]> {
   const checks: LessonCheck[] = [];
   for (const lesson of course.lessons) checks.push(await checkLesson(lessonCheckInput(course, lesson.slug), judge));

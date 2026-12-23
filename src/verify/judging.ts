@@ -14,7 +14,6 @@ import {
 import type { EquationFinding, ProseSentences } from './code-checks';
 import type { LessonCheckInput } from './index';
 
-/** A judged `supported` under this probability counts as unsupported. A contradiction stays one at any p, so it cannot become acceptable. */
 export const MIN_JUDGE_P = 0.6;
 
 const UNCITED_REASON = 'This block cites no source passage.';
@@ -53,7 +52,6 @@ export interface JudgePlan {
   finish(answers: JudgeOutput | null, codeChecks: CodeCheckFailure[]): LessonVerification;
 }
 
-/** Decides what goes to the judge, and turns its answers (or the lack of them) into the lesson's verdicts. */
 export function planJudging(input: LessonCheckInput, prose: readonly ProseSentences[], equations: readonly EquationFinding[]): JudgePlan {
   const { lesson, chunks } = input;
   const blockCites = new Map(lesson.blocks.map((b) => [b.id, b.cites]));

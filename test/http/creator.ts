@@ -12,7 +12,6 @@ export const SENTENCE = {
 };
 export const STEM = 'Which way does it step?';
 
-/** A two-lesson course as a creator would paste it: `one` cites the source, `two` cites nothing. */
 export function draftCourse(slug: string) {
   return {
     meta: { slug, title: `Course ${slug}`, summary: 'A tiny course.', tags: ['mini'], targetBackground: 'cs' },
@@ -83,7 +82,6 @@ export const setYoutube = (cookie: string, slug: string, lesson: string, url: st
 
 export const get = (path: string, cookie: string) => app(path, { headers: { cookie } });
 
-/** The rev the review page's publish form carries. */
 export async function revOf(cookie: string, slug: string): Promise<string> {
   const [rev] = await attr(await (await get(`/create/${slug}/`, cookie)).text(), 'form.publish input[name="rev"]', 'value');
   if (!rev) throw new Error(`the review page of ${slug} has no publish form`);

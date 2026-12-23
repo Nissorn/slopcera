@@ -5,13 +5,11 @@ import { type RawCourse, rawCourse } from '../domain/raw-course';
 
 type Label = ClaimLabel | { label: ClaimLabel; p: number; reason: string };
 
-/** Loose views of the raw course, for tests that break one rule at a time. */
 export type Loose = Record<string, any>;
 export const blocks = (raw: RawCourse) => raw.lessons[0]!.blocks as Loose[];
 export const quiz = (raw: RawCourse) => raw.lessons[0]!.quiz as Loose[];
 export const chunks = (raw: RawCourse) => raw.sources[0]!.chunks as Loose[];
 
-/** The raw lesson "one" and its course after `edit`, parsed through the import boundary. */
 export type Edit = (raw: RawCourse) => void;
 
 export function inputFor(edit: Edit = () => {}, slug = 'one'): LessonCheckInput {
@@ -23,7 +21,6 @@ export function inputFor(edit: Edit = () => {}, slug = 'one'): LessonCheckInput 
   return lessonCheckInput(parsed.course, slug as LessonSlug);
 }
 
-/** A judge that agrees with every sentence and the key of lesson "one" unless told otherwise. */
 export function judgeFor(script: { labels?: Record<string, Label>; blind?: Record<string, OptionId | null>; outcome?: Parameters<typeof scriptedJudge>[0]['outcome'] } = {}) {
   return scriptedJudge({
     labels: { 'intro#s0': 'supported', 'intro#s1': 'supported', ...script.labels } as Record<ClaimId, Label>,
@@ -40,7 +37,6 @@ export async function check(edit?: Edit, judge: Judge = judgeFor(), slug = 'one'
   return out;
 }
 
-/** Wraps a judge to record the request it was given. */
 export function recording(judge: Judge): Judge & { requests: JudgeInput[] } {
   const requests: JudgeInput[] = [];
   return {

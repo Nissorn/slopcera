@@ -89,7 +89,6 @@ export async function enroll(db: D1Database, user: UserId, course: CourseSlug, p
 }
 
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
-// A draft lesson row exists before publish; learners can only write against published versions.
 const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
 const ENROLLED_LESSON = `FROM lesson l ${PUBLISHED} JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1`;
 
