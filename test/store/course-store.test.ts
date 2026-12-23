@@ -119,6 +119,35 @@ describe('writing a course and listing it', () => {
     expect(row.results).toEqual([{ report_json: null }]);
   });
 
+  it("changes nothing when a draft write races for a slug another creator owns", async () => {
+    await env.DB.prepare(
+      `INSERT INTO user (id, display_name, google_sub, email, created_at)
+       VALUES ('u-owner', 'Ada', 'g-owner', 'o@example.com', 0), ('u-loser', 'Bob', 'g-loser', 'l@example.com', 0)`,
+    ).run();
+    const { verification: _v, ...draft } = structuredClone(rawCourse());
+    draft.meta.slug = 'raced-slug';
+    await runStatements(env.DB, courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), ownerUserId: 'u-owner', sourceKind: 'import' }));
+
+    const rows = async () => {
+      const [versions, lessons, quiz, docs, chunks] = await env.DB.batch([
+        env.DB.prepare(`SELECT * FROM course_version WHERE course_id = 'raced-slug'`),
+        env.DB.prepare(`SELECT * FROM lesson WHERE course_id = 'raced-slug' ORDER BY id`),
+        env.DB.prepare(`SELECT q.* FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id WHERE l.course_id = 'raced-slug' ORDER BY q.id`),
+        env.DB.prepare(`SELECT id FROM source_doc ORDER BY id`),
+        env.DB.prepare(`SELECT id FROM source_chunk ORDER BY id`),
+      ]);
+      return [versions, lessons, quiz, docs, chunks].map((r) => r!.results);
+    };
+    const before = await rows();
+
+    const loser = JSON.parse(JSON.stringify(draft).replaceAll('abcdef12', '0badc0de'));
+    loser.meta.title = 'Taken over';
+    loser.lessons = loser.lessons.slice(1).map((l: { title: string; prerequisites: string[] }) => ({ ...l, title: 'Mine now', prerequisites: [] }));
+    await runStatements(env.DB, courseStatements({ kind: 'draft', course: DraftCourse.parse(loser), ownerUserId: 'u-loser', sourceKind: 'import' }));
+
+    expect(await rows()).toEqual(before);
+  });
+
   it('refuses a write that needs more statements than a Worker may run', async () => {
     const stmt = { sql: 'SELECT 1', params: [] };
     await expect(runStatements(env.DB, Array.from({ length: 41 }, () => stmt))).rejects.toThrow();

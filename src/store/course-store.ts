@@ -25,6 +25,16 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   const chunks = course.sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
   const lessonKey = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.slug')`;
 
+  // A draft write checks the owner in every statement, so a batch that lost an import race to
+  // another creator changes nothing.
+  const guarded = (sqlFor: (owned: string) => string, ...params: (string | number | null)[]): Stmt =>
+    seed
+      ? stmt(sqlFor('true'), ...params)
+      : stmt(
+          sqlFor(`EXISTS (SELECT 1 FROM course WHERE id = ?${params.length + 1} AND owner_user_id = ?${params.length + 2})`),
+          ...params, courseId, write.ownerUserId,
+        );
+
   const out: Stmt[] = [];
 
   out.push(
@@ -55,12 +65,12 @@ export function courseStatements(write: CourseWrite): Stmt[] {
            ON CONFLICT(course_id, version) DO UPDATE SET published_at = excluded.published_at, report_json = excluded.report_json`,
           courseId, write.version, write.publishedAt, JSON.stringify(withCounts(write.course.verification)),
         )
-      : // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-        stmt(
-          `INSERT INTO course_version (course_id, version, published_at, report_json, meta_json, doc_ids_json, rev)
+      : // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
+        guarded(
+          (owned) => `INSERT INTO course_version (course_id, version, published_at, report_json, meta_json, doc_ids_json, rev)
            SELECT ?1, COALESCE(${DRAFT_VERSION}, (SELECT COALESCE(MAX(version), 0) + 1 FROM course_version WHERE course_id = ?1)),
                   NULL, NULL, ?2, ?3, 1
-            WHERE true
+            WHERE ${owned}
            ON CONFLICT(course_id, version) DO UPDATE SET report_json = NULL, meta_json = excluded.meta_json,
              doc_ids_json = excluded.doc_ids_json, rev = course_version.rev + 1`,
           courseId, JSON.stringify(m), JSON.stringify(course.sources.map((d) => d.id)),
@@ -68,24 +78,24 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   );
 
   out.push(
-    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-    stmt(
-      `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
+    // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
+    guarded(
+      (owned) => `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.title'), json_extract(value, '$.url'),
               json_extract(value, '$.sha256'), json_extract(value, '$.pageCount'), json_extract(value, '$.license'),
               json_extract(value, '$.macros'), json_extract(value, '$.ingest')
-         FROM json_each(?1) WHERE true
+         FROM json_each(?1) WHERE ${owned}
        ON CONFLICT(id) DO ${seed ? `UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
          license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest` : 'NOTHING'}`,
       JSON.stringify(docs),
     ),
-    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-    stmt(
-      `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
+    // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
+    guarded(
+      (owned) => `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.docId'), json_extract(value, '$.page'),
               json_extract(value, '$.ordinal'), json_extract(value, '$.kind'), json_extract(value, '$.md'),
               json_extract(value, '$.flags')
-         FROM json_each(?1) WHERE true
+         FROM json_each(?1) WHERE ${owned}
        ON CONFLICT(id) DO ${seed ? `UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
          md = excluded.md, flags_json = excluded.flags_json` : 'NOTHING'}`,
       JSON.stringify(chunks),
@@ -110,19 +120,19 @@ export function courseStatements(write: CourseWrite): Stmt[] {
     })),
   );
   out.push(
-    stmt(
-      `DELETE FROM lesson WHERE course_id = ?1 AND version = ${V} AND slug NOT IN (SELECT value FROM json_each(?2))`,
+    guarded(
+      (owned) => `DELETE FROM lesson WHERE course_id = ?1 AND version = ${V} AND slug NOT IN (SELECT value FROM json_each(?2)) AND ${owned}`,
       courseId,
       JSON.stringify(course.lessons.map((l) => l.slug)),
     ),
-    stmt(`UPDATE lesson SET position = -position - 1 WHERE course_id = ?1 AND version = ${V}`, courseId),
-    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-    stmt(
-      `INSERT INTO lesson (id, course_id, version, slug, position, title, blocks_json, youtube_id, prerequisites_json, allowed_cites_json)
+    guarded((owned) => `UPDATE lesson SET position = -position - 1 WHERE course_id = ?1 AND version = ${V} AND ${owned}`, courseId),
+    // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
+    guarded(
+      (owned) => `INSERT INTO lesson (id, course_id, version, slug, position, title, blocks_json, youtube_id, prerequisites_json, allowed_cites_json)
        SELECT ${lessonKey}, ?1, ${V}, json_extract(value, '$.slug'), json_extract(value, '$.position'),
               json_extract(value, '$.title'), json_extract(value, '$.blocks'), json_extract(value, '$.youtubeId'),
               json_extract(value, '$.prerequisites'), json_extract(value, '$.allowedCites')
-         FROM json_each(?2) WHERE true
+         FROM json_each(?2) WHERE ${owned}
        ON CONFLICT(id) DO UPDATE SET position = excluded.position, title = excluded.title, blocks_json = excluded.blocks_json,
          youtube_id = excluded.youtube_id, prerequisites_json = excluded.prerequisites_json,
          allowed_cites_json = excluded.allowed_cites_json`,
@@ -142,25 +152,25 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   const lessonIdOf = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.lesson')`;
   const quizKey = `${lessonIdOf} || '#' || json_extract(value, '$.id')`;
   out.push(
-    stmt(
-      `DELETE FROM quiz_item
+    guarded(
+      (owned) => `DELETE FROM quiz_item
         WHERE lesson_id IN (SELECT id FROM lesson WHERE course_id = ?1 AND version = ${V})
-          AND id NOT IN (SELECT ${quizKey} FROM json_each(?2))`,
+          AND id NOT IN (SELECT ${quizKey} FROM json_each(?2)) AND ${owned}`,
       courseId,
       quizRows,
     ),
-    stmt(
-      `UPDATE quiz_item SET position = -position - 1
-        WHERE lesson_id IN (SELECT id FROM lesson WHERE course_id = ?1 AND version = ${V})`,
+    guarded(
+      (owned) => `UPDATE quiz_item SET position = -position - 1
+        WHERE lesson_id IN (SELECT id FROM lesson WHERE course_id = ?1 AND version = ${V}) AND ${owned}`,
       courseId,
     ),
-    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-    stmt(
-      `INSERT INTO quiz_item (id, lesson_id, position, stem, options_json, correct, explanation, cites_json)
+    // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
+    guarded(
+      (owned) => `INSERT INTO quiz_item (id, lesson_id, position, stem, options_json, correct, explanation, cites_json)
        SELECT ${quizKey}, ${lessonIdOf}, json_extract(value, '$.position'), json_extract(value, '$.stem'),
               json_extract(value, '$.options'), json_extract(value, '$.correct'), json_extract(value, '$.explanation'),
               json_extract(value, '$.cites')
-         FROM json_each(?2) WHERE true
+         FROM json_each(?2) WHERE ${owned}
        ON CONFLICT(id) DO UPDATE SET position = excluded.position, stem = excluded.stem, options_json = excluded.options_json,
          correct = excluded.correct, explanation = excluded.explanation, cites_json = excluded.cites_json`,
       courseId,
