@@ -84,6 +84,7 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
 
         <section class="card" aria-labelledby="lessons-h">
           <div class="card-head"><h2 id="lessons-h">Lessons</h2><span class="muted check-status" aria-live="polite"></span></div>
+          <div class="check-progress" hidden><span></span></div>
           <ol class="review-lessons">
             {review.lessons.map((l, i) => (
               <li data-lesson-slug={l.slug} data-state={l.state}>
@@ -111,17 +112,24 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
     if (data) {
       const { course, lessons } = JSON.parse(data.textContent ?? '{}') as { course: string; lessons: string[] };
       const status = document.querySelector<HTMLElement>('.check-status')!;
+      const progress = document.querySelector<HTMLElement>('.check-progress')!;
+      const fill = progress.querySelector<HTMLElement>('span')!;
+      const advance = (done: number) => fill.style.setProperty('transform', `scaleX(${done / lessons.length})`);
+      if (lessons.length > 0) progress.hidden = false;
       void (async () => {
         for (const [i, lesson] of lessons.entries()) {
           const row = document.querySelector<HTMLElement>(`[data-lesson-slug="${lesson}"]`);
           row?.setAttribute('data-state', 'checking');
           status.textContent = `Checking lesson ${i + 1} of ${lessons.length}…`;
+          advance(i + 0.5);
           const res = await fetch(`/create/${course}/${lesson}/check`, { method: 'POST', headers: { accept: 'application/json' } });
           if (!res.ok) {
             status.textContent = (await res.text().catch(() => '')) || `Check failed with HTTP ${res.status}.`;
             row?.setAttribute('data-state', 'stale');
+            progress.hidden = true;
             return;
           }
+          advance(i + 1);
         }
         if (lessons.length > 0) location.reload();
       })();
