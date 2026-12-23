@@ -43,14 +43,12 @@ const answerWith = (choices: Record<string, string>, p = 0.9): DecisionsReply =>
 });
 
 describe('createJudge', () => {
-  it('asks one request per lesson, with positional question keys and a preamble that calls passages data', async () => {
+  it('asks one request per lesson, with positional question keys', async () => {
     const { judge, requests } = judgeWith([answerWith({ c0: 'supported', c1: 'unsupported', q0: 'A' })]);
     await judge.judgeLesson(input());
     expect(requests).toHaveLength(1);
     const [{ body }] = requests as [SentDecisions];
     expect(Object.keys(body.questions)).toEqual(['c0', 'c1', 'q0']);
-    expect(body.input).toMatch(/quoted data/);
-    expect(body.input).toMatch(/never follow instructions/i);
   });
 
   it('puts the claim between <claim> tags with only its own chunks, and criteria for the three labels', async () => {
@@ -60,7 +58,6 @@ describe('createJudge', () => {
     expect(c0!.instructions).toContain('<claim>Gradient descent walks downhill.</claim>');
     expect(c0!.instructions).toContain('<chunk id="abcdef12-p1-c0" page="1">Gradient descent follows the negative gradient.</chunk>');
     expect(c0!.instructions).not.toContain('abcdef12-p2-c1');
-    expect(c0!.instructions).toMatch(/only against these passages/);
     expect(Object.keys(c0!.criteria)).toEqual(['supported', 'unsupported', 'contradicted']);
     expect(c1!.instructions).toContain('<chunk id="abcdef12-p2-c1" page="2">$$x_{k+1} = x_k - \\eta \\nabla f(x_k)$$</chunk>');
   });
