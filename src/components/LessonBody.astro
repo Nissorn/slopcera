@@ -19,6 +19,7 @@ interface Props {
 }
 const { blocks } = Astro.props;
 ---
+<div class="blocks">
 {blocks.map((b) => (
   <section id={b.anchor} class={`block block-${b.kind}`}>
     {b.kind === 'prose' && b.paragraphs.map((sentences) => (
@@ -34,31 +35,24 @@ const { blocks } = Astro.props;
       </p>
     ))}
     {b.kind === 'equation' && (
-      <>
+      <div class="eq">
         <div class="tex tex-display" data-tex={b.latex} data-tex-display>{b.latex}</div>
-        <p class="equation-meta">
-          <span class="chip" data-status={b.chip.status}>{b.chip.label}</span>
+        <p class="eq-foot">
+          <span class="chip pill" data-status={b.chip.status}>{b.chip.label}</span>
           <Cites cites={b.cites} />
         </p>
-      </>
+      </div>
     )}
     {b.kind === 'code' && (
       <div class="code-block" data-lang={b.lang}>
-        <button class="copy" type="button">Copy</button>
+        <div class="code-h">
+          <span class="lang">{b.lang}</span>
+          <Cites cites={b.cites} />
+          <button class="copy" type="button">Copy</button>
+        </div>
         <Code code={b.code} lang={b.lang as Lang} theme="github-dark" />
-        <Cites cites={b.cites} />
       </div>
     )}
   </section>
 ))}
-<style is:global>
-  .claim[data-status='unsupported'] {
-    text-decoration: underline dotted;
-    text-decoration-color: #b7791f;
-    text-underline-offset: 3px;
-  }
-  .block:target {
-    outline: 2px solid #4f8cff;
-    outline-offset: 4px;
-  }
-</style>
+</div>

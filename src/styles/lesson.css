@@ -1,0 +1,882 @@
+/* Lesson and course pages: the course style on a plain paper background. */
+
+main.learn {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 28px 24px 120px;
+  overflow-x: clip;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr) 300px;
+  gap: 32px;
+  align-items: start;
+}
+
+.three > .lesson {
+  min-width: 0;
+  width: 100%;
+  max-width: 660px;
+  justify-self: center;
+}
+
+/* Module list */
+.modules {
+  position: sticky;
+  top: 84px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 10px;
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+}
+
+.modules .mh {
+  padding: 0 8px 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.modules .mh p {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.modules .course-link {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.modules .course-link:hover {
+  text-decoration: underline;
+}
+
+.modules ol a {
+  display: block;
+  padding: 9px 8px;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.modules ol a:hover {
+  background: var(--hover);
+}
+
+.modules ol a[aria-current] {
+  background: var(--hover);
+  border-left-color: var(--ink);
+  font-weight: 600;
+}
+
+.modules ol {
+  counter-reset: m;
+}
+
+.modules ol li {
+  counter-increment: m;
+}
+
+.modules ol a::before {
+  content: counter(m) '. ';
+}
+
+.modules .close {
+  display: none;
+}
+
+.modules-btn {
+  display: none;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 54;
+  background: rgba(31, 31, 30, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.scrim.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Lesson header */
+.crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.crumb a:hover {
+  color: var(--ink);
+}
+
+.lesson > .page-title {
+  margin: 12px 0 14px;
+}
+
+.lmeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.lmeta span + span::before {
+  content: '·';
+  margin-right: 14px;
+}
+
+.prereqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.prereq {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--hover);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.prereq:hover {
+  background: var(--border);
+}
+
+.lacts {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+/* Lesson body */
+.blocks {
+  margin-top: 28px;
+  font-size: 20px;
+  line-height: 1.75;
+}
+
+.block {
+  position: relative;
+  margin: 18px 0;
+  scroll-margin-top: 90px;
+}
+
+.block p {
+  margin: 0 0 0.6em;
+  letter-spacing: -0.006em;
+}
+
+.block p:last-child {
+  margin-bottom: 0;
+}
+
+/* The target highlight is a solid tint behind the block, never a gradient. */
+.block::after {
+  content: '';
+  position: absolute;
+  inset: -8px -12px;
+  border-radius: 12px;
+  background: rgba(138, 92, 246, 0.1);
+  box-shadow: 0 0 0 1.5px rgba(138, 92, 246, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.block:target::after {
+  opacity: 1;
+  animation: target-in 0.5s var(--ease) both;
+}
+
+@keyframes target-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.claim[data-status='unsupported'] {
+  text-decoration: underline dotted var(--warn);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.claim[data-status='accepted'] {
+  text-decoration: underline dotted var(--unv);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.accepted-note {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--unvb);
+  color: var(--unv);
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+.block-prose code {
+  background: var(--hover);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.cite {
+  display: inline-block;
+  margin: 0 3px 0 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  vertical-align: 2px;
+}
+
+.cite:hover,
+.cite:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* Equations scroll inside their own block. */
+.eq {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 18px 10px;
+}
+
+.tex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+  max-width: 100%;
+  line-height: 1.4;
+}
+
+.eq .katex-display {
+  margin: 0.3em 0;
+}
+
+.eq-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0 !important;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.eq-foot .cite {
+  margin: 0;
+}
+
+/* Code is dark. Inline code styles never reach it: they are scoped to .block-prose. */
+.code-block {
+  background: #1f1f22;
+  color: #e6e6e3;
+  border-radius: var(--r);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.code-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a3a3a0;
+  border-bottom: 1px solid #2e2e33;
+}
+
+.code-h .lang {
+  margin-right: auto;
+}
+
+.code-h .cite {
+  margin: 0;
+  background: transparent;
+  border-color: #3a3a40;
+  color: #a3a3a0;
+}
+
+.code-h .cite:hover {
+  background: #2e2e33;
+  color: #e6e6e3;
+}
+
+.code-block .copy {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  color: #c9c9c5;
+  font-size: 12px;
+}
+
+.code-block .copy:hover {
+  color: #fff;
+}
+
+.code-block pre.astro-code {
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  background: #1f1f22 !important;
+  color: #e6e6e3 !important;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.code-block pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Quiz */
+.quiz {
+  margin-top: 44px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  scroll-margin-top: 84px;
+}
+
+.quiz-head {
+  padding: 18px 26px;
+  border-bottom: 1px solid var(--border);
+  background: #fcfcfb;
+}
+
+.quiz-head .tag {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.quiz-head h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.quiz-head .qmeta {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.quiz-item {
+  margin: 0;
+  border: 0;
+  padding: 28px;
+  min-width: 0;
+}
+
+.quiz-item + .quiz-item {
+  border-top: 1px solid var(--border);
+}
+
+.quiz-item legend {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+
+.quiz-item legend .qn {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.quiz-item .stem {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.quiz-item .opts {
+  display: grid;
+  gap: 10px;
+}
+
+.option {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  border-radius: 10px;
+  padding: 15px 18px;
+  font-size: 17px;
+  line-height: 1.45;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.option:hover {
+  border-color: #cfcfcb;
+  background: #fcfcfb;
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--g2);
+  outline-offset: 2px;
+}
+
+.option .letter {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid #cfcfcb;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.option .otext {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.option:has(input:checked)[data-correct='false'] {
+  border-color: var(--warn);
+  background: var(--warnb);
+}
+
+.option:has(input:checked)[data-correct='false'] .letter {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.option:has(input:checked)[data-correct='true'] {
+  border-color: var(--ok);
+  background: var(--okb);
+}
+
+.option:has(input:checked)[data-correct='true'] .letter {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.quiz-item .feedback {
+  display: none;
+  margin-top: 18px;
+  border-radius: 12px;
+  padding: 16px 18px;
+  font-size: 16.5px;
+  line-height: 1.6;
+  animation: pop 0.25s var(--ease);
+}
+
+/* One rule per option: a quiz item always has exactly four, A to D. */
+.quiz-item:has(input[value='A']:checked) .feedback[data-for='A'],
+.quiz-item:has(input[value='B']:checked) .feedback[data-for='B'],
+.quiz-item:has(input[value='C']:checked) .feedback[data-for='C'],
+.quiz-item:has(input[value='D']:checked) .feedback[data-for='D'] {
+  display: block;
+}
+
+.feedback p {
+  margin: 0;
+}
+
+.feedback strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.feedback .colon {
+  display: none;
+}
+
+.feedback[data-kind='misconception'] {
+  background: var(--warnb);
+  border: 1px solid #f3ddb2;
+}
+
+.feedback[data-kind='misconception'] strong {
+  color: var(--warn);
+}
+
+.feedback[data-kind='correct'] {
+  background: var(--okb);
+  border: 1px solid #c6e9d4;
+}
+
+.feedback[data-kind='correct'] strong {
+  color: var(--ok);
+}
+
+.feedback[data-kind='incorrect'] {
+  background: var(--unvb);
+  border: 1px solid var(--border);
+}
+
+.feedback a {
+  display: inline-block;
+  margin-top: 10px;
+  font-weight: 600;
+  font-size: 15.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(31, 31, 30, 0.3);
+}
+
+.feedback a::after {
+  content: ' ↑';
+}
+
+/* Citation popover. JS places it next to its button; without JS it stays centered. */
+.source-chunk {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: 60vh;
+  overflow: auto;
+  margin: auto;
+  padding: 14px 16px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(31, 31, 30, 0.14);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.source-chunk.placed {
+  inset: auto;
+  margin: 0;
+}
+
+.source-chunk:popover-open {
+  animation: pop 0.18s var(--ease);
+}
+
+.source-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.source-title a {
+  text-decoration: underline;
+}
+
+.source-text {
+  border-left: 3px solid var(--border);
+  padding-left: 10px;
+  color: #3a3a37;
+}
+
+.source-text p {
+  margin: 0;
+}
+
+@supports selector(:popover-open) {
+  .sources > h2 {
+    display: none;
+  }
+}
+
+.sources {
+  margin-top: 32px;
+}
+
+.sources > h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.sources .source-chunk {
+  margin-bottom: 12px;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 40px;
+}
+
+.pager a {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.pager a:hover {
+  background: var(--hover);
+}
+
+.pager a[rel='next'] {
+  margin-left: auto;
+}
+
+/* Right rail */
+.rail {
+  position: sticky;
+  top: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.box {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.box .hint {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.box .slop-bar {
+  height: 5px;
+}
+
+@media (max-width: 1180px) {
+  .three {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .rail {
+    grid-column: 2;
+    position: static;
+  }
+}
+
+@media (max-width: 860px) {
+  main.learn {
+    padding: 18px 14px 100px;
+  }
+  .three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .rail {
+    grid-column: auto;
+  }
+  .blocks {
+    font-size: 18px;
+  }
+  .quiz-item legend {
+    font-size: 19px;
+  }
+  .option {
+    font-size: 16px;
+  }
+  .quiz-head h2 {
+    font-size: 21px;
+  }
+  .quiz-head,
+  .quiz-item {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .modules-btn {
+    display: inline-flex;
+  }
+  .modules {
+    position: fixed;
+    z-index: 55;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(320px, 86vw);
+    max-height: none;
+    border-radius: 0 16px 16px 0;
+    transform: translateX(-104%);
+    visibility: hidden;
+    transition:
+      transform 0.3s var(--ease),
+      visibility 0s 0.3s;
+    box-shadow: 0 20px 60px rgba(31, 31, 30, 0.2);
+  }
+  .modules.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.3s var(--ease);
+  }
+  .modules .close {
+    display: block;
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    border: 0;
+    background: none;
+    font-size: 22px;
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .modules .close:hover {
+    background: var(--hover);
+  }
+}
+
+/* Course overview */
+.course {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.course > .page-title {
+  margin: 12px 0 14px;
+}
+
+.course .summary {
+  margin: 0 0 16px;
+  font-size: 19px;
+  line-height: 1.6;
+  color: #4a4a47;
+}
+
+.course .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.course .tags .tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--hover);
+  font-size: 14px;
+}
+
+.course .tags .tag:hover {
+  background: var(--border);
+}
+
+.course .background,
+.course .prereq-note {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+.course section {
+  margin-top: 36px;
+}
+
+.course section > h2 {
+  margin-bottom: 12px;
+}
+
+.source-list li + li {
+  margin-top: 6px;
+}
+
+.source-list a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.source-list .license,
+.lesson-list .prereqs {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.lesson-list {
+  counter-reset: l;
+  display: grid;
+  gap: 10px;
+}
+
+.lesson-list li {
+  counter-increment: l;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 18px;
+}
+
+.lesson-list li > a {
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.lesson-list li > a::before {
+  content: counter(l) '. ';
+  color: var(--muted);
+}
+
+.lesson-list li > a:hover {
+  text-decoration: underline;
+}
+
+.lesson-list .prereqs {
+  display: block;
+  margin: 2px 0 0;
+}

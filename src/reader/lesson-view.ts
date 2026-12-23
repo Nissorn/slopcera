@@ -25,7 +25,7 @@ import { blockHtml, inlineHtml } from './inline-md';
  */
 export interface LessonView {
   course: { slug: CourseSlug; title: string; summary: string; counts: VerificationCounts };
-  lesson: { slug: LessonSlug; title: string; position: number; total: number };
+  lesson: { slug: LessonSlug; title: string; position: number; total: number; readingMinutes: number };
   modules: readonly { slug: LessonSlug; title: string; href: string; current: boolean }[];
   prerequisites: readonly { slug: LessonSlug; title: string; href: string }[];
   prev: { title: string; href: string } | null;
@@ -106,11 +106,18 @@ export function href(course: CourseSlug, lesson?: LessonSlug, block?: BlockId): 
   return block ? `${path}#b-${block}` : path;
 }
 
+const WORDS_PER_MINUTE = 200;
+
 const PARAGRAPH_BREAK = /\n[ \t]*\n/;
 
 function plainLabel(md: string): string {
   const text = md.replace(/\$+([^$]*)\$+/g, '$1').replace(/[*`]/g, '');
   return text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
+}
+
+function readingMinutes(blocks: VerifiedCourse['lessons'][number]['blocks']): number {
+  const words = blocks.reduce((n, b) => n + (b.kind === 'prose' ? b.md.split(/\s+/).length : 0), 0);
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
 export function lessonView(course: VerifiedCourse, slug: LessonSlug): LessonView {
@@ -222,7 +229,7 @@ export function lessonView(course: VerifiedCourse, slug: LessonSlug): LessonView
 
   return {
     course: { slug: course.meta.slug, title: course.meta.title, summary: course.meta.summary, counts: summarize(course.verification.lessons) },
-    lesson: { slug, title: lesson.title, position: index + 1, total: course.lessons.length },
+    lesson: { slug, title: lesson.title, position: index + 1, total: course.lessons.length, readingMinutes: readingMinutes(lesson.blocks) },
     modules: course.lessons.map((l) => ({ slug: l.slug, title: l.title, href: href(course.meta.slug, l.slug), current: l.slug === slug })),
     prerequisites: lesson.prerequisites.map((p) => ({
       slug: p,

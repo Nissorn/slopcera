@@ -2,6 +2,7 @@
 import { seedCourses } from '../../../../seed';
 import { BACKGROUND_LABELS } from '~/domain';
 import { href } from '~/reader';
+import '~/styles/lesson.css';
 import Base from '~/layouts/Base.astro';
 import SlopCounts from '~/components/SlopCounts.astro';
 import { summarize } from '~/domain';
@@ -15,8 +16,9 @@ const counts = summarize(course.verification.lessons);
 const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
 ---
 <Base title={course.meta.title} description={course.meta.summary}>
-  <main><article class="course">
-    <h1>{course.meta.title}</h1>
+  <main class="learn"><article class="course">
+    <nav class="crumb" aria-label="Breadcrumb"><a href="/">Explore</a></nav>
+    <h1 class="page-title">{course.meta.title}</h1>
     <p class="summary">{course.meta.summary}</p>
     <ul class="tags" aria-label="Tags">
       {course.meta.tags.map((t) => <li><a class="tag" href={`/?tag=${encodeURIComponent(t)}`}>{t}</a></li>)}
@@ -25,7 +27,7 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
     {course.meta.prerequisitesNote && <p class="prereq-note">Before you start: {course.meta.prerequisitesNote}</p>}
 
     <section aria-labelledby="sources-h">
-      <h2 id="sources-h">Sources</h2>
+      <h2 id="sources-h" class="section-title">Sources</h2>
       <ul class="source-list">
         {course.sources.map((d) => (
           <li>{d.url ? <a href={d.url}>{d.title}</a> : d.title} <span class="license">({d.license})</span></li>
@@ -34,12 +36,12 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
     </section>
 
     <section aria-labelledby="check-h">
-      <h2 id="check-h">Slop check</h2>
-      <SlopCounts counts={counts} />
+      <h2 id="check-h" class="section-title">Slop check</h2>
+      <div class="box"><SlopCounts counts={counts} layout="legend" /></div>
     </section>
 
     <section aria-labelledby="lessons-h">
-      <h2 id="lessons-h">Lessons</h2>
+      <h2 id="lessons-h" class="section-title">Lessons</h2>
       <ol class="lesson-list">
         {course.lessons.map((l) => (
           <li>

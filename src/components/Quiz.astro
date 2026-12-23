@@ -14,17 +14,27 @@ interface Props {
 const { items } = Astro.props;
 ---
 {items.length > 0 && (
-  <section class="quiz" aria-labelledby="quiz-heading">
-    <h2 id="quiz-heading">Check your understanding</h2>
-    {items.map((q) => (
+  <section class="quiz" id="quiz" aria-labelledby="quiz-heading">
+    <div class="quiz-head">
+      <p class="tag">Quiz</p>
+      <h2 id="quiz-heading">Check your understanding</h2>
+      <p class="qmeta">{items.length} {items.length === 1 ? 'question' : 'questions'} · Unlimited attempts</p>
+    </div>
+    {items.map((q, n) => (
       <fieldset class="quiz-item" id={q.domId}>
-        <legend set:html={q.stemHtml} />
-        {q.options.map((o) => (
-          <label class="option">
-            <input type="radio" name={q.domId} value={o.id} />
-            <span class="letter">{o.id}</span> <span set:html={o.html} />
-          </label>
-        ))}
+        <legend>
+          <span class="qn">Question {n + 1} of {items.length}</span>
+          <span class="stem" set:html={q.stemHtml} />
+        </legend>
+        <div class="opts">
+          {q.options.map((o) => (
+            <label class="option" data-correct={o.correct}>
+              <input class="sr" type="radio" name={q.domId} value={o.id} />
+              <span class="letter">{o.id}</span>
+              <span class="otext" set:html={o.html} />
+            </label>
+          ))}
+        </div>
         {q.options.map((o) => (
           <div class="feedback" data-for={o.id} data-kind={o.feedback.kind} role="status">
             {o.feedback.kind === 'correct' && (
@@ -32,7 +42,7 @@ const { items } = Astro.props;
             )}
             {o.feedback.kind === 'misconception' && (
               <p>
-                <strong>Likely misconception:</strong> <span set:html={o.feedback.noteHtml} />{' '}
+                <strong>Likely misconception<span class="colon">:</span></strong> <span set:html={o.feedback.noteHtml} />{' '}
                 <a href={o.feedback.href}>Review “{o.feedback.blockLabel}”</a>
               </p>
             )}
@@ -43,15 +53,3 @@ const { items } = Astro.props;
     ))}
   </section>
 )}
-<style is:global>
-  .quiz-item .feedback {
-    display: none;
-  }
-  /* One rule per option: a quiz item always has exactly four, A to D. */
-  .quiz-item:has(input[value='A']:checked) .feedback[data-for='A'],
-  .quiz-item:has(input[value='B']:checked) .feedback[data-for='B'],
-  .quiz-item:has(input[value='C']:checked) .feedback[data-for='C'],
-  .quiz-item:has(input[value='D']:checked) .feedback[data-for='D'] {
-    display: block;
-  }
-</style>

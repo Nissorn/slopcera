@@ -6,6 +6,7 @@ import LessonBody from '~/components/LessonBody.astro';
 import Quiz from '~/components/Quiz.astro';
 import Sources from '~/components/Sources.astro';
 import SlopCounts from '~/components/SlopCounts.astro';
+import '~/styles/lesson.css';
 
 export function getStaticPaths() {
   return seedCourses().flatMap((course) =>
@@ -17,39 +18,75 @@ export function getStaticPaths() {
 }
 
 const { view } = Astro.props;
+const checked = view.lessonCounts.supported;
 ---
 <Base title={`${view.lesson.title} · ${view.course.title}`}>
-  <main><div class="lesson-layout">
-    <nav class="modules" aria-label="Lessons in this course">
-      <a class="course-link" href={`/courses/${view.course.slug}/`}>{view.course.title}</a>
-      <ol>
-        {view.modules.map((m) => <li><a href={m.href} aria-current={m.current ? 'page' : undefined}>{m.title}</a></li>)}
-      </ol>
-    </nav>
+  <main class="learn">
+    <div class="three">
+      <aside class="modules" id="modules" aria-label="Lessons in this course">
+        <button class="close" type="button" aria-label="Close the module list">×</button>
+        <div class="mh">
+          <p>Course</p>
+          <a class="course-link" href={`/courses/${view.course.slug}/`}>{view.course.title}</a>
+        </div>
+        <ol>
+          {view.modules.map((m) => <li><a href={m.href} aria-current={m.current ? 'page' : undefined}>{m.title}</a></li>)}
+        </ol>
+      </aside>
 
-    <article class="lesson">
-      <p class="lesson-position">Lesson {view.lesson.position} of {view.lesson.total}</p>
-      <h1>{view.lesson.title}</h1>
-      {view.prerequisites.length > 0 && (
-        <p class="prereqs">
-          Builds on:
-          {view.prerequisites.map((p, i) => <>{i > 0 && ', '} <a href={p.href}>{p.title}</a></>)}
+      <article class="lesson">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Explore</a><span aria-hidden="true">›</span>
+          <a href={`/courses/${view.course.slug}/`}>{view.course.title}</a>
+        </nav>
+        <h1 class="page-title">{view.lesson.title}</h1>
+        <p class="lmeta">
+          <span class="lesson-position">Lesson {view.lesson.position} of {view.lesson.total}</span>
+          <span>{view.lesson.readingMinutes} min</span>
+          <span>{checked} checked {checked === 1 ? 'sentence' : 'sentences'}</span>
         </p>
-      )}
-      <LessonBody blocks={view.blocks} />
-      <Quiz items={view.quiz} />
-      <Sources chunks={view.sources} />
-      <nav class="pager" aria-label="Previous and next lesson">
-        {view.prev && <a rel="prev" href={view.prev.href}>← {view.prev.title}</a>}
-        {view.next && <a rel="next" href={view.next.href}>{view.next.title} →</a>}
-      </nav>
-    </article>
+        {view.prerequisites.length > 0 && (
+          <p class="prereqs">
+            {view.prerequisites.map((p) => (
+              <a class="prereq" href={p.href}>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+                Prerequisite: {p.title}
+              </a>
+            ))}
+          </p>
+        )}
+        <div class="lacts">
+          <button class="btn modules-btn" type="button" aria-controls="modules" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            Modules
+          </button>
+          {view.quiz.length > 0 && (
+            <a class="btn" href="#quiz">
+              Go to quiz
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+            </a>
+          )}
+        </div>
 
-    <aside class="slop-check" aria-label="Slop check for this lesson">
-      <h2>Slop check</h2>
-      <SlopCounts counts={view.lessonCounts} />
-    </aside>
-  </div></main>
+        <LessonBody blocks={view.blocks} />
+        <Quiz items={view.quiz} />
+        <Sources chunks={view.sources} />
+        <nav class="pager" aria-label="Previous and next lesson">
+          {view.prev && <a rel="prev" href={view.prev.href}>← {view.prev.title}</a>}
+          {view.next && <a rel="next" href={view.next.href}>{view.next.title} →</a>}
+        </nav>
+      </article>
+
+      <aside class="rail" aria-label="Slop check for this lesson">
+        <section class="box slop-check">
+          <h2 class="eyebrow">Slop check</h2>
+          <SlopCounts counts={view.lessonCounts} layout="rows" />
+          <p class="hint">Citation buttons show the source passage and its page. A dotted amber underline marks a sentence the source does not back.</p>
+        </section>
+      </aside>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+  </main>
   {view.hasMath && <script type="application/json" id="tex-macros" set:html={JSON.stringify(view.macros)} />}
   <script>
     import '~/client/lesson';

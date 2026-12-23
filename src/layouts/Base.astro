@@ -23,7 +23,7 @@ const { title, description, variant = 'course' } = Astro.props;
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <slot name="head" />
   </head>
-  <body class={variant}>
+  <body class={`variant-${variant}`}>
     <Nav state={variant === 'home' ? 'pill' : 'bar'} />
     <slot />
   </body>
