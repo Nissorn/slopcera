@@ -1,4 +1,3 @@
-/* Learner surfaces: My learning, Account, and the pace and progress controls on course and lesson pages. */
 
 .ring {
   --size: 58px;
@@ -49,7 +48,6 @@
   background: var(--warnb);
 }
 
-/* Pace form */
 
 .enroll {
   display: flex;
@@ -106,7 +104,6 @@
   width: 64px;
 }
 
-/* Prerendered pages: [data-learner] holds the state src/client/progress.ts sets, and data-when picks what shows. */
 
 [data-learner][data-state='loading'] [data-when],
 [data-learner][data-state='out'] [data-when]:not([data-when~='out']),
@@ -214,7 +211,6 @@
   margin: 0;
 }
 
-/* My learning */
 
 main.learning {
   display: grid;
@@ -373,7 +369,6 @@ main.learning {
   margin: 0;
 }
 
-/* Account */
 
 main.account {
   max-width: 720px;

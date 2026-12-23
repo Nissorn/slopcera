@@ -15,7 +15,6 @@ import { chunkIndex, lessonRowId, sentenceStatus, splitSentences, summarize } fr
 import { blockHtml, inlineHtml } from './inline-md';
 
 export interface LessonView {
-  /** The row id of this lesson in the version the page was built from. Progress writes point at it. */
   lessonId: LessonRowId;
   course: { slug: CourseSlug; title: string; summary: string; counts: VerificationCounts };
   lesson: { slug: LessonSlug; title: string; position: number; total: number; readingMinutes: number };

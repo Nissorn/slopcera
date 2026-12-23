@@ -49,7 +49,6 @@ async function post(body: unknown): Promise<boolean> {
 
 const enrolled = (s: LearnerSnapshot | null): boolean => s?.signedIn === true && s.course !== null;
 
-/** Quiz feedback is CSS from the static page. This only reports the choice, and never awaits it or touches `.feedback`. */
 function reportQuizChoices(lesson: string | undefined, ready: Promise<LearnerSnapshot | null>): void {
   if (!lesson) return;
   document.addEventListener('change', (event) => {
@@ -62,7 +61,6 @@ function reportQuizChoices(lesson: string | undefined, ready: Promise<LearnerSna
   });
 }
 
-/** The last block to reach the upper part of the screen is the learner's place. */
 function watchReading(lesson: string, ready: Promise<LearnerSnapshot | null>): void {
   let current: string | null = null;
   let saved: string | null = null;

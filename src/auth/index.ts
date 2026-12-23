@@ -20,10 +20,6 @@ import {
 export const CALLBACK_PATH = '/auth/google/callback';
 const DEFAULT_NEXT = '/learning';
 
-/**
- * A same-origin path, or `fallback`. Rejects `//host`, `/\host`, and anything else that resolves to another origin.
- * Returns the parsed path, so the result is safe to put in a Location header.
- */
 export function safeNext(next: string | null | undefined, origin: string, fallback: string = DEFAULT_NEXT): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback;
   try {

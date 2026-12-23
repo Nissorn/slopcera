@@ -4,7 +4,6 @@ import { Background, BlockId, type CourseId, type CourseSlug, type LessonRowId, 
 export const UserId = z.string().min(1).brand<'UserId'>();
 export type UserId = z.infer<typeof UserId>;
 
-/** Epoch milliseconds, the unit of every `*_at` column. */
 export const Millis = z.int().brand<'Millis'>();
 export type Millis = z.infer<typeof Millis>;
 
@@ -31,17 +30,12 @@ export function isoDay(at: number): IsoDate {
   return utcDay(at) as IsoDate;
 }
 
-/**
- * Stored verbatim in `enrollment.pace_json`. `setAt` is when this pace took effect and anchors pace status,
- * so changing the pace starts over at the learner's current count instead of carrying a backlog.
- */
 export const Pace = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('per-week'), lessons: z.int().min(1).max(21), setAt: Millis }),
   z.object({ kind: z.literal('target'), date: IsoDate, setAt: Millis }),
 ]);
 export type Pace = z.infer<typeof Pace>;
 
-/** What a learner submits. The server adds `setAt` and refuses a target date before today. */
 export const PaceChoice = z.discriminatedUnion('pace', [
   z.object({ pace: z.literal('per-week'), lessons: z.coerce.number().int().min(1).max(21) }),
   z.object({ pace: z.literal('target'), date: IsoDate }),
@@ -57,7 +51,6 @@ export type PaceStatus =
   | { kind: 'ahead' | 'on_track' | 'behind'; finishBy: IsoDate }
   | { kind: 'finished'; on: IsoDate };
 
-/** The one body `POST /api/progress` accepts. `correct` is absent on purpose: the server derives it. */
 export const ProgressWrite = z.object({
   lesson: z
     .string()
@@ -97,24 +90,13 @@ export interface CourseProgress {
   course: { id: CourseId; slug: CourseSlug; title: string };
   pace: Pace;
   status: PaceStatus;
-  /** Lessons of the course's current version, in position order. */
   lessons: readonly LessonProgress[];
   completed: number;
-  /** Every attempt on every version of the course, from the web and from MCP. */
   quiz: { attempts: number; correct: number };
   resume: { slug: LessonSlug; title: string; position: number; block: BlockId | null };
-  /** The latest of enrollment and any progress write. Picks the course the dashboard resumes first. */
   activeAt: Millis;
 }
 
-/**
- * Pace status. Nothing else computes it and nothing stores it.
- *
- * `completedAt` has one entry per counted lesson. `baseline` is how many of them happened before `pace.setAt`.
- * Per week: expected = baseline + lessons * weeks elapsed, capped at the course length.
- * Target: expected moves in a straight line from baseline to the course length between `setAt` and the end of the target day.
- * One lesson ahead or more is ahead, one lesson short or more is behind, and anything between is on track.
- */
 export function paceStatus(input: {
   pace: Pace;
   completedAt: readonly Millis[];
@@ -151,13 +133,6 @@ export interface ProgressRow {
   updatedAt: Millis;
 }
 
-/**
- * Folds per-version progress rows onto the current version's lessons by slug. A lesson is complete if any
- * version's row is complete, dated by the earliest completion. Rows for lessons the current version dropped count for nothing.
- * Resume is the most recently updated row among current lessons, at its last block, or lesson 1 with no block when there are none.
- * Once that lesson is complete, resume moves to the first unfinished lesson after it, else the first unfinished lesson in the course, with no block.
- * A finished course keeps the last-touched lesson and its block, which the dashboard shows as "Review".
- */
 export function courseProgress(input: {
   enrollment: { course: CourseProgress['course']; pace: Pace; startedAt: Millis };
   current: readonly { slug: LessonSlug; title: string; position: number }[];

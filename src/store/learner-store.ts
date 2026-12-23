@@ -126,10 +126,6 @@ function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now
 
 type ProgressOutcome = 'ok' | 'not_found' | 'not_enrolled';
 
-/**
- * Saves one progress event as one statement that only matches an enrolled learner, so there is no read-then-write race.
- * A retried attempt id changes no row and still answers 'ok'. The server derives `correct` from the quiz item.
- */
 export async function recordProgress(
   db: D1Database,
   user: UserId,
@@ -183,10 +179,6 @@ interface QuizTotalRow {
   correct: number;
 }
 
-/**
- * The learner's enrolled courses with progress folded onto each course's current version, oldest enrollment first.
- * `only` narrows the read to one course. Four reads in one batch.
- */
 export async function learnerCourses(db: D1Database, user: UserId, now: Millis, only?: CourseSlug): Promise<CourseProgress[]> {
   const scope = `JOIN course c ON c.id = %COURSE% AND c.status = 'published' AND (?2 IS NULL OR c.slug = ?2)`;
   const course = (column: string) => scope.replace('%COURSE%', column);
@@ -261,7 +253,6 @@ export async function learnerCourses(db: D1Database, user: UserId, now: Millis, 
   });
 }
 
-/** The schema's `ON DELETE CASCADE` removes every row that belongs to the user. Running it twice is a no-op. */
 export async function deleteUser(db: D1Database, user: UserId): Promise<void> {
   await db.prepare(`DELETE FROM user WHERE id = ?1`).bind(user).run();
 }

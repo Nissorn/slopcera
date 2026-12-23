@@ -10,10 +10,8 @@ export interface Person {
 }
 
 export interface Fault {
-  /** Google answers the code exchange with 400. */
   rejected?: boolean;
   aud?: string;
-  /** Seconds from now. Negative is already expired. */
   expiresIn?: number;
   emailVerified?: boolean;
 }
@@ -32,10 +30,7 @@ function segment(value: unknown): string {
   return btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-/**
- * Replaces `fetch` so that Google's token endpoint answers from a table of codes. Every other URL goes to the real `fetch`.
- * The worker shares this isolate, so the stub reaches the worker's own outbound call. Undo it with `vi.unstubAllGlobals()`.
- */
+// The worker shares this test isolate, so the stub reaches the worker's own outbound call.
 export function fakeGoogle() {
   const real = globalThis.fetch;
   const codes = new Map<string, Person & Fault>();
@@ -71,7 +66,6 @@ export function fakeGoogle() {
 
   return {
     exchanges,
-    /** A Google account that can sign in once with the returned `code`. */
     person(overrides: Partial<Person & Fault> = {}): Person & Fault & { code: string } {
       const n = ++counter;
       const who = { sub: `google-${n}`, email: `person${n}@example.com`, name: `Person ${n}`, ...overrides };

@@ -29,11 +29,7 @@ const Claims = z.object({
   name: z.string().optional(),
 });
 
-/**
- * Trades the code for the signed-in Google account, or returns null for any failure.
- * The ID token is not signature-checked: it arrives straight from Google's token endpoint over TLS,
- * which OpenID Connect Core 3.1.3.7 accepts in place of a signature check and spares a JWKS fetch and RSA verification.
- */
+// OIDC Core 3.1.3.7: an ID token received directly from the token endpoint needs no signature check.
 export async function exchangeCode(input: {
   code: string;
   clientId: string;

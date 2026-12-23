@@ -18,7 +18,6 @@ export async function snapshot(cookie: string | null, courseSlug: string = slug)
   return res.json();
 }
 
-/** The enrolled course as the learner sees it. Fails the test when the learner is signed out or not enrolled. */
 export async function enrolledCourse(cookie: string | null, courseSlug: string = slug): Promise<CourseView> {
   const snap = await snapshot(cookie, courseSlug);
   if (!snap.signedIn || !snap.course) throw new Error('expected a signed-in learner who is enrolled');
@@ -33,7 +32,6 @@ export const report = (cookie: string | null, lesson: number, event: object) => 
 export const userIdOf = async (sub: string) =>
   (await env.DB.prepare(`SELECT id FROM user WHERE google_sub = ?1`).bind(sub).first<{ id: string }>())!.id;
 
-/** Rewrites when the learner's current pace took effect, to arrange time-dependent state without a fake clock. */
 export async function backdatePace(sub: string, daysAgo: number): Promise<void> {
   await env.DB.prepare(`UPDATE enrollment SET pace_json = json_set(pace_json, '$.setAt', ?2) WHERE user_id = ?1`)
     .bind(await userIdOf(sub), Date.now() - daysAgo * DAY)

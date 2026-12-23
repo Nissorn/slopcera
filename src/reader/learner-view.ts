@@ -1,7 +1,6 @@
 import type { CourseProgress, CourseSlug, LessonSlug, LessonState, PaceStatus, User } from '~/domain';
 import { href } from './lesson-view';
 
-/** A course the learner is enrolled in, as text and links. JSON-safe, so static pages can paint it without importing the domain. */
 export interface CourseView {
   slug: CourseSlug;
   title: string;
@@ -18,14 +17,12 @@ export interface CourseView {
   lessons: readonly { slug: LessonSlug; state: LessonState }[];
 }
 
-/** What a static page fetches. Signed out is a normal answer, not an error. */
 export type LearnerSnapshot =
   | { signedIn: false }
   | { signedIn: true; user: { displayName: string; initial: string }; course: CourseView | null };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** `2026-01-09` as "Jan 9", with the year when it is not the current UTC year. */
 function dayLabel(iso: string, now: number): string {
   const [year, month, day] = iso.split('-').map(Number);
   const text = `${MONTHS[month! - 1]} ${day}`;
@@ -79,13 +76,10 @@ export function learnerSnapshot(user: User | null, course: CourseProgress | unde
 
 export interface Dashboard {
   statusLine: string;
-  /** The unfinished course touched most recently, or null when there is nothing left to resume. */
   resume: CourseView | null;
   lessonsDone: number;
   lessonsTotal: number;
-  /** Quiz accuracy over every attempt in every enrolled course, or null with no attempts. */
   accuracy: { percent: number; attempts: number } | null;
-  /** Most recently active first. */
   courses: readonly CourseView[];
 }
 
