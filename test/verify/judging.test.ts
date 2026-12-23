@@ -60,9 +60,14 @@ describe('judged labels', () => {
     expect(out.verification.claims[1]).toMatchObject({ label: 'contradicted', p: 0.9, reason: 'The cited passages contradict this.' });
   });
 
-  it('turns a label below p 0.6 into unsupported, naming the label it leaned toward', async () => {
+  it('turns a supported label below p 0.6 into unsupported, naming the label it leaned toward', async () => {
     const out = await check(undefined, judgeFor({ labels: { 'intro#s0': { label: 'supported', p: 0.55, reason: 'x' } } }));
     expect(out.verification.claims[0]).toMatchObject({ label: 'unsupported', p: 0.55, reason: expect.stringMatching(/leaned supported at p=0\.55/) });
+  });
+
+  it('keeps a contradicted label below p 0.6, so it still blocks publish instead of becoming acceptable', async () => {
+    const out = await check(undefined, judgeFor({ labels: { 'intro#s1': { label: 'contradicted', p: 0.4, reason: 'x' } } }));
+    expect(out.verification.claims[1]).toMatchObject({ label: 'contradicted', p: 0.4, reason: 'The cited passages contradict this.' });
   });
 
   it('keeps a label at exactly p 0.6', async () => {

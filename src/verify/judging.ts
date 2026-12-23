@@ -14,7 +14,7 @@ import {
 import type { EquationFinding, ProseSentences } from './code-checks';
 import type { LessonCheckInput } from './index';
 
-/** A judged label under this probability counts as unsupported. */
+/** A judged `supported` under this probability counts as unsupported. A contradiction stays one at any p, so it cannot become acceptable. */
 export const MIN_JUDGE_P = 0.6;
 
 const UNCITED_REASON = 'This block cites no source passage.';
@@ -26,7 +26,7 @@ interface Settled {
 }
 
 function settle(label: ClaimLabel, p: number): Settled {
-  if (p < MIN_JUDGE_P && label !== 'unsupported') {
+  if (p < MIN_JUDGE_P && label === 'supported') {
     return { label: 'unsupported', p, reason: `The judge leaned ${label} at p=${p.toFixed(2)}, below ${MIN_JUDGE_P}, so this counts as unsupported.` };
   }
   switch (label) {
