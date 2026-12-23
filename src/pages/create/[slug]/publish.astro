@@ -1,0 +1,50 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { appEnv } from '~/env';
+import { field, readForm, sameOrigin } from '~/http';
+import Base from '~/layouts/Base.astro';
+import { blockerText } from '~/reader/creator-view';
+import { publishDraft } from '~/store';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+import '~/styles/creator.css';
+
+export const prerender = false;
+
+const slug = Astro.params.slug!;
+const review = `/create/${slug}/`;
+if (Astro.request.method !== 'POST') return Astro.redirect(review, 303);
+if (!sameOrigin(Astro.request)) return new Response('Send this form from Slopsera.', { status: 400 });
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath(review), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+const form = await readForm(Astro.request);
+const rev = Number(form ? field(form, 'rev') : undefined);
+const result = Number.isInteger(rev)
+  ? await publishDraft(app.db, user.id, slug, rev, Date.now())
+  : ({ kind: 'changed' } as const);
+if (result.kind === 'published') return Astro.redirect(`/courses/${slug}/`, 303);
+Astro.response.status = result.kind === 'not-found' ? 404 : 409;
+const message = {
+  blocked: 'The slop check blocks this course.',
+  changed: 'The draft changed after you opened its report. Review it again before you publish.',
+  'nothing-to-publish': 'There is no draft to publish. Edit a lesson to open one.',
+  'not-found': 'No course of yours has this slug.',
+}[result.kind];
+---
+<Base title="Not published · Creator studio" user={user}>
+  <main class="learn studio">
+    <h1 class="page-title">Not published</h1>
+    <p class="publish-refused">{message}</p>
+    {result.kind === 'blocked' && (
+      <section class="card pad blockers" aria-labelledby="blockers-h">
+        <h2 id="blockers-h">What blocks publishing</h2>
+        <ul>{result.blockers.map((b) => <li data-blocker={b.kind}>{blockerText(b)}</li>)}</ul>
+      </section>
+    )}
+    <p><a class="btn" href={review}>Back to the slop check report</a></p>
+  </main>
+</Base>
