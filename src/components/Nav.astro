@@ -1,14 +1,22 @@
 ---
 /**
  * The one nav. `pill` floats on the home page, `bar` is the flat sticky top bar everywhere else.
+ * `user`: a signed-in learner, null when signed out, undefined on a prerendered page, where
+ * src/client/progress.ts swaps the [data-account] link for the learner's avatar.
  * Styles: src/styles/nav.css.
  */
+import { signInPath } from '~/auth';
 interface Props {
   state: 'pill' | 'bar';
+  user?: { displayName: string } | null;
 }
-const { state } = Astro.props;
+const { state, user } = Astro.props;
 const here = Astro.url.pathname;
-const items = [{ label: 'Explore', href: '/' }];
+const items = [
+  { label: 'Explore', href: '/', current: here === '/' },
+  { label: 'My learning', href: '/learning', current: here.startsWith('/learning') },
+];
+const initial = user ? (Array.from(user.displayName.trim())[0]?.toUpperCase() ?? '?') : '';
 ---
 <header class="nav" data-state={state}>
   <div class="nav-in">
@@ -17,7 +25,7 @@ const items = [{ label: 'Explore', href: '/' }];
       <span class="brand-name">Slopsera</span>
     </a>
     <nav class="links" aria-label="Main">
-      {items.map((i) => <a href={i.href} aria-current={i.href === here ? 'page' : undefined}>{i.label}</a>)}
+      {items.map((i) => <a href={i.href} aria-current={i.current ? 'page' : undefined}>{i.label}</a>)}
     </nav>
     <form class="nsearch" role="search" action="/" method="get">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -26,5 +34,10 @@ const items = [{ label: 'Explore', href: '/' }];
     <a class="sbtn" href="/#search" aria-label="Search courses">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
     </a>
+    {user ? (
+      <a class="avatar" href="/account" aria-label={`Account: ${user.displayName}`}>{initial}</a>
+    ) : (
+      <a class="signin" href={signInPath(here)} data-account={user === undefined ? '' : undefined}>Sign in</a>
+    )}
   </div>
 </header>

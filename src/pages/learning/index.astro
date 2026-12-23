@@ -1,0 +1,86 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { millis } from '~/domain';
+import { appEnv } from '~/env';
+import { dashboard } from '~/reader';
+import { learnerCourses } from '~/store';
+import Base from '~/layouts/Base.astro';
+import EnrollForm from '~/components/EnrollForm.astro';
+import ProgressRing from '~/components/ProgressRing.astro';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+
+export const prerender = false;
+
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath('/learning'), 303);
+
+const now = Date.now();
+const progress = await learnerCourses(app.db, user.id, millis(now));
+const view = dashboard(progress, now);
+const paceOf = new Map(progress.map((p) => [p.course.slug as string, p.pace]));
+const firstName = user.displayName.trim().split(/\s+/)[0] ?? user.displayName;
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+<Base title="My learning · Slopsera" user={user}>
+  <main class="learn learning">
+    <p class="crumb">My learning</p>
+    <div class="lhead">
+      <div>
+        <h1 class="page-title">Good to see you, {firstName}</h1>
+        <p class="status-line">{view.statusLine}</p>
+      </div>
+      {view.resume && <a class="btn primary resume-main" href={view.resume.resumeHref}>Resume Lesson {view.resume.resumeLesson} →</a>}
+    </div>
+
+    <ul class="tiles">
+      <li class="tile" data-tile="lessons">
+        <h2>Lessons completed</h2>
+        <p class="num">{view.lessonsDone}<small> / {view.lessonsTotal}</small></p>
+        <p class="note">Across {view.courses.length} {view.courses.length === 1 ? 'course' : 'courses'}</p>
+      </li>
+      <li class="tile" data-tile="quiz">
+        <h2>Quiz accuracy</h2>
+        <p class="num">{view.accuracy ? `${view.accuracy.percent}%` : '—'}</p>
+        <p class="note">{view.accuracy ? `${view.accuracy.attempts} ${view.accuracy.attempts === 1 ? 'answer' : 'answers'}` : 'No answers yet'}</p>
+      </li>
+    </ul>
+
+    <section class="card" aria-labelledby="enrolled-h">
+      <header class="card-head">
+        <h2 id="enrolled-h">Enrolled courses</h2>
+        <span class="muted">{view.courses.length} {view.courses.length === 1 ? 'course' : 'courses'}</span>
+      </header>
+      {view.courses.length === 0 ? (
+        <div class="empty">
+          <p>You have not enrolled in a course yet.</p>
+          <a class="btn primary" href="/">Explore courses</a>
+        </div>
+      ) : (
+        <ul class="course-rows">
+          {view.courses.map((c) => (
+            <li class="course-row" data-course-slug={c.slug}>
+              <ProgressRing percent={c.percent} />
+              <div class="course-main">
+                <h3><a href={`/courses/${c.slug}/`}>{c.title}</a></h3>
+                <p class="where">{c.resumeLabel}</p>
+                <p class="facts">
+                  <span class="pace-badge" data-status={c.statusKind}>{c.statusLabel}</span>
+                  <span>{c.paceLabel}</span>
+                  <span>{c.finishLabel}</span>
+                  {c.quizLabel && <span>{c.quizLabel}</span>}
+                </p>
+                <EnrollForm course={c.slug} next="/learning" submit="Save pace" summary="Change pace" current={paceOf.get(c.slug)} />
+              </div>
+              <a class={`btn sm resume${c.slug === view.resume?.slug ? ' primary' : ''}`} href={c.resumeHref}>
+                {c.statusKind === 'finished' ? 'Review' : 'Resume'}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </main>
+</Base>

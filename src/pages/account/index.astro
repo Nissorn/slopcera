@@ -1,0 +1,49 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { BACKGROUND_LABELS, Background } from '~/domain';
+import { appEnv } from '~/env';
+import Base from '~/layouts/Base.astro';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+
+export const prerender = false;
+
+const user = await currentUser(appEnv(env).db, Astro.request);
+if (!user) return Astro.redirect(signInPath('/account'), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+<Base title="Account · Slopsera" user={user}>
+  <main class="learn account">
+    <h1 class="page-title">Account</h1>
+    <p class="who"><strong>{user.displayName}</strong> <span class="muted">{user.email}</span></p>
+
+    <section class="card pad" aria-labelledby="bg-h">
+      <h2 id="bg-h">Background</h2>
+      <p class="muted">Pick the field you know best, so explanations can start from what you already know.</p>
+      <form method="post" action="/account/background">
+        <fieldset class="backgrounds">
+          <legend class="sr">Background</legend>
+          {Background.options.map((b) => (
+            <label class="choice"><input type="radio" name="background" value={b} checked={user.background === b} required /> <span>{BACKGROUND_LABELS[b]}</span></label>
+          ))}
+        </fieldset>
+        <button class="btn primary" type="submit">Save background</button>
+      </form>
+    </section>
+
+    <section class="card pad" aria-labelledby="out-h">
+      <h2 id="out-h">Sign out</h2>
+      <form method="post" action="/signout"><button class="btn" type="submit">Sign out</button></form>
+    </section>
+
+    <section class="card pad" aria-labelledby="del-h">
+      <h2 id="del-h">Delete account</h2>
+      <p class="muted">This removes your account, your enrollments, your progress, and your quiz answers. It cannot be undone.</p>
+      <form method="post" action="/account/delete">
+        <label class="confirm">Type <code>delete</code> to confirm <input type="text" name="confirm" autocomplete="off" required /></label>
+        <button class="btn danger" type="submit">Delete my account</button>
+      </form>
+    </section>
+  </main>
+</Base>

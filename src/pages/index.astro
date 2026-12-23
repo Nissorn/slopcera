@@ -1,5 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
+import { currentUser } from '~/auth';
+import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import CourseCard from '~/components/CourseCard.astro';
 import { CatalogQuery, listCourses } from '~/store';
@@ -7,6 +9,7 @@ import '~/styles/home.css';
 
 export const prerender = false;
 
+const user = await currentUser(appEnv(env).db, Astro.request);
 const query = CatalogQuery.parse(Object.fromEntries(Astro.url.searchParams));
 const courses = await listCourses(env.DB, query);
 const filtered = query.q !== '' || query.tag !== undefined;
@@ -14,7 +17,7 @@ const catalog = filtered ? await listCourses(env.DB, CatalogQuery.parse({})) : c
 const tags = [...new Set(catalog.flatMap((c) => c.tags))].sort();
 const n = courses.length;
 ---
-<Base title="Slopsera" description="Short courses compiled from papers, with every sentence checked against its source." variant="home">
+<Base title="Slopsera" description="Short courses compiled from papers, with every sentence checked against its source." variant="home" user={user}>
   <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <main class="land">
     <div class="wide">
@@ -45,6 +48,9 @@ const n = courses.length;
           <h2 id="courses-h">Courses</h2>
           <p>Every sentence checked against its source</p>
         </div>
+        {Astro.url.searchParams.get('deleted') === '1' && (
+          <p class="results" role="status">Your account and everything saved with it were deleted.</p>
+        )}
         {filtered && (
           <p class="results" role="status">
             <strong>{n} {n === 1 ? 'result' : 'results'}</strong> for

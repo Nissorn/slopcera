@@ -72,3 +72,40 @@ export function learnerSnapshot(user: User | null, course: CourseProgress | unde
     course: course ? describeCourse(course, now) : null,
   };
 }
+
+export interface Dashboard {
+  statusLine: string;
+  /** The unfinished course touched most recently, or null when there is nothing left to resume. */
+  resume: CourseView | null;
+  lessonsDone: number;
+  lessonsTotal: number;
+  /** Quiz accuracy over every attempt in every enrolled course, or null with no attempts. */
+  accuracy: { percent: number; attempts: number } | null;
+  /** Most recently active first. */
+  courses: readonly CourseView[];
+}
+
+export function dashboard(progress: readonly CourseProgress[], now: number): Dashboard {
+  const recent = [...progress].sort((a, b) => b.activeAt - a.activeAt);
+  const open = recent.filter((p) => p.status.kind !== 'finished');
+  const target = open[0];
+  const onTrack = open.filter((p) => p.status.kind !== 'behind').length;
+  const quiz = progress.reduce((t, p) => ({ attempts: t.attempts + p.quiz.attempts, correct: t.correct + p.quiz.correct }), { attempts: 0, correct: 0 });
+  const percent = quizPercent(quiz);
+
+  const statusLine =
+    progress.length === 0
+      ? 'Enroll in a course to start tracking your pace.'
+      : !target
+        ? "You've finished every course you enrolled in."
+        : `You're on track in ${onTrack} of ${open.length} ${open.length === 1 ? 'course' : 'courses'}. Pick up at Lesson ${target.resume.position} of ${target.course.title}.`;
+
+  return {
+    statusLine,
+    resume: target ? describeCourse(target, now) : null,
+    lessonsDone: progress.reduce((n, p) => n + p.completed, 0),
+    lessonsTotal: progress.reduce((n, p) => n + p.lessons.length, 0),
+    accuracy: percent === null ? null : { percent, attempts: quiz.attempts },
+    courses: recent.map((p) => describeCourse(p, now)),
+  };
+}
