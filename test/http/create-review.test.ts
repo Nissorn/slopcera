@@ -170,6 +170,25 @@ describe('publishing', () => {
     expect(await attr(one.html, '.claim[data-claim]', 'data-status')).toEqual(['supported', 'supported']);
   });
 
+  it("shows learners the creator's reason under an accepted equation", async () => {
+    const sid = await signIn(google.person());
+    const course = draftCourse('derived-eq');
+    const update = course.lessons[0]!.blocks[1]!;
+    Object.assign(update, { origin: 'derived' });
+    expect((await importCourse(sid, course)).status).toBe(201);
+    judge.script.claims.set((update as { latex: string }).latex, 'unsupported');
+    await check(sid, 'derived-eq', 'one');
+    await check(sid, 'derived-eq', 'two');
+    expect((await accept(sid, 'derived-eq', 'one', 'update#eq', 'Rearranged from the update rule on page 2.')).status).toBe(303);
+    await accept(sid, 'derived-eq', 'two', 'note#s0', 'Background fact.');
+    expect((await publish(sid, 'derived-eq')).status).toBe(303);
+
+    const one = await page('/courses/derived-eq/one/');
+    expect((await scan(one.html, '#b-update .accepted-note')).map((n) => n.text)).toEqual([
+      'Accepted by the creator: Rearranged from the update rule on page 2.',
+    ]);
+  });
+
   it('lists a published course in the catalog with its counts, including under zero contradicted', async () => {
     const sid = await creatorWith('listed');
     await check(sid, 'listed', 'one');

@@ -32,6 +32,7 @@ const { blocks, highlight: Code } = Astro.props;
           <span class="chip pill" data-status={b.chip.status}>{b.chip.label}</span>
           <Cites cites={b.cites} />
         </p>
+        {b.acceptedReason && <small class="accepted-note">Accepted by the creator: {b.acceptedReason}</small>}
       </div>
     )}
     {b.kind === 'code' && (

@@ -70,6 +70,7 @@ export type BlockView =
       anchor: string;
       latex: string;
       chip: { status: 'verbatim' | 'unverified' | 'mismatch'; label: string };
+      acceptedReason: string | null;
       cites: readonly CiteRef[];
     }
   | { kind: 'code'; id: BlockId; anchor: string; lang: string; code: string; cites: readonly CiteRef[] };
@@ -198,7 +199,15 @@ export function lessonView(input: LessonViewInput): LessonView {
               : b.origin === 'derived'
                 ? 'Derived · unverified'
                 : 'Unverified';
-        return { kind: 'equation', id: b.id, anchor, latex: b.latex, chip: { status: verdict.status, label }, cites };
+        return {
+          kind: 'equation',
+          id: b.id,
+          anchor,
+          latex: b.latex,
+          chip: { status: verdict.status, label },
+          acceptedReason: verdict.accepted?.reason ?? null,
+          cites,
+        };
       }
       case 'code':
         return { kind: 'code', id: b.id, anchor, lang: b.lang, code: b.code, cites };
