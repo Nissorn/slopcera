@@ -71,10 +71,12 @@ function watchReading(lesson: string, ready: Promise<LearnerSnapshot | null>): v
   const flush = () => {
     window.clearTimeout(timer);
     timer = undefined;
-    if (!current || current === saved) return;
-    saved = current;
-    const read = { lesson, event: { kind: 'read', block: current } };
-    void ready.then((s) => enrolled(s) && post(read));
+    const block = current;
+    if (!block || block === saved) return;
+    const read = { lesson, event: { kind: 'read', block } };
+    void ready.then(async (s) => {
+      if (enrolled(s) && (await post(read))) saved = block;
+    });
   };
 
   const observer = new IntersectionObserver(
