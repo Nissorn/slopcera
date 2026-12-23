@@ -50,6 +50,10 @@ export function claimId(block: BlockId, sentenceIndex: number): ClaimId {
   return `${block}#s${sentenceIndex}` as ClaimId;
 }
 
+export function qualifiedClaimId(lesson: LessonSlug, claim: ClaimId): string {
+  return `${lesson}/${claim}`;
+}
+
 export const OptionId = z.enum(['A', 'B', 'C', 'D']);
 export type OptionId = z.infer<typeof OptionId>;
 

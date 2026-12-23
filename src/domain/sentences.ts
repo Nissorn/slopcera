@@ -18,11 +18,9 @@ export interface Sentence {
   end: number;
 }
 
-/** Stands in for masked characters. Private-use, so it never occurs in course text. */
-const MASK = '\uE000';
+const MASK_CHAR = '\uE000';
 
-/** Spans that must never split. Order matters: display math before inline math. */
-const PROTECTED = [
+const PROTECTED_SPANS = [
   /\$\$[\s\S]*?\$\$/g,
   /\$[^$\n]+\$/g,
   /`[^`\n]+`/g,
@@ -30,11 +28,11 @@ const PROTECTED = [
   /\b(?:e\.g|i\.e|et al|cf|Eq|Eqs|Fig|Figs|Sec|vs|approx|resp)\./g,
 ];
 
-const BOUNDARY = new RegExp(String.raw`([.!?]["')\]]?)\s+(?=[A-Z0-9$\\(${MASK}])|\n[ \t]*\n\s*`, 'g');
+const BOUNDARY = new RegExp(String.raw`([.!?]["')\]]?)\s+(?=[A-Z0-9$\\(${MASK_CHAR}])|\n[ \t]*\n\s*`, 'g');
 
 function mask(md: string): string {
   let out = md;
-  for (const re of PROTECTED) out = out.replace(re, (m) => MASK.repeat(m.length));
+  for (const re of PROTECTED_SPANS) out = out.replace(re, (m) => MASK_CHAR.repeat(m.length));
   return out;
 }
 

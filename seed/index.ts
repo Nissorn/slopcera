@@ -31,7 +31,6 @@ export function seedCourses(): readonly VerifiedCourse[] {
   return cache;
 }
 
-/** Seeds are published version 1 at a fixed time, so the generated SQL is byte-stable across builds. */
 export const SEED_VERSION = 1;
 export const SEED_PUBLISHED_AT = Date.UTC(2026, 11, 23);
 

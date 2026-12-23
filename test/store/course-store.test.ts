@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { CourseId, DraftCourse, MODEL_STEPS, VerifiedCourse, summarize } from '~/domain';
+import { CourseId, DraftCourse, LessonSlug, MODEL_STEPS, VerifiedCourse, lessonRowId, summarize } from '~/domain';
 import { CatalogQuery, cacheGet, cachePut, courseStatements, listCourses, runStatements, toFtsMatch, toSqlScript } from '~/store';
 import { rawCourse } from '../domain/raw-course';
 
@@ -81,6 +81,42 @@ describe('writing a course and listing it', () => {
     expect(await card('drafty')).toBeUndefined();
     const versions = await env.DB.prepare(`SELECT version, report_json FROM course_version WHERE course_id = 'drafty-id'`).all();
     expect(versions.results, 'second draft write reuses the one draft version').toEqual([{ version: 1, report_json: null }]);
+  });
+
+  it('stores each lesson under the key lessonRowId() derives, for a seed and for a draft', async () => {
+    const c = course('keyed');
+    await runStatements(env.DB, seedWrite(c));
+    const seeded = await env.DB.prepare(`SELECT id FROM lesson WHERE course_id = 'keyed' ORDER BY position`).all<{ id: string }>();
+    expect(seeded.results.map((r) => r.id)).toEqual(c.lessons.map((l) => lessonRowId(CourseId.parse('keyed'), 1, l.slug)));
+
+    await env.DB.prepare(
+      `INSERT INTO user (id, display_name, google_sub, email, created_at) VALUES ('u-keyed', 'Ada', 'g-keyed', 'k@example.com', 0)`,
+    ).run();
+    const { verification: _v, ...draft } = structuredClone(rawCourse());
+    draft.meta.slug = 'keyed-draft';
+    await runStatements(
+      env.DB,
+      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), courseId: CourseId.parse('keyed-draft-id'), ownerUserId: 'u-keyed', sourceKind: 'import' }),
+    );
+    const drafted = await env.DB.prepare(`SELECT id FROM lesson WHERE course_id = 'keyed-draft-id' ORDER BY position`).all<{ id: string }>();
+    expect(drafted.results.map((r) => r.id)).toEqual(
+      draft.lessons.map((l) => lessonRowId(CourseId.parse('keyed-draft-id'), 1, LessonSlug.parse(l.slug))),
+    );
+  });
+
+  it('clears the slop check report when a draft is rewritten', async () => {
+    await env.DB.prepare(
+      `INSERT INTO user (id, display_name, google_sub, email, created_at) VALUES ('u-report', 'Ada', 'g-report', 'r@example.com', 0)`,
+    ).run();
+    const { verification: _v, ...draft } = structuredClone(rawCourse());
+    draft.meta.slug = 'report-draft';
+    const write = () =>
+      courseStatements({ kind: 'draft', course: DraftCourse.parse(draft), courseId: CourseId.parse('report-id'), ownerUserId: 'u-report', sourceKind: 'import' });
+    await runStatements(env.DB, write());
+    await env.DB.prepare(`UPDATE course_version SET report_json = '{"checked":true}' WHERE course_id = 'report-id'`).run();
+    await runStatements(env.DB, write());
+    const row = await env.DB.prepare(`SELECT report_json FROM course_version WHERE course_id = 'report-id'`).all();
+    expect(row.results).toEqual([{ report_json: null }]);
   });
 
   it('refuses a write that needs more statements than a Worker may run', async () => {

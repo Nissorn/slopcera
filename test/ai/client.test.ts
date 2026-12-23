@@ -8,8 +8,7 @@ import { type Reply, answer, fakeGateway } from '../fakes/gateway';
 const Answer = z.object({ md: z.string(), cites: z.array(z.string()) });
 const good = { md: 'It follows the gradient.', cites: ['a'] };
 
-/** A fresh cache identity per test: the D1 cache outlives a single test. */
-const request = (over: Partial<AiRequest<z.infer<typeof Answer>>> = {}): AiRequest<z.infer<typeof Answer>> => ({
+const uniqueRequest = (over: Partial<AiRequest<z.infer<typeof Answer>>> = {}): AiRequest<z.infer<typeof Answer>> => ({
   step: 'explainer',
   key: [crypto.randomUUID(), 'highlighted text', 'cs'],
   promptVersion: 'explain-v1',
@@ -31,12 +30,12 @@ function client(replies: readonly Reply[], demo = false) {
 describe('DEMO_MODE', () => {
   it('turns a cache miss into "offline" without contacting the gateway', async () => {
     const { ai, requests } = client([], true);
-    expect(await ai.run(request())).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
+    expect(await ai.run(uniqueRequest())).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
     expect(requests).toHaveLength(0);
   });
 
   it('still serves a cached answer', async () => {
-    const req = request();
+    const req = uniqueRequest();
     await client([answer(good)]).ai.run(req);
     const { ai, requests } = client([], true);
     expect(await ai.run(req)).toMatchObject({ kind: 'ok', cached: true, value: good });
@@ -48,7 +47,7 @@ describe('a live call', () => {
   it("goes to the registry's route for the step, with the key, a schema, and the prompt", async () => {
     const route = resolveRoute(registry, 'explainer');
     const { ai, requests } = client([answer(good, { input: 120, output: 30 })]);
-    const out = await ai.run(request());
+    const out = await ai.run(uniqueRequest());
     expect(out).toEqual({ kind: 'ok', value: good, modelRef: route.modelRef, cached: false, usage: { input: 120, output: 30 } });
     const [sent] = requests;
     expect(sent!.url).toBe(route.url);
@@ -61,12 +60,12 @@ describe('a live call', () => {
 
   it('reads each step from its own registry route', async () => {
     const { ai, requests } = client([answer(good)]);
-    await ai.run(request({ step: 'judge' }));
+    await ai.run(uniqueRequest({ step: 'judge' }));
     expect(requests[0]!.body.model).toBe(resolveRoute(registry, 'judge').modelRef);
   });
 
   it('returns the cached answer for the same key without a second request', async () => {
-    const req = request();
+    const req = uniqueRequest();
     const { ai, requests } = client([answer(good)]);
     await ai.run(req);
     expect(await ai.run(req)).toMatchObject({ kind: 'ok', cached: true, value: good });
@@ -74,7 +73,7 @@ describe('a live call', () => {
   });
 
   it('asks again when the key or the prompt version changes', async () => {
-    const req = request();
+    const req = uniqueRequest();
     const { ai, requests } = client([answer(good), answer(good), answer(good)]);
     await ai.run(req);
     await ai.run({ ...req, key: [...req.key, 'physics'] });
@@ -83,7 +82,7 @@ describe('a live call', () => {
   });
 
   it('treats a cached answer that no longer fits the schema as a miss', async () => {
-    const req = request();
+    const req = uniqueRequest();
     await client([answer(good)]).ai.run(req);
     const { ai, requests } = client([answer({ md: 'v2', cites: [], extra: 1 })]);
     expect(await ai.run({ ...req, output: z.object({ md: z.string(), cites: z.array(z.string()), extra: z.number() }) })).toMatchObject({
@@ -95,12 +94,12 @@ describe('a live call', () => {
 
   it('fails loudly when the provider key is not set', async () => {
     const noKey = createAiClient(appEnv({ ...env }), fakeGateway([answer(good)]).fetch);
-    await expect(noKey.run(request())).rejects.toThrow(/GEMINI_API_KEY/);
+    await expect(noKey.run(uniqueRequest())).rejects.toThrow(/GEMINI_API_KEY/);
   });
 
   it('throws on a server error so a Workflow step can retry', async () => {
     const { ai } = client([{ status: 500 }]);
-    await expect(ai.run(request())).rejects.toThrow(/500/);
+    await expect(ai.run(uniqueRequest())).rejects.toThrow(/500/);
   });
 });
 
@@ -108,7 +107,7 @@ describe('rate limits', () => {
   it('retries once on the fallback route when the step allows it', async () => {
     const fallback = resolveRoute(registry, 'fallback');
     const { ai, requests } = client([{ status: 429 }, answer(good)]);
-    expect(await ai.run(request())).toMatchObject({ kind: 'ok', value: good, modelRef: fallback.modelRef, cached: false });
+    expect(await ai.run(uniqueRequest())).toMatchObject({ kind: 'ok', value: good, modelRef: fallback.modelRef, cached: false });
     expect(requests.map((r) => r.body.model)).toEqual([resolveRoute(registry, 'explainer').modelRef, fallback.modelRef]);
     expect(requests[1]!.url).toBe(fallback.url);
     expect(requests[1]!.authorization).toBe('Bearer openrouter-secret');
@@ -116,14 +115,14 @@ describe('rate limits', () => {
 
   it('reports rate-limited when the fallback is limited too, after exactly two requests', async () => {
     const { ai, requests } = client([{ status: 429 }, { status: 429 }]);
-    expect(await ai.run(request())).toEqual({ kind: 'rate-limited', step: 'explainer' });
+    expect(await ai.run(uniqueRequest())).toEqual({ kind: 'rate-limited', step: 'explainer' });
     expect(requests).toHaveLength(2);
   });
 
   it('does not fall back for a step configured to fail', async () => {
     expect(registry.steps.judge.onRateLimit).toBe('fail');
     const { ai, requests } = client([{ status: 429 }]);
-    expect(await ai.run(request({ step: 'judge' }))).toEqual({ kind: 'rate-limited', step: 'judge' });
+    expect(await ai.run(uniqueRequest({ step: 'judge' }))).toEqual({ kind: 'rate-limited', step: 'judge' });
     expect(requests).toHaveLength(1);
   });
 });
@@ -131,7 +130,7 @@ describe('rate limits', () => {
 describe('invalid output', () => {
   it('repairs by sending the issues back, then returns the corrected value', async () => {
     const { ai, requests } = client([{ status: 200, content: '{"md": 3}' }, answer(good)]);
-    expect(await ai.run(request())).toMatchObject({ kind: 'ok', value: good });
+    expect(await ai.run(uniqueRequest())).toMatchObject({ kind: 'ok', value: good });
     const repair = requests[1]!.body.messages.map((m) => m.role);
     expect(repair).toEqual(['system', 'user', 'assistant', 'user']);
     expect(requests[1]!.body.messages[3]!.content).toMatch(/md/);
@@ -141,11 +140,11 @@ describe('invalid output', () => {
 
   it('repairs text that is not JSON', async () => {
     const { ai } = client([{ status: 200, content: 'Sure! Here you go' }, answer(good)]);
-    expect(await ai.run(request())).toMatchObject({ kind: 'ok', value: good });
+    expect(await ai.run(uniqueRequest())).toMatchObject({ kind: 'ok', value: good });
   });
 
   it('gives "invalid" with the issues after the configured repair attempts, and caches nothing', async () => {
-    const req = request();
+    const req = uniqueRequest();
     const bad: Reply = { status: 200, content: '{"md": 3}' };
     const first = client(Array(repairs + 1).fill(bad));
     const out = await first.ai.run(req);
@@ -160,6 +159,6 @@ describe('invalid output', () => {
 
   it('adds token usage across repairs', async () => {
     const { ai } = client([{ status: 200, content: '{}', usage: { input: 10, output: 5 } }, answer(good, { input: 12, output: 6 })]);
-    expect(await ai.run(request())).toMatchObject({ usage: { input: 22, output: 11 } });
+    expect(await ai.run(uniqueRequest())).toMatchObject({ usage: { input: 22, output: 11 } });
   });
 });

@@ -1,4 +1,4 @@
-import { type CourseId, type DraftCourse, type VerifiedCourse, withCounts } from '~/domain';
+import { type CourseId, type DraftCourse, type VerifiedCourse, qualifiedClaimId, withCounts } from '~/domain';
 import { type Stmt, stmt } from './statements';
 
 /**
@@ -31,7 +31,6 @@ export function courseStatements(write: CourseWrite): Stmt[] {
 
   const docs = course.sources.map(({ chunks: _chunks, ...doc }) => doc);
   const chunks = course.sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
-  // Mirrors lessonRowId() in domain/ids.ts.
   const lessonKey = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.slug')`;
 
   const out: Stmt[] = [];
@@ -66,7 +65,7 @@ export function courseStatements(write: CourseWrite): Stmt[] {
            ON CONFLICT(course_id, version) DO UPDATE SET published_at = excluded.published_at, report_json = excluded.report_json`,
           courseId, write.version, write.publishedAt, JSON.stringify(withCounts(write.course.verification)),
         )
-      : // An edit invalidates the slop check report, so a rewritten draft starts without one.
+      : // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
         stmt(
           `INSERT INTO course_version (course_id, version, published_at, report_json)
            SELECT ?1, COALESCE(${DRAFT_VERSION}, (SELECT COALESCE(MAX(version), 0) + 1 FROM course_version WHERE course_id = ?1)), NULL, NULL
@@ -77,6 +76,7 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   );
 
   out.push(
+    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
     stmt(
       `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.title'), json_extract(value, '$.url'),
@@ -93,6 +93,7 @@ export function courseStatements(write: CourseWrite): Stmt[] {
       courseId,
       JSON.stringify(course.sources.map((d) => d.id)),
     ),
+    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
     stmt(
       `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.docId'), json_extract(value, '$.page'),
@@ -119,6 +120,7 @@ export function courseStatements(write: CourseWrite): Stmt[] {
       JSON.stringify(course.lessons.map((l) => l.slug)),
     ),
     stmt(`UPDATE lesson SET position = -position - 1 WHERE course_id = ?1 AND version = ${V}`, courseId),
+    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
     stmt(
       `INSERT INTO lesson (id, course_id, version, slug, position, title, blocks_json, youtube_id, prerequisites_json, allowed_cites_json)
        SELECT ${lessonKey}, ?1, ${V}, json_extract(value, '$.slug'), json_extract(value, '$.position'),
@@ -156,6 +158,7 @@ export function courseStatements(write: CourseWrite): Stmt[] {
         WHERE lesson_id IN (SELECT id FROM lesson WHERE course_id = ?1 AND version = ${V})`,
       courseId,
     ),
+    // SQLite needs WHERE true after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
     stmt(
       `INSERT INTO quiz_item (id, lesson_id, position, stem, options_json, correct, explanation, cites_json)
        SELECT ${quizKey}, ${lessonIdOf}, json_extract(value, '$.position'), json_extract(value, '$.stem'),
@@ -170,9 +173,8 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   );
 
   if (seed) {
-    // Claim ids are unique per lesson only (block ids repeat across lessons), so the stored id is lesson-qualified.
     const accepted = write.course.verification.lessons.flatMap((l) =>
-      l.claims.flatMap((c) => (c.accepted ? [{ claimId: `${l.lesson}/${c.claimId}`, reason: c.accepted.reason }] : [])),
+      l.claims.flatMap((c) => (c.accepted ? [{ claimId: qualifiedClaimId(l.lesson, c.claimId), reason: c.accepted.reason }] : [])),
     );
     out.push(
       stmt(`DELETE FROM accepted_claim WHERE course_id = ?1 AND version = ?2`, courseId, write.version),
