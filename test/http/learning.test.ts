@@ -243,6 +243,17 @@ describe('refusing bad writes', () => {
     expect(noItem.status).toBe(404);
   });
 
+  it('answers 404 for a block that is not in the lesson, and saves nothing', async () => {
+    const { person, signIn: login } = learner();
+    const sid = await login();
+    await enrollForm(sid);
+    expect((await report(sid, 0, { kind: 'read', block: 'no-such-block' })).status).toBe(404);
+    expect((await report(sid, 0, { kind: 'read', block: 'scaling' })).status, 'a block of another lesson').toBe(404);
+    const rows = await env.DB.prepare(`SELECT count(*) AS n FROM progress WHERE user_id = ?1`).bind(await userIdOf(person.sub)).first<{ n: number }>();
+    expect(rows?.n).toBe(0);
+    expect((await report(sid, 0, { kind: 'read', block: 'rule' })).status).toBe(204);
+  });
+
   it('answers 415 to a body that is not JSON, and 400 to one that is not a progress event', async () => {
     const sid = await learner().signIn();
     await enrollForm(sid);

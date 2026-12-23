@@ -88,6 +88,7 @@ export async function enroll(db: D1Database, user: UserId, course: CourseSlug, p
   return meta.changes > 0;
 }
 
+const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
 const ENROLLED_LESSON = `FROM lesson l JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1`;
 
 function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now: Millis): D1PreparedStatement {
@@ -97,7 +98,7 @@ function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now
       return db
         .prepare(
           `INSERT INTO progress (user_id, lesson_id, status, last_block_id, completed_at, updated_at)
-           SELECT ?1, l.id, 'in_progress', ?3, NULL, ?4 ${ENROLLED_LESSON} WHERE l.id = ?2
+           SELECT ?1, l.id, 'in_progress', ?3, NULL, ?4 ${ENROLLED_LESSON} WHERE l.id = ?2 AND ${hasBlock(3)}
            ON CONFLICT(user_id, lesson_id) DO UPDATE SET last_block_id = excluded.last_block_id, updated_at = excluded.updated_at,
              status = CASE WHEN progress.status = 'complete' THEN 'complete' ELSE 'in_progress' END`,
         )
@@ -136,15 +137,17 @@ export async function recordProgress(
   const { meta } = await recordStatement(db, user, write, now).run();
   if (meta.changes > 0) return 'ok';
   const item = write.event.kind === 'attempt' ? `${write.lesson}#${write.event.item}` : null;
+  const block = write.event.kind === 'read' ? write.event.block : null;
   const why = await db
     .prepare(
       `SELECT (SELECT count(*) FROM lesson WHERE id = ?2) AS lesson,
               (SELECT count(*) FROM quiz_item WHERE id = ?3) AS item,
+              (SELECT count(*) FROM lesson l WHERE l.id = ?2 AND ${hasBlock(4)}) AS block,
               (SELECT count(*) ${ENROLLED_LESSON} WHERE l.id = ?2) AS enrolled`,
     )
-    .bind(user, write.lesson, item)
-    .first<{ lesson: number; item: number; enrolled: number }>();
-  if (!why || why.lesson === 0 || (item !== null && why.item === 0)) return 'not_found';
+    .bind(user, write.lesson, item, block)
+    .first<{ lesson: number; item: number; block: number; enrolled: number }>();
+  if (!why || why.lesson === 0 || (item !== null && why.item === 0) || (block !== null && why.block === 0)) return 'not_found';
   return why.enrolled === 0 ? 'not_enrolled' : 'ok';
 }
 

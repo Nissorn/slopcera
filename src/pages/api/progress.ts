@@ -17,7 +17,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!write.success) return failure(400, 'Not a progress event.');
 
   const result = await recordProgress(app.db, user.id, write.data, millis(Date.now()));
-  if (result === 'not_found') return failure(404, 'No such lesson or question.');
+  if (result === 'not_found') return failure(404, 'No such lesson, block, or question.');
   if (result === 'not_enrolled') return failure(409, 'Enroll in the course first.');
   return new Response(null, { status: 204, headers: { 'cache-control': 'private, no-store' } });
 };
