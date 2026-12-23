@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { type AiRequest, createAiClient, resolveRoute } from '~/ai';
+import { type AiRequest, OFFLINE_MESSAGE, createAiClient, resolveRoute } from '~/ai';
 import { appEnv } from '~/env';
 import { type Reply, answer, fakeGateway } from '../fakes/gateway';
 
@@ -31,7 +31,7 @@ function client(replies: readonly Reply[], demo = false) {
 describe('DEMO_MODE', () => {
   it('turns a cache miss into "offline" without contacting the gateway', async () => {
     const { ai, requests } = client([], true);
-    expect(await ai.run(request())).toEqual({ kind: 'offline' });
+    expect(await ai.run(request())).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
     expect(requests).toHaveLength(0);
   });
 
@@ -135,6 +135,8 @@ describe('invalid output', () => {
     const repair = requests[1]!.body.messages.map((m) => m.role);
     expect(repair).toEqual(['system', 'user', 'assistant', 'user']);
     expect(requests[1]!.body.messages[3]!.content).toMatch(/md/);
+    expect(requests[0]!.cacheKey).toBeTruthy();
+    expect(requests[1]!.cacheKey).not.toBe(requests[0]!.cacheKey);
   });
 
   it('repairs text that is not JSON', async () => {

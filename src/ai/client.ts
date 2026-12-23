@@ -21,6 +21,8 @@ import { type ResolvedRoute, resolveRoute } from './registry';
  * Network errors and 5xx THROW: a Workflow step retries with backoff, and an HTTP route returns 502.
  */
 
+export const OFFLINE_MESSAGE = 'This answer is not available offline. The demo serves saved answers only.';
+
 export interface Prompt {
   system: string;
   /** Text parts only in #2. #5 adds { kind: 'file', r2Key } for the gemini-native adapter. */
@@ -48,7 +50,7 @@ export interface TokenUsage {
 export type AiOutcome<T> =
   | { kind: 'ok'; value: T; modelRef: string; cached: boolean; usage: TokenUsage | null }
   /** DEMO_MODE and nothing cached. UI copy: "Not available offline". */
-  | { kind: 'offline' }
+  | { kind: 'offline'; message: string }
   /** Primary and fallback both returned 429. The explainer offers own key / Use with my AI; a Workflow step throws to retry. */
   | { kind: 'rate-limited'; step: ModelStep }
   /** Output failed the schema after all repairs. */
@@ -134,7 +136,7 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
         // An entry that no longer fits the schema is a miss, not an error: the prompt moved on.
         if (cached.success) return { kind: 'ok', value: cached.data, modelRef: hit.model, cached: true, usage: null };
       }
-      if (env.demoMode) return { kind: 'offline' };
+      if (env.demoMode) return { kind: 'offline', message: OFFLINE_MESSAGE };
 
       let route = resolveRoute(env.registry, req.step);
       const jsonSchema = z.toJSONSchema(req.output);
@@ -146,10 +148,11 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
       let issues: string[] = [];
 
       for (let repairs = 0; repairs <= env.registry.limits.repairAttempts; repairs++) {
-        let result = await attempt(route, messages, jsonSchema, key);
+        const attemptKey = repairs === 0 ? key : `${key}:repair-${repairs}`;
+        let result = await attempt(route, messages, jsonSchema, attemptKey);
         if (result.kind === 'rate-limited' && route.fallback) {
           route = route.fallback;
-          result = await attempt(route, messages, jsonSchema, key);
+          result = await attempt(route, messages, jsonSchema, attemptKey);
         }
         if (result.kind === 'rate-limited') return { kind: 'rate-limited', step: req.step };
         if (result.usage) usage = { input: (usage?.input ?? 0) + result.usage.input, output: (usage?.output ?? 0) + result.usage.output };

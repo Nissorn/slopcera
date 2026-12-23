@@ -1,5 +1,5 @@
 import type { Block, ClaimId, ClaimLabel, OptionId, QuizItem, QuizItemId, SourceDoc } from '~/domain';
-import type { AiOutcome } from './client';
+import { type AiOutcome, OFFLINE_MESSAGE } from './client';
 import type { Explainer, Explanation, Generator, Judge, JudgeOutput, OutlineLesson, SourceIngestor } from './providers';
 
 /**
@@ -99,7 +99,7 @@ export function scriptedExplainer(script: {
     },
     async explain({ text }) {
       c.count();
-      return Object.hasOwn(script.answers, text) ? ok(script.answers[text]!) : { kind: 'offline' };
+      return Object.hasOwn(script.answers, text) ? ok(script.answers[text]!) : { kind: 'offline', message: OFFLINE_MESSAGE };
     },
   };
 }

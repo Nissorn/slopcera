@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ClaimId, QuizItemId, VerifiedCourse } from '~/domain';
-import { fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from '~/ai';
+import { OFFLINE_MESSAGE, fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from '~/ai';
 import { rawCourse } from '../domain/raw-course';
 
 const course = VerifiedCourse.parse(rawCourse());
@@ -50,7 +50,7 @@ describe('scripted fakes', () => {
     const explainer = scriptedExplainer({ answers: { residual: { md: 'm', cites: [] } } });
     const base = { lessonRowId: 'l', background: 'cs' as const, chunks: [] };
     expect(await explainer.explain({ ...base, text: 'residual' })).toMatchObject({ kind: 'ok', value: { md: 'm' } });
-    expect(await explainer.explain({ ...base, text: 'other' })).toEqual({ kind: 'offline' });
+    expect(await explainer.explain({ ...base, text: 'other' })).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
   });
 
   it('ingestor returns the fixture source by sha256 and refuses an unknown file', async () => {
