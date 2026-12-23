@@ -275,7 +275,7 @@ export interface CourseReview {
   status: CourseRow['status'];
   publishedVersion: number | null;
   lessons: LessonSummary[];
-  counts: VerificationCounts;
+  freshCounts: VerificationCounts;
   gate: GateResult;
   blockers: DescribedBlocker[];
 }
@@ -319,7 +319,7 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
       state: state.kind,
       counts: state.kind === 'fresh' ? summarize([state.verification]) : null,
     })),
-    counts: summarize(fresh),
+    freshCounts: summarize(fresh),
     gate,
     blockers: gate.open
       ? []

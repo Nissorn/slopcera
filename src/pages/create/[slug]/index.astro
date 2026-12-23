@@ -58,7 +58,7 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
           {STAT_TILES.map((t) => (
             <div class="tile" data-count={t.key} style={`--c:${t.color}`}>
               <div class="l">{t.label}</div>
-              <div class="n">{review.counts[t.key]}</div>
+              <div class="n">{review.freshCounts[t.key]}</div>
               <div class="h">{t.hint}</div>
             </div>
           ))}

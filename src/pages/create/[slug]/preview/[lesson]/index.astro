@@ -24,11 +24,11 @@ const report = await lessonReport(app.db, user.id, slug, lesson);
 if (!report) return notFound();
 Astro.response.headers.set('cache-control', 'private, no-store');
 
-const known = (cites: readonly string[]) => cites.filter((c) => report.passages.has(c as never)) as typeof cites as never;
+const citesToExistingChunks = (cites: readonly string[]) => cites.filter((c) => report.passages.has(c as never)) as typeof cites as never;
 const lessonShown = {
   ...report.lesson,
-  blocks: report.lesson.blocks.map((b) => ({ ...b, cites: known(b.cites) })),
-  quiz: report.lesson.quiz.map((q) => ({ ...q, cites: known(q.cites) })),
+  blocks: report.lesson.blocks.map((b) => ({ ...b, cites: citesToExistingChunks(b.cites) })),
+  quiz: report.lesson.quiz.map((q) => ({ ...q, cites: citesToExistingChunks(q.cites) })),
 };
 const verification = previewVerification(lessonShown, report.state);
 const view = lessonView({
