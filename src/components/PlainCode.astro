@@ -1,0 +1,8 @@
+---
+interface Props {
+  code: string;
+  lang: string;
+}
+const { code, lang } = Astro.props;
+---
+<pre class="astro-code" tabindex="0"><code class={`language-${lang}`}>{code}</code></pre>
