@@ -13,6 +13,18 @@ export function texHtml(tex: string, display: boolean): string {
 
 const PROTECTED = /(`[^`\n]+`)|\$\$([\s\S]+?)\$\$|\$(?!\s)([^$\n]+?)(?<!\s)\$/g;
 
+export interface MathSpan {
+  tex: string;
+  display: boolean;
+}
+
+/** The math `inlineHtml` hands to KaTeX, found by the same pattern, so a check sees what a learner's browser renders. */
+export function mathSpans(md: string): MathSpan[] {
+  return [...md.matchAll(PROTECTED)].flatMap((m): MathSpan[] =>
+    m[2] !== undefined ? [{ tex: m[2].trim(), display: true }] : m[3] !== undefined ? [{ tex: m[3], display: false }] : [],
+  );
+}
+
 const safeHref = (url: string) => (/^(https?:\/\/|mailto:|\/|#)/i.test(url) ? url : null);
 
 export function inlineHtml(md: string): string {
