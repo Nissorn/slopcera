@@ -30,5 +30,5 @@ export const POST: APIRoute = async ({ request }) => {
 
   const setAt = millis(now);
   const pace: Pace = choice.data.pace === 'per-week' ? { kind: 'per-week', lessons: choice.data.lessons, setAt } : { kind: 'target', date: choice.data.date, setAt };
-  return (await enroll(app.db, user.id, slug.data, pace, setAt)) ? redirect(next, 303) : failure(404, 'Unknown course.');
+  return (await enroll(app.db, user.id, slug.data, pace, setAt)) === 'enrolled' ? redirect(next, 303) : failure(404, 'Unknown course.');
 };

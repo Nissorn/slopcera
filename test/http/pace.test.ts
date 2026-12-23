@@ -70,10 +70,27 @@ describe('pace status on a lessons-per-week pace', () => {
     await enrollForm(sid, { lessons: '1' });
     expect((await enrolledCourse(sid)).statusKind).toBe('on_track');
   });
+
+  it('keeps Behind when the same pace is saved again, so a re-post does not wipe the backlog', async () => {
+    const { sid, sub } = await enrolledLearner({ lessons: '3' });
+    await backdatePace(sub, 21);
+    expect((await enrollForm(sid, { lessons: '3' })).status).toBe(303);
+    expect((await enrolledCourse(sid)).statusKind).toBe('behind');
+  });
 });
 
 describe('pace status on a target date', () => {
   const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString().slice(0, 10);
+
+  it('keeps Behind when the same target date is saved again, and starts again on a different date', async () => {
+    const date = inDays(30);
+    const { sid, sub } = await enrolledLearner({ pace: 'target', date });
+    await backdatePace(sub, 20);
+    await enrollForm(sid, { pace: 'target', date });
+    expect((await enrolledCourse(sid)).statusKind).toBe('behind');
+    await enrollForm(sid, { pace: 'target', date: inDays(40) });
+    expect((await enrolledCourse(sid)).statusKind).toBe('on_track');
+  });
 
   it('is on track at the start, and behind once the days that passed expect a lesson that is not done', async () => {
     const { sid, sub } = await enrolledLearner({ pace: 'target', date: inDays(30) });

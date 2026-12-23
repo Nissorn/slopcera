@@ -72,20 +72,20 @@ export async function setBackground(db: D1Database, user: UserId, background: Ba
   await db.prepare(`UPDATE user SET background = ?2 WHERE id = ?1`).bind(user, background).run();
 }
 
-/**
- * One enrollment per learner and course. Enrolling again replaces the pace and keeps `started_at`.
- * Returns false when the course does not exist or is not published.
- */
-export async function enroll(db: D1Database, user: UserId, course: CourseSlug, pace: Pace, now: Millis): Promise<boolean> {
+const SAME_PACE = ['kind', 'lessons', 'date'].map((k) => `json_extract(enrollment.pace_json, '$.${k}') IS json_extract(excluded.pace_json, '$.${k}')`).join(' AND ');
+
+export async function enroll(db: D1Database, user: UserId, course: CourseSlug, pace: Pace, now: Millis): Promise<'enrolled' | 'no_such_course'> {
   const { meta } = await db
     .prepare(
       `INSERT INTO enrollment (user_id, course_id, pace_json, started_at)
        SELECT ?1, c.id, ?3, ?4 FROM course c WHERE c.slug = ?2 AND c.status = 'published'
-       ON CONFLICT(user_id, course_id) DO UPDATE SET pace_json = excluded.pace_json`,
+       ON CONFLICT(user_id, course_id) DO UPDATE SET pace_json = excluded.pace_json WHERE NOT (${SAME_PACE})`,
     )
     .bind(user, course, JSON.stringify(pace), now)
     .run();
-  return meta.changes > 0;
+  if (meta.changes > 0) return 'enrolled';
+  const published = await db.prepare(`SELECT 1 FROM course WHERE slug = ?1 AND status = 'published'`).bind(course).first();
+  return published ? 'enrolled' : 'no_such_course';
 }
 
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
