@@ -110,6 +110,19 @@ describe('signing in with Google', () => {
     expect(await countRows(`SELECT count(*) AS n FROM user WHERE google_sub = ?1`, stranger.sub)).toBe(0);
   });
 
+  it('answers the sign-in failed page, and creates no user, when the oauth cookie is not what the sign-in set', async () => {
+    const google = fakeGoogle();
+    const person = google.person();
+    const started = await begin();
+    const state = started.state;
+    for (const packed of [`${state}.***`, `${state}.a`]) {
+      const res = await finish(person.code, { state, cookie: `oauth=${packed}` });
+      expect(res.status, packed).toBe(400);
+      expect(setCookies(res).sid, packed).toBeUndefined();
+    }
+    expect(await countRows(`SELECT count(*) AS n FROM user WHERE google_sub = ?1`, person.sub)).toBe(0);
+  });
+
   it('lands on the default page when next points off the site', async () => {
     const google = fakeGoogle();
     for (const next of ['//evil.example', 'https://evil.example/', '/\\evil.example', '/\t/evil.example']) {

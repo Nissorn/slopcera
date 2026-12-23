@@ -56,12 +56,22 @@ function refused(request: Request): Response {
   });
 }
 
+function unpackNext(packed: string, origin: string): string | null {
+  try {
+    return safeNext(new TextDecoder().decode(fromBase64url(packed)), origin);
+  } catch {
+    return null;
+  }
+}
+
 export async function finishSignIn(app: AppEnv, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const [cookieState, packedNext] = (readOauthCookie(request) ?? '').split('.');
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   if (!cookieState || !packedNext || !code || state !== cookieState) return refused(request);
+  const next = unpackNext(packedNext, url.origin);
+  if (next === null) return refused(request);
 
   const now = Date.now();
   const who = await exchangeCode({
@@ -76,7 +86,6 @@ export async function finishSignIn(app: AppEnv, request: Request): Promise<Respo
   const user = await upsertGoogleUser(app.db, who, millis(now));
   const token = randomToken(32);
   await createSession(app.db, await hashToken(token), user.id, millis(now), millis(now + SESSION_MS));
-  const next = safeNext(new TextDecoder().decode(fromBase64url(packedNext)), url.origin);
   return redirect(next, 303, [sessionCookie(token, request), clearOauthCookie(request)]);
 }
 
