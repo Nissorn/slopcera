@@ -1,0 +1,188 @@
+import { type CourseId, type DraftCourse, type VerifiedCourse, withCounts } from '~/domain';
+import { type Stmt, stmt } from './statements';
+
+/**
+ * The single writer of course content rows. Every producer of a course calls this:
+ *   seed (#2, via scripts/seed-sql.ts and the test setup), import (#4), MCP drafts (#7), compile (#5).
+ * "One path to publish" starts here: they all write the same rows.
+ *
+ * Idempotent: IDs are derived and every INSERT is ON CONFLICT DO UPDATE (not INSERT OR REPLACE:
+ * REPLACE deletes without firing DELETE triggers, which would desync chunk_fts). Rows that the
+ * new content no longer has are deleted. Running the same statements twice, or after a crash
+ * halfway, converges to the same rows.
+ *
+ * Statement count is fixed by the table list, not by course size: each table gets one
+ * `INSERT ... SELECT FROM json_each(?)`.
+ */
+export type CourseWrite =
+  | { kind: 'seed'; course: VerifiedCourse; version: number; publishedAt: number }
+  | { kind: 'draft'; course: DraftCourse; courseId: CourseId; ownerUserId: string; sourceKind: 'pdf' | 'import' | 'mcp' };
+
+/** SQL for "the version this write targets". A seed names it; a draft write finds or opens the single draft. */
+const DRAFT_VERSION = `(SELECT version FROM course_version WHERE course_id = ?1 AND published_at IS NULL)`;
+
+export function courseStatements(write: CourseWrite): Stmt[] {
+  const { course } = write;
+  const seed = write.kind === 'seed';
+  const courseId = seed ? course.meta.slug : write.courseId;
+  const V = seed ? String(write.version) : DRAFT_VERSION;
+  const now = seed ? write.publishedAt : Date.now();
+  const m = course.meta;
+
+  const docs = course.sources.map(({ chunks: _chunks, ...doc }) => doc);
+  const chunks = course.sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
+  // Mirrors lessonRowId() in domain/ids.ts.
+  const lessonKey = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.slug')`;
+
+  const out: Stmt[] = [];
+
+  out.push(
+    seed
+      ? stmt(
+          `INSERT INTO course (id, slug, owner_user_id, title, summary, tags_json, target_background, prerequisites_note,
+                               status, current_version, source_kind, created_at, updated_at)
+           VALUES (?1, ?1, NULL, ?2, ?3, ?4, ?5, ?6, 'published', ?7, 'seed', ?8, ?8)
+           ON CONFLICT(id) DO UPDATE SET title = excluded.title, summary = excluded.summary, tags_json = excluded.tags_json,
+             target_background = excluded.target_background, prerequisites_note = excluded.prerequisites_note,
+             status = excluded.status, current_version = excluded.current_version, updated_at = excluded.updated_at`,
+          courseId, m.title, m.summary, JSON.stringify(m.tags), m.targetBackground, m.prerequisitesNote, write.version, now,
+        )
+      : stmt(
+          `INSERT INTO course (id, slug, owner_user_id, title, summary, tags_json, target_background, prerequisites_note,
+                               status, current_version, source_kind, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'draft', NULL, ?9, ?10, ?10)
+           ON CONFLICT(id) DO UPDATE SET title = excluded.title, summary = excluded.summary, tags_json = excluded.tags_json,
+             target_background = excluded.target_background, prerequisites_note = excluded.prerequisites_note,
+             updated_at = excluded.updated_at`,
+          courseId, m.slug, write.ownerUserId, m.title, m.summary, JSON.stringify(m.tags), m.targetBackground,
+          m.prerequisitesNote, write.sourceKind, now,
+        ),
+  );
+
+  out.push(
+    seed
+      ? stmt(
+          `INSERT INTO course_version (course_id, version, published_at, report_json) VALUES (?1, ?2, ?3, ?4)
+           ON CONFLICT(course_id, version) DO UPDATE SET published_at = excluded.published_at, report_json = excluded.report_json`,
+          courseId, write.version, write.publishedAt, JSON.stringify(withCounts(write.course.verification)),
+        )
+      : // An edit invalidates the slop check report, so a rewritten draft starts without one.
+        stmt(
+          `INSERT INTO course_version (course_id, version, published_at, report_json)
+           SELECT ?1, COALESCE(${DRAFT_VERSION}, (SELECT COALESCE(MAX(version), 0) + 1 FROM course_version WHERE course_id = ?1)), NULL, NULL
+            WHERE true
+           ON CONFLICT(course_id, version) DO UPDATE SET report_json = NULL`,
+          courseId,
+        ),
+  );
+
+  out.push(
+    stmt(
+      `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.title'), json_extract(value, '$.url'),
+              json_extract(value, '$.sha256'), json_extract(value, '$.pageCount'), json_extract(value, '$.license'),
+              json_extract(value, '$.macros'), json_extract(value, '$.ingest')
+         FROM json_each(?1) WHERE true
+       ON CONFLICT(id) DO UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
+         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest`,
+      JSON.stringify(docs),
+    ),
+    stmt(`DELETE FROM course_source WHERE course_id = ?1`, courseId),
+    stmt(
+      `INSERT INTO course_source (course_id, doc_id, position) SELECT ?1, value, key FROM json_each(?2)`,
+      courseId,
+      JSON.stringify(course.sources.map((d) => d.id)),
+    ),
+    stmt(
+      `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.docId'), json_extract(value, '$.page'),
+              json_extract(value, '$.ordinal'), json_extract(value, '$.kind'), json_extract(value, '$.md'),
+              json_extract(value, '$.flags')
+         FROM json_each(?1) WHERE true
+       ON CONFLICT(id) DO UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
+         md = excluded.md, flags_json = excluded.flags_json`,
+      JSON.stringify(chunks),
+    ),
+  );
+
+  // UNIQUE (course_id, version, position) would reject an in-place reorder, so positions go negative first.
+  const rows = JSON.stringify(
+    course.lessons.map((l, position) => ({
+      slug: l.slug, position, title: l.title, blocks: l.blocks, youtubeId: l.youtubeId,
+      prerequisites: l.prerequisites, allowedCites: l.allowedCites,
+    })),
+  );
+  out.push(
+    stmt(
+      `DELETE FROM lesson WHERE course_id = ?1 AND version = ${V} AND slug NOT IN (SELECT value FROM json_each(?2))`,
+      courseId,
+      JSON.stringify(course.lessons.map((l) => l.slug)),
+    ),
+    stmt(`UPDATE lesson SET position = -position - 1 WHERE course_id = ?1 AND version = ${V}`, courseId),
+    stmt(
+      `INSERT INTO lesson (id, course_id, version, slug, position, title, blocks_json, youtube_id, prerequisites_json, allowed_cites_json)
+       SELECT ${lessonKey}, ?1, ${V}, json_extract(value, '$.slug'), json_extract(value, '$.position'),
+              json_extract(value, '$.title'), json_extract(value, '$.blocks'), json_extract(value, '$.youtubeId'),
+              json_extract(value, '$.prerequisites'), json_extract(value, '$.allowedCites')
+         FROM json_each(?2) WHERE true
+       ON CONFLICT(id) DO UPDATE SET position = excluded.position, title = excluded.title, blocks_json = excluded.blocks_json,
+         youtube_id = excluded.youtube_id, prerequisites_json = excluded.prerequisites_json,
+         allowed_cites_json = excluded.allowed_cites_json`,
+      courseId,
+      rows,
+    ),
+  );
+
+  const quizzes = course.lessons.flatMap((l) =>
+    l.quiz.map((q, position) => ({ lesson: l.slug, id: q.id, position, q })),
+  );
+  const quizRows = JSON.stringify(
+    quizzes.map(({ lesson, id, position, q }) => ({
+      lesson, id, position, stem: q.stem, options: q.options, correct: q.correct, explanation: q.explanation, cites: q.cites,
+    })),
+  );
+  const lessonIdOf = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.lesson')`;
+  const quizKey = `${lessonIdOf} || '#' || json_extract(value, '$.id')`;
+  out.push(
+    stmt(
+      `DELETE FROM quiz_item
+        WHERE lesson_id IN (SELECT id FROM lesson WHERE course_id = ?1 AND version = ${V})
+          AND id NOT IN (SELECT ${quizKey} FROM json_each(?2))`,
+      courseId,
+      quizRows,
+    ),
+    stmt(
+      `UPDATE quiz_item SET position = -position - 1
+        WHERE lesson_id IN (SELECT id FROM lesson WHERE course_id = ?1 AND version = ${V})`,
+      courseId,
+    ),
+    stmt(
+      `INSERT INTO quiz_item (id, lesson_id, position, stem, options_json, correct, explanation, cites_json)
+       SELECT ${quizKey}, ${lessonIdOf}, json_extract(value, '$.position'), json_extract(value, '$.stem'),
+              json_extract(value, '$.options'), json_extract(value, '$.correct'), json_extract(value, '$.explanation'),
+              json_extract(value, '$.cites')
+         FROM json_each(?2) WHERE true
+       ON CONFLICT(id) DO UPDATE SET position = excluded.position, stem = excluded.stem, options_json = excluded.options_json,
+         correct = excluded.correct, explanation = excluded.explanation, cites_json = excluded.cites_json`,
+      courseId,
+      quizRows,
+    ),
+  );
+
+  if (seed) {
+    // Claim ids are unique per lesson only (block ids repeat across lessons), so the stored id is lesson-qualified.
+    const accepted = write.course.verification.lessons.flatMap((l) =>
+      l.claims.flatMap((c) => (c.accepted ? [{ claimId: `${l.lesson}/${c.claimId}`, reason: c.accepted.reason }] : [])),
+    );
+    out.push(
+      stmt(`DELETE FROM accepted_claim WHERE course_id = ?1 AND version = ?2`, courseId, write.version),
+      stmt(
+        `INSERT INTO accepted_claim (course_id, version, claim_id, reason, accepted_at)
+         SELECT ?1, ?2, json_extract(value, '$.claimId'), json_extract(value, '$.reason'), ?3 FROM json_each(?4)`,
+        courseId, write.version, write.publishedAt, JSON.stringify(accepted),
+      ),
+    );
+  }
+
+  return out;
+}
