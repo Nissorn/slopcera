@@ -21,6 +21,7 @@ export const EquationVerdict = z.object({
   status: z.enum(['verbatim', 'unverified', 'mismatch']),
   matchedChunkId: ChunkId.nullable(),
   judged: ClaimLabel.nullable(),
+  accepted: z.object({ reason: z.string().min(1) }).nullable().default(null),
 });
 export type EquationVerdict = z.infer<typeof EquationVerdict>;
 
