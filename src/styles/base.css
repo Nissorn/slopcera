@@ -350,3 +350,8 @@ pre {
     scroll-behavior: auto !important;
   }
 }
+
+/* A card's legend lists the two rare checks only when they have something to say. */
+.slop-counts[data-layout='legend'] li[data-nonzero='false']:not([data-count='supported'], [data-count='unsupported'], [data-count='contradicted']) {
+  display: none;
+}

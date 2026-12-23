@@ -3,33 +3,106 @@ import { env } from 'cloudflare:workers';
 import Base from '~/layouts/Base.astro';
 import CourseCard from '~/components/CourseCard.astro';
 import { CatalogQuery, listCourses } from '~/store';
+import '~/styles/home.css';
 
 export const prerender = false;
 
 const query = CatalogQuery.parse(Object.fromEntries(Astro.url.searchParams));
 const courses = await listCourses(env.DB, query);
-const tags = [...new Set(courses.flatMap((c) => c.tags))].sort();
 const filtered = query.q !== '' || query.tag !== undefined;
+// Topic chips come from the whole catalog, so picking one does not make the others disappear.
+const catalog = filtered ? await listCourses(env.DB, CatalogQuery.parse({})) : courses;
+const tags = [...new Set(catalog.flatMap((c) => c.tags))].sort();
+const n = courses.length;
 ---
-<Base title="Slopsera" description="Short courses compiled from papers, with every sentence checked against its source.">
-  <main>
-  <h1>What do you want to learn?</h1>
-  <form class="search" role="search" action="/" method="get">
-    <input type="search" name="q" value={query.q} placeholder="Search by title, topic, or paper" aria-label="Search courses" />
-    {query.tag && <input type="hidden" name="tag" value={query.tag} />}
-    <button type="submit">Search</button>
-  </form>
-  {tags.length > 0 && (
-    <ul class="tag-chips" aria-label="Topics">
-      {tags.map((t) => <li><a class="tag" href={`/?tag=${encodeURIComponent(t)}`} aria-current={t === query.tag ? 'true' : undefined}>{t}</a></li>)}
-      {filtered && <li><a class="tag clear" href="/">All courses</a></li>}
-    </ul>
-  )}
-  <ul class="catalog" data-testid="catalog">
-    {courses.map((c) => <li data-course-slug={c.slug}><CourseCard card={c} /></li>)}
-  </ul>
-  {courses.length === 0 && (
-    <p class="empty">{filtered ? 'No courses match that search.' : 'No courses are published yet.'} <a href="/">Show all courses</a></p>
-  )}
-</main>
+<Base title="Slopsera" description="Short courses compiled from papers, with every sentence checked against its source." variant="home">
+  <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
+  <main class="land">
+    <div class="wide">
+      <section class="hero">
+        <h1>What do you want to learn?</h1>
+        <form class="prompt" role="search" action="/" method="get">
+          <div>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="search" type="search" name="q" value={query.q} placeholder="Search by title, topic, or paper" aria-label="Search courses" />
+            {query.tag && <input type="hidden" name="tag" value={query.tag} />}
+            <kbd aria-hidden="true">/</kbd>
+            <button class="go" type="submit" aria-label="Search">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+        </form>
+        {tags.length > 0 && (
+          <ul class="topics" aria-label="Topics">
+            {tags.map((t) => (
+              <li><a class="tag" href={`/?tag=${encodeURIComponent(t)}`} aria-current={t === query.tag ? 'true' : undefined}>{t}</a></li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="courses-h">
+        <div class="shead">
+          <h2 id="courses-h">Courses</h2>
+          <p>Every sentence checked against its source</p>
+        </div>
+        {filtered && (
+          <p class="results" role="status">
+            <strong>{n} {n === 1 ? 'result' : 'results'}</strong> for
+            {query.q !== '' && <> “{query.q}”</>}
+            {query.q !== '' && query.tag && ' in'}
+            {query.tag && <> topic <strong>{query.tag}</strong></>}
+            <span aria-hidden="true"> · </span><a href="/">Show all courses</a>
+          </p>
+        )}
+        {n > 0 ? (
+          <ul class="shelf" data-testid="catalog">
+            {courses.map((c) => <li data-course-slug={c.slug}><CourseCard card={c} /></li>)}
+          </ul>
+        ) : (
+          <div class="empty glass">
+            {filtered ? 'No courses match that search.' : 'No courses are published yet.'}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="how-h">
+        <div class="shead"><h2 id="how-h">How it works</h2></div>
+        <ol class="how">
+          <li class="step glass">
+            <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg></span>
+            <small>Step 1</small>
+            <h3>Compile</h3>
+            <p>Drop in a dense paper. AI turns it into a short, ordered course with lessons, equations, and quizzes.</p>
+          </li>
+          <li class="step glass">
+            <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" /><path d="m9 12 2 2 4-4" /></svg></span>
+            <small>Step 2</small>
+            <h3>Slop check</h3>
+            <p>Every sentence, equation, and quiz answer is checked against the source. A contradiction blocks publishing.</p>
+          </li>
+          <li class="step glass">
+            <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+            <small>Step 3</small>
+            <h3>Learn, or use with your AI</h3>
+            <p>Study at your own pace with explanations for your background, or take the course to your own agent over MCP.</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+  <script>
+    // "/" focuses the search bar, and so does arriving from the nav's search icon on a phone.
+    const search = document.getElementById('search') as HTMLInputElement | null;
+    document.addEventListener('keydown', (e) => {
+      const typing = (e.target as HTMLElement).closest('input, textarea');
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        search?.focus();
+      }
+    });
+    const focusFromHash = () => location.hash === '#search' && search?.focus({ preventScroll: true });
+    focusFromHash();
+    window.addEventListener('hashchange', focusFromHash);
+  </script>
 </Base>
