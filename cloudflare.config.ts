@@ -10,6 +10,8 @@ export default defineConfig({
       DEMO_MODE: bindings.text('false'),
       MODEL_REGISTRY: bindings.json(models),
       DB: bindings.d1({ name: 'slopcera', id: pkg.config.d1 }),
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
     },
   },
 });
