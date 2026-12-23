@@ -1,0 +1,57 @@
+---
+/**
+ * Quiz with no JavaScript. Each item is a radio group, and the feedback for EVERY option is in the
+ * markup, hidden, and revealed by CSS when its radio is checked. There is no handler, so there is
+ * no request. Retry = pick another option.
+ *
+ * - Wrong option: "Likely misconception" note plus <a href="#b-{block}"> (the block gets :target).
+ * - Right option: the explanation.
+ */
+import type { QuizView } from '~/reader';
+interface Props {
+  items: readonly QuizView[];
+}
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <section class="quiz" aria-labelledby="quiz-heading">
+    <h2 id="quiz-heading">Check your understanding</h2>
+    {items.map((q) => (
+      <fieldset class="quiz-item" id={q.domId}>
+        <legend set:html={q.stemHtml} />
+        {q.options.map((o) => (
+          <label class="option">
+            <input type="radio" name={q.domId} value={o.id} />
+            <span class="letter">{o.id}</span> <span set:html={o.html} />
+          </label>
+        ))}
+        {q.options.map((o) => (
+          <div class="feedback" data-for={o.id} data-kind={o.feedback.kind} role="status">
+            {o.feedback.kind === 'correct' && (
+              <p><strong>Correct.</strong> <span set:html={o.feedback.explanationHtml} /></p>
+            )}
+            {o.feedback.kind === 'misconception' && (
+              <p>
+                <strong>Likely misconception:</strong> <span set:html={o.feedback.noteHtml} />{' '}
+                <a href={o.feedback.href}>Review “{o.feedback.blockLabel}”</a>
+              </p>
+            )}
+            {o.feedback.kind === 'incorrect' && <p><strong>Not quite.</strong> The answer is {o.feedback.correct}.</p>}
+          </div>
+        ))}
+      </fieldset>
+    ))}
+  </section>
+)}
+<style is:global>
+  .quiz-item .feedback {
+    display: none;
+  }
+  /* One rule per option: a quiz item always has exactly four, A to D. */
+  .quiz-item:has(input[value='A']:checked) .feedback[data-for='A'],
+  .quiz-item:has(input[value='B']:checked) .feedback[data-for='B'],
+  .quiz-item:has(input[value='C']:checked) .feedback[data-for='C'],
+  .quiz-item:has(input[value='D']:checked) .feedback[data-for='D'] {
+    display: block;
+  }
+</style>

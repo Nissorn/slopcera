@@ -1,0 +1,30 @@
+---
+import { BACKGROUND_LABELS } from '~/domain';
+import { href } from '~/reader';
+import type { CourseCard } from '~/store';
+import SlopCounts from './SlopCounts.astro';
+
+interface Props {
+  card: CourseCard;
+}
+const { card } = Astro.props;
+---
+<article class="course-card">
+  <h2><a href={href(card.slug)}>{card.title}</a></h2>
+  <p class="summary">{card.summary}</p>
+  <ul class="tags" aria-label="Tags">
+    {card.tags.map((t) => <li><a class="tag" href={`/?tag=${encodeURIComponent(t)}`}>{t}</a></li>)}
+  </ul>
+  <p class="background">For readers with a {BACKGROUND_LABELS[card.targetBackground]} background</p>
+  <p class="sources">
+    Sources:
+    {card.sources.map((s, i) => (
+      <>
+        {i > 0 && ', '}
+        {s.url ? <a href={s.url}>{s.title}</a> : <span>{s.title}</span>}
+      </>
+    ))}
+  </p>
+  <p class="lesson-count">{card.lessonCount} {card.lessonCount === 1 ? 'lesson' : 'lessons'}</p>
+  <SlopCounts counts={card.counts} />
+</article>

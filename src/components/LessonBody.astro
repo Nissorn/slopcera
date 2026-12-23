@@ -1,0 +1,64 @@
+---
+/**
+ * Renders BlockView[]. Contract with CSS and client/:
+ * - Each block: <section id="b-{id}" class="block block-{kind}">. :target marks the block a misconception link points at.
+ * - Each sentence: <span class="claim" data-claim data-status="supported|unsupported|accepted">.
+ * - Each cite: <button class="cite" popovertarget="src-{chunkId}">p. 4</button>. The popover lives once in <Sources>.
+ * - Math: <span|div class="tex" data-tex> (client/math.ts).
+ * - Code: Shiki at build time, inside .code-block with a button.copy.
+ */
+import type { ComponentProps } from 'astro/types';
+import { Code } from 'astro:components';
+import type { BlockView } from '~/reader';
+import Cites from './Cites.astro';
+
+type Lang = NonNullable<ComponentProps<typeof Code>['lang']>;
+
+interface Props {
+  blocks: readonly BlockView[];
+}
+const { blocks } = Astro.props;
+---
+{blocks.map((b) => (
+  <section id={b.anchor} class={`block block-${b.kind}`}>
+    {b.kind === 'prose' && b.paragraphs.map((sentences) => (
+      <p>
+        {sentences.map((s) => (
+          <>
+            <span class="claim" data-claim={s.claimId} data-status={s.status} set:html={s.html} />
+            <Cites cites={s.cites} />
+            {s.acceptedReason && <small class="accepted-note">Accepted by the creator: {s.acceptedReason}</small>}
+            {' '}
+          </>
+        ))}
+      </p>
+    ))}
+    {b.kind === 'equation' && (
+      <>
+        <div class="tex tex-display" data-tex={b.latex} data-tex-display>{b.latex}</div>
+        <p class="equation-meta">
+          <span class="chip" data-status={b.chip.status}>{b.chip.label}</span>
+          <Cites cites={b.cites} />
+        </p>
+      </>
+    )}
+    {b.kind === 'code' && (
+      <div class="code-block" data-lang={b.lang}>
+        <button class="copy" type="button">Copy</button>
+        <Code code={b.code} lang={b.lang as Lang} theme="github-dark" />
+        <Cites cites={b.cites} />
+      </div>
+    )}
+  </section>
+))}
+<style is:global>
+  .claim[data-status='unsupported'] {
+    text-decoration: underline dotted;
+    text-decoration-color: #b7791f;
+    text-underline-offset: 3px;
+  }
+  .block:target {
+    outline: 2px solid #4f8cff;
+    outline-offset: 4px;
+  }
+</style>

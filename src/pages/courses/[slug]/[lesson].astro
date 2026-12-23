@@ -1,0 +1,57 @@
+---
+import { seedCourses } from '../../../../seed';
+import { lessonView } from '~/reader';
+import Base from '~/layouts/Base.astro';
+import LessonBody from '~/components/LessonBody.astro';
+import Quiz from '~/components/Quiz.astro';
+import Sources from '~/components/Sources.astro';
+import SlopCounts from '~/components/SlopCounts.astro';
+
+export function getStaticPaths() {
+  return seedCourses().flatMap((course) =>
+    course.lessons.map((l) => ({
+      params: { slug: course.meta.slug, lesson: l.slug },
+      props: { view: lessonView(course, l.slug) },
+    })),
+  );
+}
+
+const { view } = Astro.props;
+---
+<Base title={`${view.lesson.title} · ${view.course.title}`}>
+  <div class="lesson-layout">
+    <nav class="modules" aria-label="Lessons in this course">
+      <a class="course-link" href={`/courses/${view.course.slug}/`}>{view.course.title}</a>
+      <ol>
+        {view.modules.map((m) => <li><a href={m.href} aria-current={m.current ? 'page' : undefined}>{m.title}</a></li>)}
+      </ol>
+    </nav>
+
+    <article class="lesson">
+      <p class="lesson-position">Lesson {view.lesson.position} of {view.lesson.total}</p>
+      <h1>{view.lesson.title}</h1>
+      {view.prerequisites.length > 0 && (
+        <p class="prereqs">
+          Builds on:
+          {view.prerequisites.map((p, i) => <>{i > 0 && ', '} <a href={p.href}>{p.title}</a></>)}
+        </p>
+      )}
+      <LessonBody blocks={view.blocks} />
+      <Quiz items={view.quiz} />
+      <Sources chunks={view.sources} />
+      <nav class="pager" aria-label="Previous and next lesson">
+        {view.prev && <a rel="prev" href={view.prev.href}>← {view.prev.title}</a>}
+        {view.next && <a rel="next" href={view.next.href}>{view.next.title} →</a>}
+      </nav>
+    </article>
+
+    <aside class="slop-check" aria-label="Slop check for this lesson">
+      <h2>Slop check</h2>
+      <SlopCounts counts={view.lessonCounts} />
+    </aside>
+  </div>
+  {view.hasMath && <script type="application/json" id="tex-macros" set:html={JSON.stringify(view.macros)} />}
+  <script>
+    import '~/client/lesson';
+  </script>
+</Base>

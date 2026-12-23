@@ -1,0 +1,15 @@
+---
+import type { VerificationCounts } from '~/domain';
+interface Props {
+  counts: VerificationCounts;
+}
+const { counts } = Astro.props;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+---
+<ul class="slop-counts" aria-label="Slop check results">
+  <li data-count="supported">{counts.supported} supported</li>
+  <li data-count="unsupported">{counts.unsupported} unsupported</li>
+  <li data-count="contradicted">{counts.contradicted} contradicted</li>
+  <li data-count="unverified-equations">{plural(counts.unverifiedEquations, 'unverified equation', 'unverified equations')}</li>
+  <li data-count="quiz-disagreements">{plural(counts.quizDisagreements, 'quiz disagreement', 'quiz disagreements')}</li>
+</ul>
