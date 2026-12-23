@@ -2,14 +2,38 @@
 import type { VerificationCounts } from '~/domain';
 interface Props {
   counts: VerificationCounts;
+  /** `legend`: "12 supported" inline, under a card. `rows`: label and count in two columns, for the lesson rail. */
+  layout?: 'legend' | 'rows';
 }
-const { counts } = Astro.props;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const { counts, layout = 'legend' } = Astro.props;
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+const rows = [
+  { key: 'supported', n: counts.supported, label: 'supported', title: 'Supported' },
+  { key: 'unsupported', n: counts.unsupported, label: 'unsupported', title: 'Unsupported' },
+  { key: 'contradicted', n: counts.contradicted, label: 'contradicted', title: 'Contradicted' },
+  {
+    key: 'unverified-equations',
+    n: counts.unverifiedEquations,
+    label: plural(counts.unverifiedEquations, 'unverified equation', 'unverified equations'),
+    title: 'Unverified equations',
+  },
+  {
+    key: 'quiz-disagreements',
+    n: counts.quizDisagreements,
+    label: plural(counts.quizDisagreements, 'quiz disagreement', 'quiz disagreements'),
+    title: 'Quiz disagreements',
+  },
+] as const;
+const segments = rows.slice(0, 3).filter((r) => r.n > 0);
 ---
-<ul class="slop-counts" aria-label="Slop check results">
-  <li data-count="supported">{counts.supported} supported</li>
-  <li data-count="unsupported">{counts.unsupported} unsupported</li>
-  <li data-count="contradicted">{counts.contradicted} contradicted</li>
-  <li data-count="unverified-equations">{plural(counts.unverifiedEquations, 'unverified equation', 'unverified equations')}</li>
-  <li data-count="quiz-disagreements">{plural(counts.quizDisagreements, 'quiz disagreement', 'quiz disagreements')}</li>
+<div class="slop-bar" role="presentation">
+  {segments.map((r) => <i data-count={r.key} style={`flex:${r.n}`} />)}
+</div>
+<ul class="slop-counts" data-layout={layout} aria-label="Slop check results">
+  {rows.map((r) => (
+    <li data-count={r.key} data-nonzero={r.n > 0}>
+      {layout === 'rows' ? <><span class="label">{r.title}</span> <b>{r.n}</b></> : `${r.n} ${r.label}`}
+    </li>
+  ))}
 </ul>

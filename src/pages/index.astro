@@ -12,6 +12,7 @@ const tags = [...new Set(courses.flatMap((c) => c.tags))].sort();
 const filtered = query.q !== '' || query.tag !== undefined;
 ---
 <Base title="Slopsera" description="Short courses compiled from papers, with every sentence checked against its source.">
+  <main>
   <h1>What do you want to learn?</h1>
   <form class="search" role="search" action="/" method="get">
     <input type="search" name="q" value={query.q} placeholder="Search by title, topic, or paper" aria-label="Search courses" />
@@ -30,4 +31,5 @@ const filtered = query.q !== '' || query.tag !== undefined;
   {courses.length === 0 && (
     <p class="empty">{filtered ? 'No courses match that search.' : 'No courses are published yet.'} <a href="/">Show all courses</a></p>
   )}
+</main>
 </Base>

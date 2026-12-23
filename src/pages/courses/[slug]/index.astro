@@ -15,7 +15,7 @@ const counts = summarize(course.verification.lessons);
 const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
 ---
 <Base title={course.meta.title} description={course.meta.summary}>
-  <article class="course">
+  <main><article class="course">
     <h1>{course.meta.title}</h1>
     <p class="summary">{course.meta.summary}</p>
     <ul class="tags" aria-label="Tags">
@@ -51,5 +51,5 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
         ))}
       </ol>
     </section>
-  </article>
+  </article></main>
 </Base>

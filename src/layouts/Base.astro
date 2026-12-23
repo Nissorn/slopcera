@@ -1,9 +1,15 @@
 ---
+import Nav from '~/components/Nav.astro';
+import '~/styles/base.css';
+import '~/styles/nav.css';
+
 interface Props {
   title: string;
   description?: string;
+  /** `home` is the glass landing style with the pill nav. `course` is every other page: paper background, bar nav. */
+  variant?: 'home' | 'course';
 }
-const { title, description } = Astro.props;
+const { title, description, variant = 'course' } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -12,17 +18,13 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <slot name="head" />
   </head>
-  <body>
-    <header class="site-header">
-      <a class="brand" href="/">Slopsera</a>
-      <nav class="site-nav" aria-label="Main">
-        <a href="/">Courses</a>
-      </nav>
-    </header>
-    <main>
-      <slot />
-    </main>
+  <body class={variant}>
+    <Nav state={variant === 'home' ? 'pill' : 'bar'} />
+    <slot />
   </body>
 </html>
