@@ -12,6 +12,7 @@ import {
   type LessonVerification,
   type OptionId,
   type QuizItem,
+  type SourceDoc,
   type VerificationCounts,
   equationClaimId,
   lessonRowId,
@@ -280,13 +281,14 @@ export interface CourseReview {
   status: CourseRow['status'];
   publishedVersion: number | null;
   lessons: LessonSummary[];
+  sources: { id: string; title: string; ingest: SourceDoc['ingest'] }[];
   freshCounts: VerificationCounts;
   gate: GateResult;
   blockers: DescribedBlocker[];
 }
 
 async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
-  const [lessons, quiz, checks, accepted] = await db.batch([
+  const [lessons, quiz, checks, accepted, docs] = await db.batch([
     db.prepare(`SELECT * FROM lesson WHERE course_id = ?1 AND version = ?2 ORDER BY position`).bind(w.courseId, w.version),
     db
       .prepare(`SELECT q.* FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id WHERE l.course_id = ?1 AND l.version = ?2 ORDER BY q.lesson_id, q.position`)
@@ -295,6 +297,7 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
       .prepare(`SELECT k.* FROM lesson_check k JOIN lesson l ON l.id = k.lesson_id WHERE l.course_id = ?1 AND l.version = ?2`)
       .bind(w.courseId, w.version),
     db.prepare(`SELECT claim_id, claim_text, reason FROM accepted_claim WHERE course_id = ?1 AND version = ?2`).bind(w.courseId, w.version),
+    db.prepare(`SELECT d.id, d.title, d.ingest FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`).bind(w.docIdsJson),
   ]);
   const quizBy = new Map<string, QuizRow[]>();
   for (const q of all<QuizRow>(quiz!)) quizBy.set(q.lesson_id, [...(quizBy.get(q.lesson_id) ?? []), q]);
@@ -324,6 +327,7 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
       state: state.kind,
       counts: state.kind === 'fresh' ? summarize([state.verification]) : null,
     })),
+    sources: all<{ id: string; title: string; ingest: SourceDoc['ingest'] }>(docs!),
     freshCounts: summarize(fresh),
     gate,
     blockers: gate.open

@@ -1,4 +1,4 @@
-import type { Chunk, ChunkId, Lesson, LessonSlug, QuizItem, VerificationCounts } from '~/domain';
+import type { Chunk, ChunkId, Lesson, LessonSlug, QuizItem, SourceDoc, VerificationCounts } from '~/domain';
 
 export interface LessonRow {
   id: string;
@@ -31,11 +31,12 @@ interface ChunkRow {
   flags_json: string;
   doc_title: string;
   doc_url: string | null;
+  doc_ingest: SourceDoc['ingest'];
 }
 
 export interface Passage {
   chunk: Chunk;
-  doc: { id: string; title: string; url: string | null };
+  doc: { id: string; title: string; url: string | null; ingest: SourceDoc['ingest'] };
 }
 
 export const first = <T>(r: D1Result) => (r.results as T[])[0];
@@ -68,7 +69,7 @@ export function toLesson(row: LessonRow, quiz: readonly QuizRow[]): Lesson {
 function toPassage(r: ChunkRow): Passage {
   return {
     chunk: { id: r.id as ChunkId, page: r.page, ordinal: r.ordinal, kind: r.kind, md: r.md, flags: JSON.parse(r.flags_json) },
-    doc: { id: r.doc_id, title: r.doc_title, url: r.doc_url },
+    doc: { id: r.doc_id, title: r.doc_title, url: r.doc_url, ingest: r.doc_ingest },
   };
 }
 
@@ -89,7 +90,7 @@ export function lessonContentQueries(db: D1Database, lessonId: string, docIdsJso
     db.prepare(`SELECT * FROM quiz_item WHERE lesson_id = ?1 ORDER BY position`).bind(lessonId),
     db
       .prepare(
-        `SELECT ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url
+        `SELECT ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url, d.ingest AS doc_ingest
            FROM source_chunk ch JOIN source_doc d ON d.id = ch.doc_id
           WHERE ch.doc_id IN (SELECT value FROM json_each(?2)) AND ch.id IN ${CITED}
           ORDER BY ch.doc_id, ch.page, ch.ordinal`,

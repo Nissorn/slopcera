@@ -465,6 +465,12 @@ main.studio {
   color: var(--warn);
 }
 
+.plain-text-sources {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
 .data-warning p {
   margin-bottom: 0;
 }
