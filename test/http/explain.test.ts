@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveRoute } from '~/ai';
 import { appEnv } from '~/env';
 import { fakeCompat } from '../fakes/compat';
+import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { form, json, signIn } from '../support';
-import { draftCourse, importCourse } from './creator';
+import { P1, P2, SENTENCE, STEM, accept, check, draftCourse, importCourse, publish } from './creator';
 import type { ExplainResponse } from '~/domain';
 import { course, lessonId, quizItem, slug, userIdOf } from './learner';
 
@@ -310,6 +311,36 @@ describe('a learner with their own key', () => {
       await explain(sid, block(`${'gradient descent minimizes guess direction'.split(' ')[i]}`));
     }
     expect(await (await explain(sid, block(TEXT, 'intro', { byo: true }))).json()).toMatchObject({ kind: 'prompt' });
+  });
+});
+
+describe('a published community course', () => {
+  it('explains from the course’s own documents, and explains nothing in a draft of it', async () => {
+    const judge = fakeDecisions();
+    judge.script.quizzes.set(STEM, 'A');
+    const sid = await learner();
+    expect((await importCourse(sid, draftCourse('explain-pub'))).status).toBe(201);
+    const asked = { lesson: 'explain-pub/v1/one', anchor: { kind: 'block', block: 'intro' }, text: 'step size' };
+    expect((await explain(sid, asked)).status, 'a draft is not published').toBe(404);
+
+    await check(sid, 'explain-pub', 'one');
+    await check(sid, 'explain-pub', 'two');
+    await accept(sid, 'explain-pub', 'two', 'note#s0', SENTENCE.momentum);
+    expect((await publish(sid, 'explain-pub')).status).toBe(303);
+    compat.primary.push(good('A step is how far you move.', [P2]));
+
+    const byo = await replyOf<'prompt'>(null, { ...asked, byo: true });
+    expect(byo.kind).toBe('prompt');
+    expect(byo.prompt.allowedCites).toEqual([{ chunkId: P1, page: 1 }, { chunkId: P2, page: 2 }]);
+
+    expect(await (await explain(sid, asked)).json()).toEqual({
+      kind: 'answer',
+      md: 'A step is how far you move.',
+      cites: [{ chunkId: P2, page: 2 }],
+      cached: false,
+      background: 'cs',
+    });
+    expect(compat.requests[0]!.body.messages[1]!.content).toContain(`<chunk id="${P1}" page="1">Gradient descent follows the negative gradient.</chunk>`);
   });
 });
 
