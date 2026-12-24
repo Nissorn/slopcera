@@ -1,14 +1,30 @@
 import { z } from 'zod';
-import type { ModelStep } from '~/domain';
+import type { ModelStep, TokenUsage } from '~/domain';
 import type { AppEnv } from '~/env';
 import { cacheGet, cachePut } from '~/store';
 import { type ResolvedRoute, resolveRoute } from './registry';
 
 export const OFFLINE_MESSAGE = 'This answer is not available offline. The demo serves saved answers only.';
 
+/** A `file` part is a Files API upload. Only the `gemini-native` adapter can send one. */
+export type PromptPart = { kind: 'text'; text: string } | { kind: 'file'; uri: string; mimeType: string };
+
 export interface Prompt {
   system: string;
-  user: readonly { kind: 'text'; text: string }[];
+  user: readonly PromptPart[];
+}
+
+export interface UploadRequest {
+  body: ReadableStream;
+  /** Bytes in `body`. The upload declares it up front, so it must be exact. */
+  size: number;
+  mimeType: string;
+  displayName: string;
+}
+
+export interface UploadedFile {
+  uri: string;
+  mimeType: string;
 }
 
 export interface AiRequest<T> {
@@ -39,11 +55,6 @@ export interface DecisionRequest {
 export const DecisionAnswers = z.record(z.string(), z.object({ choice: z.string(), probabilities: z.record(z.string(), z.number()) }));
 export type DecisionAnswers = z.infer<typeof DecisionAnswers>;
 
-export interface TokenUsage {
-  input: number;
-  output: number;
-}
-
 export type AiOutcome<T> =
   | { kind: 'ok'; value: T; modelRef: string; cached: boolean; usage: TokenUsage | null }
   | { kind: 'offline'; message: string }
@@ -54,16 +65,31 @@ export interface AiClient {
   run<T>(req: AiRequest<T>): Promise<AiOutcome<T>>;
   /** No repair loop: the API answers from the options given. A bad response is `invalid`. */
   decide(req: DecisionRequest): Promise<AiOutcome<DecisionAnswers>>;
+  /**
+   * Gemini Files API resumable upload through AI Gateway. Throws on a failed request and on a file that
+   * is not ACTIVE, so a Workflow step retries it. Never runs in demo mode.
+   */
+  upload(step: Exclude<ModelStep, 'fallback'>, file: UploadRequest): Promise<UploadedFile>;
 }
 
 interface Message {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  parts: readonly PromptPart[];
+}
+
+function textOf(m: Message): string {
+  return m.parts
+    .map((p) => {
+      if (p.kind === 'file') throw new Error('this route cannot take a file: only the gemini-native adapter can');
+      return p.text;
+    })
+    .join('\n\n');
 }
 
 type ChatAdapterName = Exclude<ResolvedRoute['adapter'], 'decisions'>;
 
 interface Adapter {
+  authHeaders(apiKey: string): Record<string, string>;
   body(route: ResolvedRoute, messages: readonly Message[], jsonSchema: unknown): unknown;
   parse(res: unknown): { text: string; usage: TokenUsage | null };
 }
@@ -73,13 +99,21 @@ const CompatResponse = z.object({
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
 });
 
+const NativeResponse = z.object({
+  candidates: z
+    .array(z.object({ content: z.object({ parts: z.array(z.object({ text: z.string().optional() })).default([]) }).optional() }))
+    .default([]),
+  usageMetadata: z.object({ promptTokenCount: z.number(), candidatesTokenCount: z.number().default(0) }).optional(),
+});
+
 const ADAPTERS: Record<ChatAdapterName, Adapter> = {
   // AI Gateway's OpenAI-compatible endpoint. The provider is named in the model string.
   compat: {
+    authHeaders: (apiKey) => ({ authorization: `Bearer ${apiKey}` }),
     body: (route, messages, jsonSchema) => ({
       model: route.modelRef,
       temperature: route.temperature,
-      messages,
+      messages: messages.map((m) => ({ role: m.role, content: textOf(m) })),
       response_format: { type: 'json_schema', json_schema: { name: 'output', strict: true, schema: jsonSchema } },
     }),
     parse(res) {
@@ -91,14 +125,37 @@ const ADAPTERS: Record<ChatAdapterName, Adapter> = {
     },
   },
   'gemini-native': {
-    body: () => {
-      throw new Error('the gemini-native adapter is built in ticket #5 (PDF input)');
-    },
-    parse: () => {
-      throw new Error('the gemini-native adapter is built in ticket #5 (PDF input)');
+    authHeaders: (apiKey) => ({ 'x-goog-api-key': apiKey }),
+    body: (route, messages, jsonSchema) => ({
+      systemInstruction: { parts: messages.filter((m) => m.role === 'system').flatMap((m) => m.parts.map((p) => nativePart(p))) },
+      contents: messages
+        .filter((m) => m.role !== 'system')
+        .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.parts.map((p) => nativePart(p)) })),
+      generationConfig: {
+        temperature: route.temperature,
+        responseMimeType: 'application/json',
+        responseJsonSchema: withoutDialect(jsonSchema),
+      },
+    }),
+    parse(res) {
+      const parsed = NativeResponse.parse(res);
+      const text = (parsed.candidates[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('');
+      const u = parsed.usageMetadata;
+      return { text, usage: u ? { input: u.promptTokenCount, output: u.candidatesTokenCount } : null };
     },
   },
 };
+
+function withoutDialect(jsonSchema: unknown) {
+  const { $schema: _dialect, ...rest } = jsonSchema as Record<string, unknown>;
+  return rest;
+}
+
+function nativePart(p: PromptPart) {
+  return p.kind === 'text' ? { text: p.text } : { fileData: { mimeType: p.mimeType, fileUri: p.uri } };
+}
+
+const UploadResponse = z.object({ file: z.object({ uri: z.string().min(1), mimeType: z.string().min(1), state: z.string() }) });
 
 const DecisionsResponse = z.object({
   answers: DecisionAnswers,
@@ -124,7 +181,7 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${env.secret(route.keySecret)}`,
+        ...adapter.authHeaders(env.secret(route.keySecret)),
         'cf-aig-cache-key': cacheKey,
       },
       body: JSON.stringify(adapter.body(route, messages, jsonSchema)),
@@ -180,6 +237,48 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
       };
     },
 
+    async upload(step, file) {
+      if (env.demoMode) throw new Error(OFFLINE_MESSAGE);
+      const route = resolveRoute(env.registry, step);
+      if (!route.uploadUrl) throw new Error(`step ${step} has no file upload: only the gemini-native adapter has one`);
+      const apiKey = env.secret(route.keySecret);
+
+      const start = await fetchFn(route.uploadUrl, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-goog-api-key': apiKey,
+          'x-goog-upload-protocol': 'resumable',
+          'x-goog-upload-command': 'start',
+          'x-goog-upload-header-content-length': String(file.size),
+          'x-goog-upload-header-content-type': file.mimeType,
+        },
+        body: JSON.stringify({ file: { display_name: file.displayName } }),
+      });
+      if (!start.ok) throw new Error(`file upload start returned HTTP ${start.status}`);
+      const target = start.headers.get('x-goog-upload-url');
+      if (!target?.startsWith('https://')) throw new Error('file upload start returned no https x-goog-upload-url');
+
+      // The key is not sent to the returned URL: it carries its own upload id.
+      const fixed = new FixedLengthStream(file.size);
+      file.body.pipeTo(fixed.writable).catch(() => {});
+      const done = await fetchFn(target, {
+        method: 'POST',
+        headers: {
+          'content-length': String(file.size),
+          'x-goog-upload-offset': '0',
+          'x-goog-upload-command': 'upload, finalize',
+        },
+        body: fixed.readable,
+      });
+      if (!done.ok) throw new Error(`file upload returned HTTP ${done.status}`);
+      const parsed = UploadResponse.safeParse(await done.json());
+      if (!parsed.success) throw new Error('file upload returned an unreadable response');
+      const { uri, mimeType, state } = parsed.data.file;
+      if (state !== 'ACTIVE') throw new Error(`uploaded file is ${state}, not ACTIVE yet`);
+      return { uri, mimeType };
+    },
+
     async run<T>(req: AiRequest<T>): Promise<AiOutcome<T>> {
       let route = resolveRoute(env.registry, req.step);
       chatAdapter(route);
@@ -194,8 +293,8 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
 
       const jsonSchema = z.toJSONSchema(req.output);
       const messages: Message[] = [
-        { role: 'system', content: req.prompt.system },
-        { role: 'user', content: req.prompt.user.map((p) => p.text).join('\n\n') },
+        { role: 'system', parts: [{ kind: 'text', text: req.prompt.system }] },
+        { role: 'user', parts: req.prompt.user },
       ];
       let usage = null as TokenUsage | null;
       let issues: string[] = [];
@@ -223,8 +322,8 @@ export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) =>
         }
         issues = parsed.issues;
         messages.push(
-          { role: 'assistant', content: result.text },
-          { role: 'user', content: `Your previous answer was invalid:\n${issues.join('\n')}\nReturn corrected JSON only.` },
+          { role: 'assistant', parts: [{ kind: 'text', text: result.text }] },
+          { role: 'user', parts: [{ kind: 'text', text: `Your previous answer was invalid:\n${issues.join('\n')}\nReturn corrected JSON only.` }] },
         );
       }
       return { kind: 'invalid', issues, modelRef: route.modelRef };

@@ -1,10 +1,11 @@
 ---
 import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
+import { LessonSlug } from '~/domain';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import { STATE_LABEL, codeCheckText, reportRows } from '~/reader/creator-view';
-import { lessonReport } from '~/store';
+import { lessonReport, remainingCompiles } from '~/store';
 import { REFUSAL_COOKIE } from '../../_post';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
@@ -20,8 +21,11 @@ if (!user) return Astro.redirect(signInPath(here), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
 const refused = Astro.cookies.get(REFUSAL_COOKIE)?.value ?? null;
 if (refused !== null) Astro.cookies.delete(REFUSAL_COOKIE, { path: here });
-const report = await lessonReport(app.db, user.id, slug, lessonSlug);
+const parsedLesson = LessonSlug.safeParse(lessonSlug);
+const report = parsedLesson.success ? await lessonReport(app.db, user.id, slug, parsedLesson.data) : null;
 if (!report) Astro.response.status = 404;
+const recompilesCap = app.registry.limits.recompilesPerCreatorPerDay;
+const recompiles = report ? await remainingCompiles(app.db, user.id, 'lesson', recompilesCap, Date.now()) : 0;
 const rows = report ? reportRows(report.lesson, report.state, report.passages) : [];
 const failures = report?.state.kind === 'fresh' ? report.state.verification.codeChecks : [];
 const youtube = report?.lesson.youtubeId ? `https://youtu.be/${report.lesson.youtubeId}` : '';
@@ -91,6 +95,22 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
             </div>
           ))}
         </div>
+
+        <section class="card pad recompile" aria-labelledby="recompile-h">
+          <h2 id="recompile-h">Recompile this lesson</h2>
+          <p class="muted">
+            Slopsera writes this lesson again from its source passages. It replaces this lesson's text and quiz, including any block you edited,
+            and runs its slop check again. Other lessons stay as they are.
+          </p>
+          <form class="recompile-form" method="post" action={`${here}recompile`}>
+            <button class="btn" type="submit" disabled={recompiles === 0}>Recompile lesson</button>
+            <span class="muted" data-recompiles={recompiles}>
+              {recompiles === 0
+                ? `You have used all ${recompilesCap} lesson recompiles for today. The count resets at 00:00 UTC.`
+                : `${recompiles} of ${recompilesCap} lesson ${recompilesCap === 1 ? 'recompile' : 'recompiles'} left today`}
+            </span>
+          </form>
+        </section>
 
         <section class="card pad" aria-labelledby="edit-h">
           <h2 id="edit-h">Edit blocks</h2>

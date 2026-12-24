@@ -1,9 +1,61 @@
-import { type DraftCourse, type VerifiedCourse, equationClaimId, qualifiedClaimId, withCounts } from '~/domain';
+import { type Chunk, type DocHash, type DraftCourse, type SourceDoc, type VerifiedCourse, equationClaimId, qualifiedClaimId, withCounts } from '~/domain';
 import { type Stmt, stmt } from './statements';
 
 export type CourseWrite =
   | { kind: 'seed'; course: VerifiedCourse; version: number; publishedAt: number }
   | { kind: 'draft'; course: DraftCourse; ownerUserId: string; sourceKind: 'pdf' | 'import' | 'mcp' };
+
+/** Wraps a statement's SQL in the caller's write guard, which supplies the parameters after the ones passed here. */
+export type Guard = (sqlFor: (owned: string) => string, ...params: (string | number | null)[]) => Stmt;
+
+export type SourceChunk = Chunk & { docId: DocHash };
+export const sourceChunks = (sources: readonly SourceDoc[]): SourceChunk[] => sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
+
+// D1 caps a string at 2 MB. Three bytes a character is the worst case for UTF-8, so this stays under it.
+const CHUNK_GROUP_CHARS = 500_000;
+
+export function groupBySize(chunks: readonly SourceChunk[]): SourceChunk[][] {
+  const groups: SourceChunk[][] = [];
+  let size = 0;
+  for (const chunk of chunks) {
+    const cost = chunk.md.length + 200;
+    if (groups.length === 0 || size + cost > CHUNK_GROUP_CHARS) {
+      groups.push([]);
+      size = 0;
+    }
+    groups.at(-1)!.push(chunk);
+    size += cost;
+  }
+  return groups;
+}
+
+// SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
+export function sourceDocStatement(sources: readonly SourceDoc[], guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
+  const docs = sources.map(({ chunks: _chunks, ...doc }) => doc);
+  return guarded(
+    (owned) => `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.title'), json_extract(value, '$.url'),
+              json_extract(value, '$.sha256'), json_extract(value, '$.pageCount'), json_extract(value, '$.license'),
+              json_extract(value, '$.macros'), json_extract(value, '$.ingest')
+         FROM json_each(?1) WHERE ${owned}
+       ON CONFLICT(id) DO ${onConflict === 'update' ? `UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
+         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest` : 'NOTHING'}`,
+    JSON.stringify(docs),
+  );
+}
+
+export function sourceChunkStatement(chunks: readonly SourceChunk[], guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
+  return guarded(
+    (owned) => `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.docId'), json_extract(value, '$.page'),
+              json_extract(value, '$.ordinal'), json_extract(value, '$.kind'), json_extract(value, '$.md'),
+              json_extract(value, '$.flags')
+         FROM json_each(?1) WHERE ${owned}
+       ON CONFLICT(id) DO ${onConflict === 'update' ? `UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
+         md = excluded.md, flags_json = excluded.flags_json` : 'NOTHING'}`,
+    JSON.stringify(chunks),
+  );
+}
 
 const DRAFT_VERSION = `(SELECT version FROM course_version WHERE course_id = ?1 AND published_at IS NULL)`;
 
@@ -16,8 +68,6 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   const now = seed ? write.publishedAt : Date.now();
   const m = course.meta;
 
-  const docs = course.sources.map(({ chunks: _chunks, ...doc }) => doc);
-  const chunks = course.sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
   const lessonKey = `?1 || '/v' || ${V} || '/' || json_extract(value, '$.slug')`;
 
   const guarded = (sqlFor: (owned: string) => string, ...params: (string | number | null)[]): Stmt =>
@@ -70,29 +120,10 @@ export function courseStatements(write: CourseWrite): Stmt[] {
         ),
   );
 
+  const onConflict = seed ? 'update' : 'nothing';
   out.push(
-    // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-    guarded(
-      (owned) => `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
-       SELECT json_extract(value, '$.id'), json_extract(value, '$.title'), json_extract(value, '$.url'),
-              json_extract(value, '$.sha256'), json_extract(value, '$.pageCount'), json_extract(value, '$.license'),
-              json_extract(value, '$.macros'), json_extract(value, '$.ingest')
-         FROM json_each(?1) WHERE ${owned}
-       ON CONFLICT(id) DO ${seed ? `UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
-         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest` : 'NOTHING'}`,
-      JSON.stringify(docs),
-    ),
-    // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-    guarded(
-      (owned) => `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
-       SELECT json_extract(value, '$.id'), json_extract(value, '$.docId'), json_extract(value, '$.page'),
-              json_extract(value, '$.ordinal'), json_extract(value, '$.kind'), json_extract(value, '$.md'),
-              json_extract(value, '$.flags')
-         FROM json_each(?1) WHERE ${owned}
-       ON CONFLICT(id) DO ${seed ? `UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
-         md = excluded.md, flags_json = excluded.flags_json` : 'NOTHING'}`,
-      JSON.stringify(chunks),
-    ),
+    sourceDocStatement(course.sources, guarded, onConflict),
+    ...groupBySize(sourceChunks(course.sources)).map((group) => sourceChunkStatement(group, guarded, onConflict)),
   );
   if (seed) {
     out.push(

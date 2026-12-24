@@ -1,6 +1,7 @@
-import { type Chunk, ClaimLabel, OptionId } from '~/domain';
+import { ClaimLabel, OptionId } from '~/domain';
 import type { AiClient, AiOutcome, DecisionAnswers, DecisionQuestion } from './client';
 import type { Judge, JudgeInput, JudgeOutput } from './providers';
+import { passages, quoted } from './quote';
 
 const JUDGE_PROMPT_VERSION = 'judge-v1';
 
@@ -12,14 +13,6 @@ const CLAIM_CRITERIA: Record<ClaimLabel, string> = {
   unsupported: 'The passages do not say enough to establish the claim, or say nothing about it.',
   contradicted: 'The passages state something that conflicts with the claim.',
 };
-
-const defused = (text: string) => text.replace(/<\/(chunk|claim|question)/gi, '<\\/$1');
-
-const quoted = (tag: string, text: string) => `<${tag}>${defused(text)}</${tag}>`;
-
-const chunkTag = (c: Chunk) => `<chunk id="${c.id}" page="${c.page}">${defused(c.md)}</chunk>`;
-
-const passages = (chunks: readonly Chunk[]) => chunks.map(chunkTag).join('\n');
 
 function questionsFor(input: JudgeInput): Record<string, DecisionQuestion> {
   const questions: Record<string, DecisionQuestion> = {};

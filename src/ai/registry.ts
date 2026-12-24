@@ -32,6 +32,7 @@ export const ModelRegistry = z
       explainerDailyCap: z.number().int().positive(),
       explainerPerUserPerMinute: z.number().int().positive(),
       compilesPerCreatorPerDay: z.number().int().positive(),
+      recompilesPerCreatorPerDay: z.number().int().positive(),
     }),
   })
   .superRefine((r, ctx) => {
@@ -57,6 +58,7 @@ export interface ResolvedRoute {
   modelRef: string;
   model: string;
   url: string;
+  uploadUrl: string | null;
   adapter: AdapterName;
   keySecret: string;
   temperature: number;
@@ -67,6 +69,10 @@ const ROUTE_URL: Record<AdapterName, (gateway: string, provider: string, model: 
   compat: (gateway) => `${gateway}/compat/chat/completions`,
   'gemini-native': (gateway, provider, model) => `${gateway}/${provider}/v1beta/models/${model}:generateContent`,
   decisions: (gateway, provider) => `${gateway}/${provider}/v1beta/decisions`,
+};
+
+const UPLOAD_URL: Partial<Record<AdapterName, (gateway: string, provider: string) => string>> = {
+  'gemini-native': (gateway, provider) => `${gateway}/${provider}/upload/v1beta/files`,
 };
 
 export function resolveRoute(registry: ModelRegistry, step: ModelStep): ResolvedRoute {
@@ -80,6 +86,7 @@ export function resolveRoute(registry: ModelRegistry, step: ModelStep): Resolved
     modelRef: model,
     model: route.model,
     url: ROUTE_URL[provider.adapter](gateway, provider.gatewayProvider, route.model),
+    uploadUrl: UPLOAD_URL[provider.adapter]?.(gateway, provider.gatewayProvider) ?? null,
     adapter: provider.adapter,
     keySecret: provider.keySecret,
     temperature: route.temperature,

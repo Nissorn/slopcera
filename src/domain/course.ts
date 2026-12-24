@@ -140,8 +140,13 @@ export const Lesson = z
   });
 export type Lesson = z.infer<typeof Lesson>;
 
+/** `/create/new` and `/create/compiles/{id}` are static routes, so a course with either slug would have no review page. */
+export const RESERVED_COURSE_SLUGS: readonly string[] = ['new', 'compiles'];
+
 export const CourseMeta = z.object({
-  slug: CourseSlug,
+  slug: CourseSlug.refine((slug) => !RESERVED_COURSE_SLUGS.includes(slug), {
+    message: 'this slug is reserved for a creator page (new, compiles). Choose another',
+  }),
   title: z.string().min(1).max(140),
   summary: z.string().min(1).max(600),
   tags: z.array(z.string().regex(/^[a-z0-9-]+$/)).min(1).max(8),

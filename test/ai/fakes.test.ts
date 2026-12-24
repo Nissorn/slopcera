@@ -39,8 +39,14 @@ describe('scripted fakes', () => {
 
   it('generator returns the scripted outline, lessons, and quizzes by lesson slug', async () => {
     const [lesson] = course.lessons;
-    const gen = scriptedGenerator({ outline: [], lessons: { [lesson!.slug]: lesson!.blocks }, quizzes: { [lesson!.slug]: lesson!.quiz } });
-    const input = { outline: { slug: lesson!.slug, title: 't', prerequisites: [], allowedCites: [] }, chunks: [], background: 'cs' as const };
+    const gen = scriptedGenerator({ outline: { title: 't', summary: 's', tags: ['x'], lessons: [] }, lessons: { [lesson!.slug]: lesson!.blocks }, quizzes: { [lesson!.slug]: lesson!.quiz } });
+    const input = {
+      outline: { slug: lesson!.slug, title: 't', prerequisites: [], allowedCites: [] },
+      allowedChunks: [],
+      macros: {},
+      background: 'cs' as const,
+      nonce: 'job-1',
+    };
     expect(await gen.lesson(input)).toMatchObject({ kind: 'ok', value: lesson!.blocks });
     await expect(gen.lesson({ ...input, outline: { ...input.outline, slug: course.lessons[1]!.slug } })).rejects.toThrow();
     expect(gen.calls).toBe(2);
@@ -53,10 +59,15 @@ describe('scripted fakes', () => {
     expect(await explainer.explain({ ...base, text: 'other' })).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
   });
 
-  it('ingestor returns the fixture source by sha256 and refuses an unknown file', async () => {
+  it('ingestor returns the fixture source by sha256, refuses an unknown file, and can be scripted to fail OCR', async () => {
     const ingestor = fixtureIngestor(course.sources);
-    const input = { title: 't', url: null, license: 'l', sha256: course.sources[0]!.sha256, pdfKey: 'k', browserPages: [] };
-    expect(await ingestor.ingest(input)).toMatchObject({ kind: 'ok', value: { id: course.sources[0]!.id } });
-    await expect(ingestor.ingest({ ...input, sha256: 'f'.repeat(64) })).rejects.toThrow();
+    const input = { title: 't', url: null, license: 'l', sha256: course.sources[0]!.sha256, pages: [{ page: 1, text: 'Plain text.', flags: [] }] };
+    expect(await ingestor.ocr(input)).toMatchObject({ kind: 'ok', value: { id: course.sources[0]!.id } });
+    await expect(ingestor.ocr({ ...input, sha256: 'f'.repeat(64) })).rejects.toThrow();
+    expect(ingestor.plainText(input)).toMatchObject({ ingest: 'plain-text', chunks: [{ md: 'Plain text.', flags: ['plain-text-fallback'] }] });
+
+    const invalid = { kind: 'invalid', issues: ['pages: missing page 2'], modelRef: 'fake' } as const;
+    expect(await fixtureIngestor([], { ocr: invalid }).ocr(input)).toEqual(invalid);
+    await expect(fixtureIngestor([], { ocr: new Error('upload failed') }).ocr(input)).rejects.toThrow('upload failed');
   });
 });

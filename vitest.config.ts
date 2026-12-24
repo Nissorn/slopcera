@@ -18,7 +18,9 @@ export default defineConfig({
           GOOGLE_CLIENT_ID: 'test-google-client-id',
           GOOGLE_CLIENT_SECRET: 'test-google-client-secret',
           GEMINI_API_KEY: 'test-gemini-key',
+          OPENROUTER_API_KEY: 'test-openrouter-key',
         },
+        workflows: { COMPILE_WF: { name: 'slopcera-compile', className: 'CompileWorkflow' } },
         // The adapter adds ASSETS at build time, so cloudflare.config.ts does not declare it.
         assets: { directory: `./${OUT}/assets`, binding: 'ASSETS' },
       },

@@ -1,6 +1,7 @@
 import type { Block, ClaimId, ClaimLabel, OptionId, QuizItem, QuizItemId, SourceDoc } from '~/domain';
 import { type AiOutcome, OFFLINE_MESSAGE } from './client';
-import type { Explainer, Explanation, Generator, Judge, JudgeOutput, OutlineLesson, SourceIngestor } from './providers';
+import { plainTextDoc } from './ingest';
+import type { Explainer, Explanation, Generator, Judge, JudgeOutput, Outline, SourceIngestor } from './providers';
 
 export interface Recorded {
   readonly calls: number;
@@ -54,7 +55,7 @@ export function scriptedJudge(script: {
 }
 
 export function scriptedGenerator(script: {
-  outline: OutlineLesson[];
+  outline: Outline;
   lessons: Record<string, Block[]>;
   quizzes: Record<string, QuizItem[]>;
 }): Generator & Recorded {
@@ -93,16 +94,26 @@ export function scriptedExplainer(script: {
   };
 }
 
-export function fixtureIngestor(docs: readonly SourceDoc[]): SourceIngestor & Recorded {
+/**
+ * `ocr` returns the fixture document for the sha256, or the scripted failure: a non-ok outcome, or an
+ * Error to throw. `plainText` is the real, model-free chunker over the browser pages.
+ */
+export function fixtureIngestor(
+  docs: readonly SourceDoc[],
+  script: { ocr?: Exclude<AiOutcome<never>, { kind: 'ok' }> | Error } = {},
+): SourceIngestor & Recorded {
   const c = counter();
   const bySha = Object.fromEntries(docs.map((d) => [d.sha256, d]));
   return {
     get calls() {
       return c.calls;
     },
-    async ingest({ sha256 }) {
+    async ocr({ sha256 }) {
       c.count();
+      if (script.ocr instanceof Error) throw script.ocr;
+      if (script.ocr) return script.ocr;
       return ok(scripted(bySha, sha256, 'source document'));
     },
+    plainText: plainTextDoc,
   };
 }

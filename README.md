@@ -43,7 +43,7 @@ CLOUDFLARE_API_TOKEN=...
 CLOUDFLARE_ACCOUNT_ID=...
 ```
 
-Create the token in the Cloudflare dashboard with a custom policy. It needs these account permissions: Workers Scripts Edit, D1 Edit, Workers Tail Read, and Account Settings Read. It also needs these user permissions: Memberships Read and User Details Read. Your account ID is on the account home page.
+Create the token in the Cloudflare dashboard with a custom policy. It needs these account permissions: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Workers Tail Read, and Account Settings Read. It also needs these user permissions: Memberships Read and User Details Read. Your account ID is on the account home page.
 
 ### Commands
 
@@ -80,6 +80,14 @@ OPENROUTER_API_KEY=...     # ticket #5
 ```
 
 Deployed secrets go to Cloudflare with `./dev run npx wrangler secret put <NAME> --name slopcera`.
+
+#### Source bucket
+
+Compiled courses read uploaded PDFs from the R2 bucket `slopcera-sources`, bound as `BUCKET`. Create it once before the first deploy that includes compiling:
+
+```sh
+./dev run npx cf r2 buckets create --name slopcera-sources
+```
 
 #### Google sign-in
 

@@ -177,3 +177,92 @@ describe('invalid output', () => {
     expect(await ai.run(uniqueRequest())).toMatchObject({ usage: { input: 22, output: 11 } });
   });
 });
+
+describe('the gemini-native adapter', () => {
+  const file = { kind: 'file', uri: 'https://files.fake.test/files/doc', mimeType: 'application/pdf' } as const;
+  const ocr = (over: Partial<AiRequest<z.infer<typeof Answer>>> = {}) =>
+    uniqueRequest({ step: 'ocr', prompt: { system: 'You transcribe.', user: [file, { kind: 'text', text: 'Transcribe it.' }] }, ...over });
+
+  it('sends generateContent with the system prompt, the file part, a JSON schema, and the Google key header', async () => {
+    const route = resolveRoute(registry, 'ocr');
+    const { ai, requests } = client([answer(good, { input: 900, output: 40 })]);
+    const out = await ai.run(ocr());
+    expect(out).toEqual({ kind: 'ok', value: good, modelRef: route.modelRef, cached: false, usage: { input: 900, output: 40 } });
+    const [sent] = requests;
+    expect(sent!.url).toBe(route.url);
+    expect(sent!.apiKey).toBe('gemini-secret');
+    expect(sent!.authorization).toBeNull();
+    expect(sent!.native).toMatchObject({
+      systemInstruction: { parts: [{ text: 'You transcribe.' }] },
+      contents: [{ role: 'user', parts: [{ fileData: { mimeType: 'application/pdf', fileUri: file.uri } }, { text: 'Transcribe it.' }] }],
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: { type: 'object', required: ['md', 'cites'] } },
+    });
+    expect(sent!.native!.generationConfig.responseJsonSchema).not.toHaveProperty('$schema');
+  });
+
+  it('repairs with the answer as a model turn and the issues as the next user turn', async () => {
+    const { ai, requests } = client([{ status: 200, content: '{"md": 3}' }, answer(good)]);
+    expect(await ai.run(ocr())).toMatchObject({ kind: 'ok', value: good });
+    const turns = requests[1]!.native!.contents;
+    expect(turns.map((t) => t.role)).toEqual(['user', 'model', 'user']);
+    expect(turns[2]!.parts[0]).toMatchObject({ text: expect.stringMatching(/md/) });
+  });
+
+  it('reads an answer with no candidate as invalid output to repair, not a crash', async () => {
+    const { ai } = client([{ status: 200, blocked: true }, answer(good)]);
+    expect(await ai.run(ocr())).toMatchObject({ kind: 'ok', value: good });
+  });
+
+  it('refuses a file part on a compat route', async () => {
+    const { ai, requests } = client([answer(good)]);
+    await expect(ai.run(uniqueRequest({ prompt: { system: 's', user: [file] } }))).rejects.toThrow(/file/);
+    expect(requests).toHaveLength(0);
+  });
+});
+
+describe('upload', () => {
+  const pdf = (bytes: number[]) => new Blob([new Uint8Array(bytes)]).stream();
+  const file = (bytes: number[]) => ({ body: pdf(bytes), size: bytes.length, mimeType: 'application/pdf', displayName: 'doc-1' });
+
+  it('starts a resumable session, then streams the bytes to the returned URL and finalizes', async () => {
+    const gateway = fakeGateway([]);
+    const ai = createAiClient(app(), gateway.fetch);
+    const uploaded = await ai.upload('ocr', file([37, 80, 68, 70, 45]));
+    expect(uploaded).toEqual({ uri: 'https://files.fake.test/files/fake', mimeType: 'application/pdf' });
+
+    const [sent] = gateway.uploads;
+    expect(sent!.startUrl).toBe(resolveRoute(registry, 'ocr').uploadUrl);
+    expect(sent!.startUrl).toMatch(/\/google-ai-studio\/upload\/v1beta\/files$/);
+    expect(sent!.startHeaders.get('x-goog-api-key')).toBe('gemini-secret');
+    expect(sent!.startHeaders.get('x-goog-upload-protocol')).toBe('resumable');
+    expect(sent!.startHeaders.get('x-goog-upload-command')).toBe('start');
+    expect(sent!.startHeaders.get('x-goog-upload-header-content-length')).toBe('5');
+    expect(sent!.startHeaders.get('x-goog-upload-header-content-type')).toBe('application/pdf');
+    expect(sent!.startBody).toEqual({ file: { display_name: 'doc-1' } });
+    expect(sent!.target).toBe('https://upload.fake.test/session');
+    expect(sent!.headers.get('x-goog-upload-command')).toBe('upload, finalize');
+    expect(sent!.headers.get('x-goog-upload-offset')).toBe('0');
+    expect(sent!.headers.get('x-goog-api-key'), 'the key stays off the returned URL').toBeNull();
+    expect([...sent!.bytes]).toEqual([37, 80, 68, 70, 45]);
+  });
+
+  it.each([
+    ['the start request fails', { failStart: 503 }, /503/],
+    ['the start reply has no upload URL', { noTarget: true }, /x-goog-upload-url/],
+    ['the file is still processing', { state: 'PROCESSING' }, /PROCESSING/],
+  ])('throws when %s, so a Workflow step retries', async (_name, script, message) => {
+    const ai = createAiClient(app(), fakeGateway([], script).fetch);
+    await expect(ai.upload('ocr', file([1, 2, 3]))).rejects.toThrow(message);
+  });
+
+  it('throws in demo mode without contacting the gateway', async () => {
+    const gateway = fakeGateway([]);
+    await expect(createAiClient(app(true), gateway.fetch).upload('ocr', file([1]))).rejects.toThrow(OFFLINE_MESSAGE);
+    expect(gateway.uploads).toHaveLength(0);
+  });
+
+  it('throws for a step whose route has no upload', async () => {
+    const ai = createAiClient(app(), fakeGateway([]).fetch);
+    await expect(ai.upload('lesson', file([1]))).rejects.toThrow(/gemini-native/);
+  });
+});
