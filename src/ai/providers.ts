@@ -8,22 +8,26 @@ import type {
   Lesson,
   LessonSlug,
   OptionId,
+  PageFlag,
   QuizItem,
   QuizItemId,
   SourceDoc,
 } from '~/domain';
 import type { AiOutcome } from './client';
 
+/** One source as the browser pre-scan saw it: its per-page plain text and flags. */
 export interface IngestInput {
+  sha256: string;
   title: string;
   url: string | null;
   license: string;
-  sha256: string;
-  pdfKey: string;
-  browserPages: readonly { page: number; text: string; flags: readonly string[] }[];
+  pages: readonly { page: number; text: string; flags: PageFlag[] }[];
 }
 export interface SourceIngestor {
-  ingest(input: IngestInput): Promise<AiOutcome<SourceDoc>>;
+  /** Gemini reads the PDF in R2 (`pdf/{sha256}`). Throws when the upload or the request fails. */
+  ocr(input: IngestInput): Promise<AiOutcome<SourceDoc>>;
+  /** The fallback: chunk the browser's text. No model call. */
+  plainText(input: IngestInput): SourceDoc;
 }
 
 export interface OutlineLesson {
@@ -32,10 +36,30 @@ export interface OutlineLesson {
   prerequisites: LessonSlug[];
   allowedCites: ChunkId[];
 }
+export interface Outline {
+  title: string;
+  summary: string;
+  tags: string[];
+  lessons: OutlineLesson[];
+}
 export interface Generator {
-  outline(input: { sources: readonly SourceDoc[]; background: Background; prerequisitesNote: string | null }): Promise<AiOutcome<OutlineLesson[]>>;
-  lesson(input: { outline: OutlineLesson; chunks: readonly Chunk[]; background: Background }): Promise<AiOutcome<Block[]>>;
-  quiz(input: { lesson: Omit<Lesson, 'quiz'>; chunks: readonly Chunk[] }): Promise<AiOutcome<QuizItem[]>>;
+  outline(input: {
+    sources: readonly SourceDoc[];
+    background: Background;
+    prerequisitesNote: string | null;
+    /** The job id. A retried step gets the cached answer and a recompile gets a fresh one. */
+    nonce: string;
+  }): Promise<AiOutcome<Outline>>;
+  /** `chunks` are the outline lesson's allowed chunks. */
+  lesson(input: {
+    outline: OutlineLesson;
+    chunks: readonly Chunk[];
+    macros: Readonly<Record<string, string>>;
+    background: Background;
+    nonce: string;
+  }): Promise<AiOutcome<Block[]>>;
+  /** `chunks` are the chunks the lesson cites. */
+  quiz(input: { lesson: Omit<Lesson, 'quiz'>; chunks: readonly Chunk[]; nonce: string }): Promise<AiOutcome<QuizItem[]>>;
 }
 
 export interface JudgeInput {
