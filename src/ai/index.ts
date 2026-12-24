@@ -7,6 +7,9 @@ export {
   type DecisionQuestion,
   type DecisionRequest,
   type Prompt,
+  type PromptPart,
+  type UploadedFile,
+  type UploadRequest,
   OFFLINE_MESSAGE,
   createAiClient,
 } from './client';
@@ -18,6 +21,7 @@ export {
   type ExplainInput,
   type IngestInput,
   type JudgeInput,
+  type Outline,
   type OutlineLesson,
   type JudgeOutput,
   type Providers,
@@ -25,4 +29,6 @@ export {
 } from './providers';
 export type { TokenUsage } from '~/domain';
 export { createJudge } from './judge';
+export { createGenerator } from './generator';
+export { createIngestor } from './ingest';
 export { fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from './fakes';
