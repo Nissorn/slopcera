@@ -20,7 +20,7 @@ interface Errors {
   errors?: { path: string; message: string }[];
 }
 
-// Not `ParentNode`: the Workers types shadow it with the HTMLRewriter shape.
+// The Workers types merge an HTMLRewriter `Element` into the DOM one, so its `append` clashes and no element assigns to `ParentNode`.
 type Scope = { querySelector<E extends Element>(selector: string): E | null };
 const q = <T extends HTMLElement>(root: Scope, selector: string) => root.querySelector<T>(selector)!;
 
