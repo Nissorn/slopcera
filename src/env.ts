@@ -3,6 +3,7 @@ import { ModelRegistry } from '~/ai';
 
 const RawEnv = z.object({
   DB: z.custom<D1Database>((v) => typeof v === 'object' && v !== null, 'DB binding is missing'),
+  BUCKET: z.custom<R2Bucket>((v) => typeof v === 'object' && v !== null, 'BUCKET binding is missing'),
   DEMO_MODE: z.enum(['true', 'false']).default('false'),
   /** Cloudflare delivers JSON vars as objects and `.dev.vars` or dashboard text vars as strings. */
   MODEL_REGISTRY: z
@@ -12,6 +13,7 @@ const RawEnv = z.object({
 
 export interface AppEnv {
   db: D1Database;
+  bucket: R2Bucket;
   demoMode: boolean;
   registry: ModelRegistry;
   secret(name: string): string;
@@ -27,6 +29,7 @@ export function appEnv(raw: unknown): AppEnv {
   const secrets = raw as Record<string, unknown>;
   const app: AppEnv = {
     db: vars.DB,
+    bucket: vars.BUCKET,
     demoMode: vars.DEMO_MODE === 'true',
     registry: vars.MODEL_REGISTRY,
     secret(name) {

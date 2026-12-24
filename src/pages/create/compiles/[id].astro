@@ -1,0 +1,130 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { appEnv } from '~/env';
+import Base from '~/layouts/Base.astro';
+import { barScale, jobProgress } from '~/reader/compile-view';
+import { readCompileJob } from '~/store';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+import '~/styles/creator.css';
+
+export const prerender = false;
+
+const here = Astro.url.pathname;
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath(here), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const job = await readCompileJob(app.db, user.id, Astro.params.id ?? '');
+if (!job) Astro.response.status = 404;
+const progress = job ? jobProgress(job) : null;
+const lesson = job?.kind === 'lesson';
+const retry = job?.course && lesson ? `/create/${job.course.slug}/${job.lesson}/` : lesson ? '/create/' : '/create/new';
+---
+<Base title={`${progress?.headline ?? 'Not found'} · Slopsera`} user={user}>
+  <main class="learn studio job" data-job={job?.id} data-status={job?.status} data-kind={job?.kind}>
+    {!job || !progress ? (
+      <p>No compile of yours has this address. <a class="link" href="/create/">Back to the creator studio</a></p>
+    ) : (
+      <>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/create/">Creator studio</a><span aria-hidden="true">›</span>
+          <span>{lesson ? 'Recompile a lesson' : 'Compile a course'}</span>
+        </nav>
+        <div>
+          <h1 class="page-title" data-headline>{progress.headline}</h1>
+          <p class="muted job-subject">
+            {lesson
+              ? <>Lesson <code>{job.lesson}</code>{job.course && <> of {job.course.title}</>}. Only this lesson's text, quiz, and slop check change.</>
+              : <>The page keeps working if you close this tab. Come back to <code>{here}</code> any time.</>}
+          </p>
+        </div>
+
+        <section class="card pad job-card" aria-label="Progress">
+          <div class="job-bar" role="progressbar" aria-label="Compile progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress.fraction * 100)}>
+            <span style={`transform: scaleX(${barScale(progress.fraction)})`}></span>
+          </div>
+          <ol class="phases">
+            {progress.phases.map((p) => (
+              <li data-phase={p.phase} data-state={p.state} aria-current={p.state === 'current' ? 'step' : undefined}>
+                <span class="dot" aria-hidden="true"></span>
+                <span class="name">{p.label}</span>
+                <span class="detail" data-detail>{p.detail}</span>
+              </li>
+            ))}
+          </ol>
+          <p class="job-note" role="status" data-note data-tone={job.status} hidden={progress.note === null}>{progress.note}</p>
+          <div class="job-actions">
+            <a class="btn primary" data-review href={job.review ?? '#'} hidden={!job.review}>{lesson ? 'Back to the lesson report' : 'Open the review page'}</a>
+            <a class="btn" data-retry href={retry} hidden={job.status !== 'failed'}>{lesson ? 'Back to the lesson' : 'Start over'}</a>
+          </div>
+        </section>
+        <noscript><p class="muted">This page does not update itself without JavaScript. Reload it to see the latest step.</p></noscript>
+      </>
+    )}
+  </main>
+  <script>
+    import { barScale, jobProgress } from '~/reader/compile-view';
+    import type { CompileJobView } from '~/domain';
+
+    const root = document.querySelector<HTMLElement>('main.job[data-job]');
+    if (root) {
+      const id = root.dataset.job!;
+      const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+      const REDIRECT_MS = 1500;
+      let redirecting = false;
+
+      const render = (job: CompileJobView) => {
+        const p = jobProgress(job);
+        root.dataset.status = job.status;
+        $('[data-headline]').textContent = p.headline;
+        document.title = `${p.headline} · Slopsera`;
+        const bar = $('.job-bar');
+        bar.setAttribute('aria-valuenow', String(Math.round(p.fraction * 100)));
+        $('.job-bar span').style.transform = `scaleX(${barScale(p.fraction)})`;
+        for (const phase of p.phases) {
+          const li = $(`[data-phase="${phase.phase}"]`);
+          li.dataset.state = phase.state;
+          if (phase.state === 'current') li.setAttribute('aria-current', 'step');
+          else li.removeAttribute('aria-current');
+          li.querySelector('[data-detail]')!.textContent = phase.detail ?? '';
+        }
+        const note = $('[data-note]');
+        note.dataset.tone = job.status;
+        note.textContent = p.note;
+        note.hidden = p.note === null;
+        const review = $<HTMLAnchorElement>('[data-review]');
+        review.hidden = !job.review;
+        if (job.review) review.href = job.review;
+        $('[data-retry]').hidden = job.status !== 'failed';
+        if (job.review && !redirecting) {
+          redirecting = true;
+          setTimeout(() => location.assign(job.review!), REDIRECT_MS);
+        }
+      };
+
+      const fetchJob = async (): Promise<CompileJobView | null> => {
+        try {
+          const res = await fetch(`/api/create/compiles/${id}`, { headers: { accept: 'application/json' } });
+          if (res.status === 401 || res.status === 404) location.reload();
+          return res.ok ? ((await res.json()) as CompileJobView) : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const poll = async () => {
+        const job = await fetchJob();
+        if (job) render(job);
+        if (!job || job.status === 'running' || job.status === 'paused') setTimeout(poll, 3000);
+      };
+
+      if (root.dataset.status === 'running' || root.dataset.status === 'paused') setTimeout(poll, 3000);
+      else if (root.dataset.status === 'ready' && !$('[data-review]').hidden) {
+        redirecting = true;
+        setTimeout(() => location.assign($<HTMLAnchorElement>('[data-review]').href), REDIRECT_MS);
+      }
+    }
+  </script>
+</Base>

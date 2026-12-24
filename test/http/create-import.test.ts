@@ -88,6 +88,15 @@ describe('importing a course as JSON', () => {
     expect((await other.json<{ errors: { path: string }[] }>()).errors[0]!.path).toBe('meta.slug');
   });
 
+  it.each(['new', 'compiles'])('refuses the slug %s, which a creator page owns, and says why', async (slug) => {
+    const sid = await creator();
+    const res = await importCourse(sid, draftCourse(slug));
+    expect(res.status).toBe(400);
+    const { errors } = await res.json<{ errors: { path: string; message: string }[] }>();
+    expect(errors).toEqual([{ path: 'meta.slug', message: expect.stringContaining('reserved') }]);
+    expect(await scan(await (await get('/create/', sid)).text(), `[data-course-slug="${slug}"]`)).toHaveLength(0);
+  });
+
   it('refuses a stored source doc whose chunks differ, at the chunk that differs', async () => {
     const seedDoc = structuredClone(seedCourses()[0]!.sources[0]!);
     seedDoc.chunks[1]!.md = 'A different passage.';

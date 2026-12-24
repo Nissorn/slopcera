@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
-import { STATE_LABEL, STAT_TILES, blockerText, gateChips } from '~/reader/creator-view';
+import { PLAIN_TEXT_NOTE, STATE_LABEL, STAT_TILES, blockerText, gateChips } from '~/reader/creator-view';
 import CreatorInbox from '~/components/CreatorInbox.astro';
 import { courseReview, creatorInbox } from '~/store';
 import '~/styles/lesson.css';
@@ -22,6 +22,7 @@ if (!review) Astro.response.status = 404;
 const blockers = review?.blockers ?? [];
 const chips = gateChips(blockers);
 const open = review?.gate.open === true && review.draft;
+const plainText = review?.sources.filter((s) => s.ingest === 'plain-text') ?? [];
 const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.slug) ?? [];
 ---
 <Base title={`${review?.meta.title ?? 'Not found'} · Creator studio`} user={user}>
@@ -54,6 +55,16 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
             </small>
           </form>
         </div>
+
+        {plainText.length > 0 && (
+          <section class="card pad data-warning" aria-label="Sources built from plain text">
+            <ul class="plain-text-sources">
+              {plainText.map((s) => (
+                <li data-source={s.id}><strong>{s.title}</strong> {PLAIN_TEXT_NOTE}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div class="stat-tiles">
           {STAT_TILES.map((t) => (

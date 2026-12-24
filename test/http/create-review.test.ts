@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { app, json, signIn } from '../support';
-import { SENTENCE, STEM, accept, check, draftCourse, editBlock, get, html, importAs, importCourse, lessonPath, lessonStates, publish, publishCourse, revOf, setYoutube } from './creator';
+import { DOC, type DraftJson, SENTENCE, STEM, accept, check, draftCourse, editBlock, get, html, importAs, importCourse, lessonPath, lessonStates, publish, publishCourse, revOf, setYoutube } from './creator';
 import { enrollForm, enrolledCourse } from './learner';
 import { attr, page, scan } from './page';
 
@@ -302,5 +302,41 @@ describe('a new version of a published course', () => {
     const creator = await publishedCourse('forked');
     expect((await editBlock(creator, 'forked', 'two', 'note', 'Momentum helps a lot.')).status).toBe(303);
     expect(await lessonStates(creator, 'forked')).toEqual({ one: 'fresh', two: 'stale' });
+  });
+});
+
+describe('a course built from a PDF’s plain text', () => {
+  const NOTE = "Built from the PDF's plain text because the PDF reader was unavailable. Equations and tables may be missing or garbled.";
+  const plainTextCourse = (slug: string, ingest: string, doc: string) => {
+    const course = JSON.parse(JSON.stringify(draftCourse(slug)).replaceAll(DOC, doc)) as DraftJson;
+    Object.assign(course.sources[0]!, { ingest });
+    return course;
+  };
+
+  it('tells the creator which sources were read as plain text, and says nothing for the others', async () => {
+    const sid = await signIn(google.person());
+    expect((await importCourse(sid, plainTextCourse('plain-review', 'plain-text', 'aaaa0001'))).status).toBe(201);
+    expect((await importCourse(sid, plainTextCourse('read-review', 'gemini', 'aaaa0002'))).status).toBe(201);
+
+    expect((await scan(await html('/create/plain-review/', sid), '.plain-text-sources li', ['data-source'])).map((n) => [n.attrs['data-source'], n.text.replaceAll('&#39;', "'")])).toEqual([
+      ['aaaa0001', `Primer ${NOTE}`],
+    ]);
+    expect(await scan(await html('/create/read-review/', sid), '.plain-text-sources')).toEqual([]);
+  });
+
+  it('tags the source for learners once the course is published', async () => {
+    const sid = await signIn(google.person());
+    expect((await importCourse(sid, plainTextCourse('plain-learn', 'plain-text', 'aaaa0003'))).status).toBe(201);
+    expect((await importCourse(sid, plainTextCourse('read-learn', 'gemini', 'aaaa0004'))).status).toBe(201);
+    for (const slug of ['plain-learn', 'read-learn']) {
+      await check(sid, slug, 'one');
+      await check(sid, slug, 'two');
+      await accept(sid, slug, 'two', 'note#s0', 'Background fact.');
+      expect((await publish(sid, slug)).status).toBe(303);
+    }
+
+    const tags = async (slug: string) => (await scan((await page(`/courses/${slug}/one/`)).html, '.source-chunk .source-tag')).map((t) => t.text);
+    expect(await tags('plain-learn')).toEqual(['From plain text', 'From plain text']);
+    expect(await tags('read-learn')).toEqual([]);
   });
 });

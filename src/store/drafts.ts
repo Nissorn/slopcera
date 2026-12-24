@@ -1,13 +1,19 @@
-import type { Judge } from '~/ai';
+import type { Judge, OutlineLesson } from '~/ai';
 import {
+  type Background,
+  type Block,
+  type Chunk,
   type ChunkId,
   type ClaimId,
+  CourseId,
   type CourseMeta,
   type DraftCourse,
-  type Lesson,
+  Lesson,
   type LessonSlug,
   type LessonVerification,
   type OptionId,
+  type QuizItem,
+  type SourceDoc,
   type VerificationCounts,
   equationClaimId,
   lessonRowId,
@@ -19,6 +25,7 @@ import {
   type Acceptance,
   type Blocker,
   type GateResult,
+  type LessonCheck,
   type LessonState,
   type SchemaError,
   VERIFIER_VERSION,
@@ -69,7 +76,7 @@ interface AcceptRow {
 }
 
 interface Working {
-  courseId: string;
+  courseId: CourseId;
   version: number;
   draft: boolean;
   rev: number;
@@ -127,7 +134,7 @@ async function working(db: D1Database, owner: string, slug: string): Promise<Wor
     .first<CourseRow>();
   if (!row || row.meta_json === null || row.doc_ids_json === null) return null;
   return {
-    courseId: row.id,
+    courseId: CourseId.parse(row.id),
     version: row.version,
     draft: row.published_at === null,
     rev: row.rev,
@@ -220,8 +227,8 @@ interface LessonRead {
   sha: string;
 }
 
-async function readLesson(db: D1Database, courseId: string, version: number, docIdsJson: string, slug: string): Promise<LessonRead | null> {
-  const id = lessonRowId(courseId as never, version, slug as never);
+async function readLesson(db: D1Database, courseId: CourseId, version: number, docIdsJson: string, slug: LessonSlug): Promise<LessonRead | null> {
+  const id = lessonRowId(courseId, version, slug);
   const results = await db.batch([
     ...lessonContentQueries(db, id, docIdsJson),
     db.prepare(`SELECT * FROM lesson_check WHERE lesson_id = ?1`).bind(id),
@@ -275,13 +282,14 @@ export interface CourseReview {
   status: CourseRow['status'];
   publishedVersion: number | null;
   lessons: LessonSummary[];
+  sources: { id: string; title: string; ingest: SourceDoc['ingest'] }[];
   freshCounts: VerificationCounts;
   gate: GateResult;
   blockers: DescribedBlocker[];
 }
 
 async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
-  const [lessons, quiz, checks, accepted] = await db.batch([
+  const [lessons, quiz, checks, accepted, docs] = await db.batch([
     db.prepare(`SELECT * FROM lesson WHERE course_id = ?1 AND version = ?2 ORDER BY position`).bind(w.courseId, w.version),
     db
       .prepare(`SELECT q.* FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id WHERE l.course_id = ?1 AND l.version = ?2 ORDER BY q.lesson_id, q.position`)
@@ -290,6 +298,7 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
       .prepare(`SELECT k.* FROM lesson_check k JOIN lesson l ON l.id = k.lesson_id WHERE l.course_id = ?1 AND l.version = ?2`)
       .bind(w.courseId, w.version),
     db.prepare(`SELECT claim_id, claim_text, reason FROM accepted_claim WHERE course_id = ?1 AND version = ?2`).bind(w.courseId, w.version),
+    db.prepare(`SELECT d.id, d.title, d.ingest FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`).bind(w.docIdsJson),
   ]);
   const quizBy = new Map<string, QuizRow[]>();
   for (const q of all<QuizRow>(quiz!)) quizBy.set(q.lesson_id, [...(quizBy.get(q.lesson_id) ?? []), q]);
@@ -319,6 +328,7 @@ async function reviewOf(db: D1Database, w: Working): Promise<CourseReview> {
       state: state.kind,
       counts: state.kind === 'fresh' ? summarize([state.verification]) : null,
     })),
+    sources: all<{ id: string; title: string; ingest: SourceDoc['ingest'] }>(docs!),
     freshCounts: summarize(fresh),
     gate,
     blockers: gate.open
@@ -392,7 +402,7 @@ export interface LessonReport {
   macros: Record<string, string>;
 }
 
-export async function lessonReport(db: D1Database, owner: string, slug: string, lesson: string): Promise<LessonReport | null> {
+export async function lessonReport(db: D1Database, owner: string, slug: string, lesson: LessonSlug): Promise<LessonReport | null> {
   const w = await working(db, owner, slug);
   if (!w) return null;
   const [read, outline] = await Promise.all([
@@ -411,9 +421,12 @@ export async function lessonReport(db: D1Database, owner: string, slug: string, 
   };
 }
 
-export type CheckResult = { kind: 'checked' } | { kind: 'judge-unavailable'; message: string } | { kind: 'not-found' };
+export type CheckResult =
+  | { kind: 'checked' }
+  | { kind: 'judge-unavailable'; reason: Extract<LessonCheck, { kind: 'judge-unavailable' }>['reason']; message: string }
+  | { kind: 'not-found' };
 
-export async function checkDraftLesson(db: D1Database, judge: Judge, owner: string, slug: string, lesson: string, now: number): Promise<CheckResult> {
+export async function checkDraftLesson(db: D1Database, judge: Judge, owner: string, slug: string, lesson: LessonSlug, now: number): Promise<CheckResult> {
   const w = await working(db, owner, slug);
   const read = w && (await readLesson(db, w.courseId, w.version, w.docIdsJson, lesson));
   if (!read) return { kind: 'not-found' };
@@ -429,9 +442,9 @@ export async function checkDraftLesson(db: D1Database, judge: Judge, owner: stri
     );
   } catch (e) {
     console.error('lesson check failed', e);
-    return { kind: 'judge-unavailable', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
+    return { kind: 'judge-unavailable', reason: 'offline', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
   }
-  if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', message: outcome.message };
+  if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', reason: outcome.reason, message: outcome.message };
   await db
     .prepare(
       `INSERT INTO lesson_check (lesson_id, input_sha, report_json, judge_json, checked_at) VALUES (?1, ?2, ?3, ?4, ?5)
@@ -496,14 +509,82 @@ async function ensureDraft(db: D1Database, owner: string, slug: string): Promise
 const bumpRev = (w: Working) =>
   stmt(`UPDATE course_version SET rev = rev + 1 WHERE course_id = ?1 AND version = ?2 AND published_at IS NULL`, w.courseId, w.version);
 
+export interface LessonContext {
+  background: Background;
+  outline: OutlineLesson;
+  chunks: Chunk[];
+  macros: Record<string, string>;
+}
+
+export async function draftLessonContext(db: D1Database, owner: string, slug: string, lesson: LessonSlug): Promise<LessonContext | null> {
+  const w = await working(db, owner, slug);
+  if (!w) return null;
+  const content = lessonContent(await db.batch(lessonContentQueries(db, lessonRowId(w.courseId, w.version, lesson), w.docIdsJson)));
+  if (!content) return null;
+  const allowedCites: ChunkId[] = JSON.parse(content.row.allowed_cites_json);
+  const allowed = new Set<string>(allowedCites);
+  return {
+    background: w.meta.targetBackground,
+    outline: { slug: content.row.slug as LessonSlug, title: content.row.title, prerequisites: JSON.parse(content.row.prerequisites_json), allowedCites },
+    chunks: [...content.passages.values()].map((p) => p.chunk).filter((c) => allowed.has(c.id)),
+    macros: content.macros,
+  };
+}
+
+/** Replaces the blocks and quiz of one lesson. Other lessons keep their content and their check rows, so only this lesson turns stale. */
+export async function replaceDraftLesson(
+  db: D1Database,
+  owner: string,
+  slug: string,
+  lesson: LessonSlug,
+  content: { blocks: Block[]; quiz: QuizItem[] },
+  now: number,
+): Promise<EditResult> {
+  const current = await working(db, owner, slug);
+  const row = current && (await db.prepare(`SELECT * FROM lesson WHERE id = ?1`).bind(lessonRowId(current.courseId, current.version, lesson)).first<LessonRow>());
+  if (!row) return { kind: 'not-found' };
+
+  const next = Lesson.safeParse({ ...toLesson(row, []), ...content });
+  if (!next.success) {
+    return { kind: 'invalid', message: next.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') };
+  }
+  const allowed = new Set<string>(next.data.allowedCites);
+  const outside = [...next.data.blocks.flatMap((b) => b.cites), ...next.data.quiz.flatMap((q) => q.cites)].find((c) => !allowed.has(c));
+  if (outside) return { kind: 'invalid', message: `Chunk ${outside} is outside this lesson's allowed set.` };
+
+  const w = await ensureDraft(db, owner, slug);
+  if (!w) return { kind: 'not-found' };
+  const id = lessonRowId(w.courseId, w.version, lesson);
+  const quizRows = JSON.stringify(
+    next.data.quiz.map((q, position) => ({
+      id: q.id, position, stem: q.stem, options: q.options, correct: q.correct, explanation: q.explanation, cites: q.cites,
+    })),
+  );
+  const [updated] = await runStatements(db, [
+    stmt(`UPDATE lesson SET blocks_json = ?2 WHERE id = ?1`, id, JSON.stringify(next.data.blocks)),
+    stmt(`DELETE FROM quiz_item WHERE lesson_id = ?1`, id),
+    stmt(
+      `INSERT INTO quiz_item (id, lesson_id, position, stem, options_json, correct, explanation, cites_json)
+       SELECT ?1 || '#' || json_extract(value, '$.id'), ?1, json_extract(value, '$.position'), json_extract(value, '$.stem'),
+              json_extract(value, '$.options'), json_extract(value, '$.correct'), json_extract(value, '$.explanation'),
+              json_extract(value, '$.cites')
+         FROM json_each(?2)`,
+      id, quizRows,
+    ),
+    stmt(`UPDATE course SET updated_at = ?2 WHERE id = ?1`, w.courseId, now),
+    bumpRev(w),
+  ]);
+  return updated!.meta.changes > 0 ? { kind: 'ok' } : { kind: 'not-found' };
+}
+
 const BLOCK_FIELD = { prose: 'md', equation: 'latex', code: 'code' } as const;
 
-export async function editBlock(db: D1Database, owner: string, slug: string, lesson: string, blockId: string, text: string): Promise<EditResult> {
+export async function editBlock(db: D1Database, owner: string, slug: string, lesson: LessonSlug, blockId: string, text: string): Promise<EditResult> {
   const value = text.replaceAll('\r\n', '\n').trim();
   if (value === '') return { kind: 'invalid', message: 'A block cannot be empty.' };
   const w = await ensureDraft(db, owner, slug);
   if (!w) return { kind: 'not-found' };
-  const id = lessonRowId(w.courseId as never, w.version, lesson as never);
+  const id = lessonRowId(w.courseId, w.version, lesson);
   const row = await db.prepare(`SELECT blocks_json FROM lesson WHERE id = ?1`).bind(id).first<{ blocks_json: string }>();
   if (!row) return { kind: 'not-found' };
   const blocks = JSON.parse(row.blocks_json) as Lesson['blocks'];
@@ -540,19 +621,19 @@ export function youtubeId(url: string): string | null {
   return id && YOUTUBE_ID.test(id) ? id : null;
 }
 
-export async function setYoutube(db: D1Database, owner: string, slug: string, lesson: string, url: string): Promise<EditResult> {
+export async function setYoutube(db: D1Database, owner: string, slug: string, lesson: LessonSlug, url: string): Promise<EditResult> {
   const id = url.trim() === '' ? null : youtubeId(url);
   if (id === null && url.trim() !== '') {
     return { kind: 'invalid', message: 'Paste a YouTube link: youtu.be/…, youtube.com/watch?v=…, /embed/…, or /shorts/….' };
   }
   const w = await ensureDraft(db, owner, slug);
   if (!w) return { kind: 'not-found' };
-  const row = lessonRowId(w.courseId as never, w.version, lesson as never);
+  const row = lessonRowId(w.courseId, w.version, lesson);
   const [res] = await runStatements(db, [stmt(`UPDATE lesson SET youtube_id = ?2 WHERE id = ?1`, row, id), bumpRev(w)]);
   return res!.meta.changes > 0 ? { kind: 'ok' } : { kind: 'not-found' };
 }
 
-export async function acceptClaim(db: D1Database, owner: string, slug: string, lesson: string, claim: string, reason: string, now: number): Promise<EditResult> {
+export async function acceptClaim(db: D1Database, owner: string, slug: string, lesson: LessonSlug, claim: string, reason: string, now: number): Promise<EditResult> {
   const why = reason.trim();
   if (why === '') return { kind: 'invalid', message: 'Write why this sentence may stay without a source.' };
   if (why.length > 500) return { kind: 'invalid', message: 'Keep the reason under 500 characters.' };
@@ -578,7 +659,7 @@ export async function acceptClaim(db: D1Database, owner: string, slug: string, l
       `INSERT INTO accepted_claim (course_id, version, claim_id, reason, accepted_at, claim_text) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
        ON CONFLICT(course_id, version, claim_id) DO UPDATE SET reason = excluded.reason, accepted_at = excluded.accepted_at,
          claim_text = excluded.claim_text`,
-      w.courseId, w.version, qualifiedClaimId(lesson as LessonSlug, claim as ClaimId), why, now, text,
+      w.courseId, w.version, qualifiedClaimId(lesson, claim as ClaimId), why, now, text,
     ),
     bumpRev(w),
   ]);

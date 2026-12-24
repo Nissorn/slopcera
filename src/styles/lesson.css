@@ -613,6 +613,14 @@ main.learn {
   text-decoration: underline;
 }
 
+.source-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--warn);
+  background: var(--warnb);
+}
+
 .source-text {
   border-left: 3px solid var(--border);
   padding-left: 10px;
