@@ -103,11 +103,19 @@ interface FlagRow {
   version: number;
 }
 
-const FLAGS_OF_COURSE = `SELECT f.id, f.lesson_id, f.quiz_item_id, f.block_id, f.claim_id, f.kind, f.note, f.quote, f.created_at, f.status,
-                                f.resolved_at, f.resolution_note, f.reopened_lesson_id, l.slug, l.title, l.version
-                           FROM flag f JOIN lesson l ON l.id = f.lesson_id
-                          WHERE l.course_id = ?1
-                          ORDER BY f.status <> 'open', COALESCE(f.resolved_at, f.created_at) DESC, f.rowid DESC`;
+/** Each of the open and the resolved groups is cut to this many rows, newest first, so resolutions can never push open flags out. */
+export const FLAGS_PER_STATUS = 50;
+
+const FLAGS_OF_COURSE = `SELECT * FROM (
+                          SELECT f.id, f.lesson_id, f.quiz_item_id, f.block_id, f.claim_id, f.kind, f.note, f.quote, f.created_at, f.status,
+                                 f.resolved_at, f.resolution_note, f.reopened_lesson_id, l.slug, l.title, l.version, f.rowid AS seq,
+                                 ROW_NUMBER() OVER (PARTITION BY f.status = 'open' ORDER BY COALESCE(f.resolved_at, f.created_at) DESC, f.rowid DESC) AS n
+                            FROM flag f JOIN lesson l ON l.id = f.lesson_id
+                           WHERE l.course_id = ?1)
+                         WHERE n <= ?2
+                         ORDER BY status <> 'open', COALESCE(resolved_at, created_at) DESC, seq DESC`;
+
+const flagsOfCourse = (db: D1Database, courseSlug: string) => db.prepare(FLAGS_OF_COURSE).bind(courseSlug, FLAGS_PER_STATUS);
 
 function toFlagView(r: FlagRow): FlagView | null {
   const target = flagTargetFrom(r.lesson_id, { blockId: r.block_id, claimId: r.claim_id, quizItemId: r.quiz_item_id });
@@ -125,11 +133,11 @@ function toFlagView(r: FlagRow): FlagView | null {
 
 const flagViews = (rows: readonly FlagRow[]) => rows.flatMap((r) => toFlagView(r) ?? []);
 
-/** Public: every flag on any version of a published course, open first, then resolved newest first. Null for an unknown course. */
+/** Public: the flags on any version of a published course, open first, then resolved newest first, each group capped at `FLAGS_PER_STATUS`. Null for an unknown course. */
 export async function courseFlags(db: D1Database, courseSlug: string): Promise<FlagView[] | null> {
   const [course, flags] = await db.batch([
     db.prepare(`SELECT 1 FROM course WHERE id = ?1 AND status = 'published'`).bind(courseSlug),
-    db.prepare(FLAGS_OF_COURSE).bind(courseSlug),
+    flagsOfCourse(db, courseSlug),
   ]);
   return first(course!) ? flagViews(all<FlagRow>(flags!)) : null;
 }
@@ -143,7 +151,7 @@ export interface CreatorInbox {
 export async function creatorInbox(db: D1Database, owner: string, courseSlug: string): Promise<CreatorInbox | null> {
   const [course, flags, suggestions] = await db.batch([
     db.prepare(`SELECT 1 FROM course WHERE id = ?1 AND owner_user_id = ?2`).bind(courseSlug, owner),
-    db.prepare(FLAGS_OF_COURSE).bind(courseSlug),
+    flagsOfCourse(db, courseSlug),
     db
       .prepare(
         `SELECT p.id, p.kind, p.anchor_block_id, p.md, p.quote, p.suggested_at, p.suggestion_resolution, u.display_name, l.slug, l.title, l.version

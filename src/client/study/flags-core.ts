@@ -33,11 +33,11 @@ export function flagHref(course: string, flag: Pick<FlagView, 'lessonSlug' | 'ta
   return `/courses/${course}/${flag.lessonSlug}/#${hash}`;
 }
 
-/** Open flags first, then resolutions with the newest on top. Each list is cut to `limit`. */
-export function splitFlags(flags: readonly FlagView[], limit = 50): { open: FlagView[]; resolved: Extract<FlagView, { status: 'accepted' | 'rejected' }>[] } {
+/** Open flags first, then resolutions with the newest on top. */
+export function splitFlags(flags: readonly FlagView[]): { open: FlagView[]; resolved: Extract<FlagView, { status: 'accepted' | 'rejected' }>[] } {
   const open = flags.filter((f) => f.status === 'open').sort((a, b) => b.createdAt - a.createdAt);
   const resolved = flags
     .filter((f): f is Extract<FlagView, { status: 'accepted' | 'rejected' }> => f.status !== 'open')
     .sort((a, b) => b.resolvedAt - a.resolvedAt);
-  return { open: open.slice(0, limit), resolved: resolved.slice(0, limit) };
+  return { open, resolved };
 }

@@ -44,11 +44,6 @@ describe('splitFlags', () => {
     expect(open.map((f) => f.id)).toEqual(['new-open', 'old-open']);
     expect(resolved.map((f) => f.id)).toEqual(['acc', 'rej']);
   });
-
-  it('cuts each list to the limit', () => {
-    expect(splitFlags(flags, 1).open.map((f) => f.id)).toEqual(['new-open']);
-    expect(splitFlags(flags, 1).resolved.map((f) => f.id)).toEqual(['acc']);
-  });
 });
 
 describe('failureText', () => {

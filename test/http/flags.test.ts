@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FlagView, NewFlag } from '~/domain';
 import { appEnv } from '~/env';
-import { reopenLesson, resolveFlag } from '~/store';
+import { FLAGS_PER_STATUS, reopenLesson, resolveFlag } from '~/store';
 import { stmt } from '~/store/statements';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
@@ -174,6 +174,37 @@ describe('filing a flag', () => {
 
     expect((await resolve(creator, 'flag-cap', first, { decision: 'reject', note: '' })).status).toBe(303);
     expect((await file(learner, sentence('flag-cap', 'intro#s1'))).status, 'a resolved flag frees a slot').toBe(201);
+  });
+});
+
+describe('the public flag list on a course with many flags', () => {
+  const seed = (slug: string, status: 'open' | 'rejected', count: number, firstAt: number) =>
+    env.DB.batch(
+      Array.from({ length: count }, (_, i) =>
+        env.DB
+          .prepare(`INSERT INTO flag (id, lesson_id, block_id, kind, note, status, created_at, resolved_at) VALUES (?1, ?2, 'intro', 'other', ?3, ?4, ?5, ?6)`)
+          .bind(`${slug}-${status}-${i}`, ref(slug), `${status} ${i}`, status, firstAt + i, status === 'open' ? null : firstAt + i),
+      ),
+    );
+
+  it('returns every open flag when newer resolved flags outnumber the cap', async () => {
+    await community('flag-many-resolved');
+    await seed('flag-many-resolved', 'open', 3, 1_000);
+    await seed('flag-many-resolved', 'rejected', FLAGS_PER_STATUS + 10, 10_000);
+    const flags = await publicFlags('flag-many-resolved');
+    expect(flags.filter((f) => f.status === 'open').map((f) => f.note)).toEqual(['open 2', 'open 1', 'open 0']);
+    const resolved = flags.filter((f) => f.status === 'rejected');
+    expect(resolved).toHaveLength(FLAGS_PER_STATUS);
+    expect(resolved[0]!.note, 'the newest resolution is kept').toBe(`rejected ${FLAGS_PER_STATUS + 9}`);
+  });
+
+  it('keeps the newest open flags when there are more than the cap, and bounds the response', async () => {
+    await community('flag-many-open');
+    await seed('flag-many-open', 'open', FLAGS_PER_STATUS + 5, 1_000);
+    const flags = await publicFlags('flag-many-open');
+    expect(flags).toHaveLength(FLAGS_PER_STATUS);
+    expect(flags[0]!.note).toBe(`open ${FLAGS_PER_STATUS + 4}`);
+    expect(flags.at(-1)!.note).toBe('open 5');
   });
 });
 
