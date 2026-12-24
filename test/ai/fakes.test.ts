@@ -42,7 +42,7 @@ describe('scripted fakes', () => {
     const gen = scriptedGenerator({ outline: { title: 't', summary: 's', tags: ['x'], lessons: [] }, lessons: { [lesson!.slug]: lesson!.blocks }, quizzes: { [lesson!.slug]: lesson!.quiz } });
     const input = {
       outline: { slug: lesson!.slug, title: 't', prerequisites: [], allowedCites: [] },
-      chunks: [],
+      allowedChunks: [],
       macros: {},
       background: 'cs' as const,
       nonce: 'job-1',

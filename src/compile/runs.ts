@@ -36,7 +36,7 @@ const modelCtx = (ctx: RunContext, job: CompileJob, step: CompileStep) => ({
   db: ctx.app.db,
   jobId: job.id,
   ai: ctx.ai,
-  before: progress(ctx, job, step),
+  beforeAttempt: progress(ctx, job, step),
 });
 
 const SLUG_MAX = 80;
@@ -121,7 +121,7 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
       await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: i, total }), `lesson:${lesson.slug}`, async (ai) =>
         createGenerator(ai).lesson({
           outline: lesson,
-          chunks: await readChunks(db, lesson.allowedCites),
+          allowedChunks: await readChunks(db, lesson.allowedCites),
           macros: await readMacros(db, docIds),
           background: input.background,
           nonce: job.id,
@@ -136,7 +136,7 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
       await modelStep<QuizItem[]>(modelCtx(ctx, job, { phase: 'quizzes', done: i, total }), `quiz:${lesson.slug}`, async (ai) =>
         createGenerator(ai).quiz({
           lesson: { ...lesson, youtubeId: null, blocks: blocks[i]! },
-          chunks: await readChunks(db, lesson.allowedCites),
+          citedChunks: await readChunks(db, lesson.allowedCites),
           nonce: job.id,
         }),
       ),
@@ -183,11 +183,11 @@ export async function runLesson(ctx: RunContext, job: LessonJob): Promise<void> 
 
   const blocks = await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: 0, total: 1 }), `lesson:${lesson}`, async (ai) => {
     const c = await context();
-    return createGenerator(ai).lesson({ outline: c.outline, chunks: c.chunks, macros: c.macros, background: c.background, nonce: job.id });
+    return createGenerator(ai).lesson({ outline: c.outline, allowedChunks: c.chunks, macros: c.macros, background: c.background, nonce: job.id });
   });
   const quiz = await modelStep<QuizItem[]>(modelCtx(ctx, job, { phase: 'quizzes', done: 0, total: 1 }), `quiz:${lesson}`, async (ai) => {
     const c = await context();
-    return createGenerator(ai).quiz({ lesson: { ...c.outline, youtubeId: null, blocks }, chunks: c.chunks, nonce: job.id });
+    return createGenerator(ai).quiz({ lesson: { ...c.outline, youtubeId: null, blocks }, citedChunks: c.chunks, nonce: job.id });
   });
 
   await ctx.step.do('replace', STEP_RETRIES, async () => {

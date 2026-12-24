@@ -59,4 +59,5 @@ export function jobProgress(job: View): JobProgress {
 }
 
 /** A running job with nothing finished still shows a sliver of the bar, so it does not look idle. */
-export const barScale = (fraction: number): number => Math.max(fraction, 0.04);
+const MIN_VISIBLE_FRACTION = 0.04;
+export const barScale = (fraction: number): number => Math.max(fraction, MIN_VISIBLE_FRACTION);

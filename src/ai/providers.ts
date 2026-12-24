@@ -50,16 +50,14 @@ export interface Generator {
     /** The job id. A retried step gets the cached answer and a recompile gets a fresh one. */
     nonce: string;
   }): Promise<AiOutcome<Outline>>;
-  /** `chunks` are the outline lesson's allowed chunks. */
   lesson(input: {
     outline: OutlineLesson;
-    chunks: readonly Chunk[];
+    allowedChunks: readonly Chunk[];
     macros: Readonly<Record<string, string>>;
     background: Background;
     nonce: string;
   }): Promise<AiOutcome<Block[]>>;
-  /** `chunks` are the chunks the lesson cites. */
-  quiz(input: { lesson: Omit<Lesson, 'quiz'>; chunks: readonly Chunk[]; nonce: string }): Promise<AiOutcome<QuizItem[]>>;
+  quiz(input: { lesson: Omit<Lesson, 'quiz'>; citedChunks: readonly Chunk[]; nonce: string }): Promise<AiOutcome<QuizItem[]>>;
 }
 
 export interface JudgeInput {

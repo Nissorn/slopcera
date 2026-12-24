@@ -113,7 +113,7 @@ describe('lesson', () => {
   const good = blocks(prose('intro', 'Gradient descent follows the negative gradient.'), equation('update', 'x_{k+1} = x_k - \\eta \\nabla f(x_k)', 'quoted'));
   const input = {
     outline: { slug: 'update' as never, title: 'The update rule', prerequisites: ['intro' as never], allowedCites: [c0.id, c1.id] },
-    chunks: [c0, c1],
+    allowedChunks: [c0, c1],
     macros: { '\\grad': '\\nabla f' },
     background: 'cs' as const,
   };
@@ -198,7 +198,7 @@ describe('quiz', () => {
       { id: 'update', kind: 'equation', cites: [c1.id], latex: 'x_{k+1} = x_k - \\eta \\nabla f(x_k)', origin: 'quoted' },
     ],
   });
-  const input = { lesson, chunks: [c0, c1] };
+  const input = { lesson, citedChunks: [c0, c1] };
 
   const option = (id: string, text: string, misconception: { note: string; block: string } | null) => ({ id, text, misconception });
   const miss = (block = 'intro') => ({ note: 'Thinks the step goes uphill.', block });

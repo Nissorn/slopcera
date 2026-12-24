@@ -49,7 +49,7 @@ export interface ModelStepContext {
   jobId: string;
   ai: AiClient;
   /** Runs at the start of every attempt, before the model call. */
-  before?: () => Promise<void>;
+  beforeAttempt?: () => Promise<void>;
 }
 
 /**
@@ -61,7 +61,7 @@ export async function modelStep<T>(ctx: ModelStepContext, name: string, call: (a
   for (let attempt = 0; ; attempt++) {
     const stepName = attempt === 0 ? name : `${name}#${attempt}`;
     const result = await ctx.step.do<StepResult>(stepName, STEP_RETRIES, async () => {
-      await ctx.before?.();
+      await ctx.beforeAttempt?.();
       const rec = recording(ctx.ai);
       const out = await call(rec.ai);
       const now = Date.now();
