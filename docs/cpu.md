@@ -55,7 +55,7 @@ Ticket #5 added these routes and the compile Workflow. They also need a deploy a
 
 - `PUT /api/create/uploads/{sha256}`: the session lookup, header checks, one R2 `head`, and a streamed R2 `put`. R2 checks the SHA-256, so the Worker should not hash the body. The streamed copy of up to 30 MB is what to watch.
 - `GET /api/create/arxiv/{id}`: the session lookup, one outbound fetch to arXiv, and the response body streamed to the browser without parsing. The stream of up to 30 MB is what to watch.
-- `POST /api/create/compiles`: `JSON.parse` and the Zod parse of the request with its per-page text (up to a few hundred KB), one write of the page text to R2 per source, one guarded D1 insert, and `Workflow.create`.
+- `POST /api/create/compiles`: `JSON.parse` and the Zod parse of the request with its per-page text (a body of at most 4 MB, usually a few hundred KB), one write of the page text to R2 per source, one guarded D1 insert, and `Workflow.create`.
 - `GET /api/create/compiles/{id}`: one D1 read and a small JSON view.
 - `POST /create/{slug}/{lesson}/recompile`: one D1 read for the lesson, one guarded insert, and `Workflow.create`.
 - `/create/new` and `/create/compiles/{id}` (pages): the session lookup, one or two small D1 reads, and small HTML.

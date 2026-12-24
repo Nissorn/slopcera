@@ -47,12 +47,14 @@ const PAGES = [
 const source = (sha256: string, over: object = {}) => ({ sha256, title: 'Primer', url: null, license: 'CC-BY-4.0', pages: PAGES, ...over });
 const compileBody = (sources: object[]) => ({ background: 'cs', prerequisitesNote: null, sources });
 
-const compile = (cookie: string | null, body: unknown, headers: Record<string, string> = {}) =>
-  app('/api/create/compiles', {
+const compile = (cookie: string | null, body: unknown, headers: Record<string, string> = {}) => {
+  const text = JSON.stringify(body);
+  return app('/api/create/compiles', {
     method: 'POST',
-    headers: { origin: ORIGIN, 'content-type': 'application/json', ...(cookie ? { cookie } : {}), ...headers },
-    body: JSON.stringify(body),
+    headers: { origin: ORIGIN, 'content-type': 'application/json', 'content-length': String(new TextEncoder().encode(text).length), ...(cookie ? { cookie } : {}), ...headers },
+    body: text,
   });
+};
 const view = (cookie: string | null, id: string) => app(`/api/create/compiles/${id}`, cookie ? { headers: { cookie } } : undefined);
 const jobRow = (id: string) =>
   env.DB.prepare(`SELECT owner_user_id, kind, course_id, lesson_slug, input_json FROM compile_job WHERE id = ?1`)
@@ -165,6 +167,36 @@ describe('fetching an arXiv paper', () => {
     expect((await fetchPaper(sid, '2401.01234')).status).toBe(502);
   });
 
+  it('follows up to 3 redirects, and only to https on arxiv.org or export.arxiv.org', async () => {
+    const sid = await creator();
+    const redirect = (location: string) => new Response(null, { status: 302, headers: { location } });
+    const hop = (to: string) => (url: string) => (url === 'https://arxiv.org/pdf/2401.01234' ? redirect(to) : asPdf());
+    for (const to of ['https://export.arxiv.org/pdf/2401.01234', '/pdf/2401.01234v2']) {
+      const urls = arxiv(hop(to));
+      expect((await fetchPaper(sid, '2401.01234')).status, to).toBe(200);
+      expect(urls, to).toHaveLength(2);
+    }
+    for (const to of ['https://evil.example/x.pdf', 'http://arxiv.org/pdf/2401.01234', 'https://arxiv.org.evil.example/x.pdf', 'https://cdn.arxiv.org/x.pdf']) {
+      const urls = arxiv(hop(to));
+      expect((await fetchPaper(sid, '2401.01234')).status, to).toBe(502);
+      expect(urls, `${to} is not requested`).toEqual(['https://arxiv.org/pdf/2401.01234']);
+    }
+    const chain = arxiv((url) => (url.endsWith('/hop3') ? asPdf() : redirect(url.endsWith('/hop2') ? '/hop3' : url.endsWith('/hop1') ? '/hop2' : '/hop1')));
+    expect((await fetchPaper(sid, '2401.01234')).status).toBe(200);
+    expect(chain).toHaveLength(4);
+    const loop = arxiv(() => redirect('/again'));
+    expect((await fetchPaper(sid, '2401.01234')).status).toBe(502);
+    expect(loop, 'the first request and 3 redirects').toHaveLength(4);
+  });
+
+  it('answers 502 when arXiv gives no length for the PDF, or one over 30 MB', async () => {
+    const sid = await creator();
+    arxiv(() => new Response(PAPER, { headers: { 'content-type': 'application/pdf' } }));
+    expect((await fetchPaper(sid, '2401.01234')).status).toBe(502);
+    arxiv(() => new Response(PAPER, { headers: { 'content-type': 'application/pdf', 'content-length': String(30 * 1024 * 1024 + 1) } }));
+    expect((await fetchPaper(sid, '2401.01234')).status).toBe(502);
+  });
+
   it('needs a signed-in creator', async () => {
     const urls = arxiv(asPdf);
     expect((await fetchPaper(null, '2401.01234')).status).toBe(401);
@@ -212,6 +244,20 @@ describe('starting a compile', () => {
     expect((await compile(null, compileBody([source(sha)]))).status).toBe(401);
     expect((await compile(sid, compileBody([source(sha)]), { origin: 'https://evil.example' })).status).toBe(400);
     expect((await compile(sid, compileBody([source(sha)]), { 'content-type': 'text/plain' })).status).toBe(415);
+  });
+
+  it('refuses a body over 4 MB, or one that does not say how long it is, before reading it', async () => {
+    const sid = await creator();
+    const sha = await upload(sid, 'sized');
+    expect((await compile(sid, compileBody([source(sha)]), { 'content-length': String(4 * 1024 * 1024 + 1) })).status).toBe(413);
+    const streamed = new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode(JSON.stringify(compileBody([source(sha)])))), c.close()) });
+    const noLength = await app('/api/create/compiles', {
+      method: 'POST',
+      headers: { origin: ORIGIN, cookie: sid, 'content-type': 'application/json' },
+      body: streamed,
+      duplex: 'half',
+    } as RequestInit);
+    expect(noLength.status).toBe(411);
   });
 
   it('refuses the compile after the daily cap, with how many are left', async () => {

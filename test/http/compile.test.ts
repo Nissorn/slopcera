@@ -43,14 +43,15 @@ const PAGES = [
 ];
 
 async function startCompile(cookie: string, sha: string): Promise<string> {
+  const body = JSON.stringify({
+    background: 'cs',
+    prerequisitesNote: null,
+    sources: [{ sha256: sha, title: 'Primer', url: 'https://example.com/primer.pdf', license: 'CC-BY-4.0', pages: PAGES }],
+  });
   const res = await app('/api/create/compiles', {
     method: 'POST',
-    headers: { origin: ORIGIN, cookie, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      background: 'cs',
-      prerequisitesNote: null,
-      sources: [{ sha256: sha, title: 'Primer', url: 'https://example.com/primer.pdf', license: 'CC-BY-4.0', pages: PAGES }],
-    }),
+    headers: { origin: ORIGIN, cookie, 'content-type': 'application/json', 'content-length': String(new TextEncoder().encode(body).length) },
+    body,
   });
   expect(res.status).toBe(201);
   return ((await res.json()) as { id: string }).id;
