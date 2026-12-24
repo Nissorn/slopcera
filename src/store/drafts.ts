@@ -23,6 +23,7 @@ import {
   type Acceptance,
   type Blocker,
   type GateResult,
+  type LessonCheck,
   type LessonState,
   type SchemaError,
   VERIFIER_VERSION,
@@ -415,7 +416,10 @@ export async function lessonReport(db: D1Database, owner: string, slug: string, 
   };
 }
 
-export type CheckResult = { kind: 'checked' } | { kind: 'judge-unavailable'; message: string } | { kind: 'not-found' };
+export type CheckResult =
+  | { kind: 'checked' }
+  | { kind: 'judge-unavailable'; reason: Extract<LessonCheck, { kind: 'judge-unavailable' }>['reason']; message: string }
+  | { kind: 'not-found' };
 
 export async function checkDraftLesson(db: D1Database, judge: Judge, owner: string, slug: string, lesson: string, now: number): Promise<CheckResult> {
   const w = await working(db, owner, slug);
@@ -433,9 +437,9 @@ export async function checkDraftLesson(db: D1Database, judge: Judge, owner: stri
     );
   } catch (e) {
     console.error('lesson check failed', e);
-    return { kind: 'judge-unavailable', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
+    return { kind: 'judge-unavailable', reason: 'offline', message: 'The judge could not be reached. Nothing was stored; check this lesson again in a minute.' };
   }
-  if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', message: outcome.message };
+  if (outcome.kind === 'judge-unavailable') return { kind: 'judge-unavailable', reason: outcome.reason, message: outcome.message };
   await db
     .prepare(
       `INSERT INTO lesson_check (lesson_id, input_sha, report_json, judge_json, checked_at) VALUES (?1, ?2, ?3, ?4, ?5)
