@@ -296,6 +296,20 @@ describe('a learner with their own key', () => {
     expect(await (await explain(null, block(TEXT, 'intro', { byo: true }))).json()).toMatchObject({ kind: 'prompt' });
   });
 
+  it('hands over the prompt on a miss even when the server has no provider key', async () => {
+    const secrets = env as unknown as Record<string, string | undefined>;
+    const saved = { gemini: secrets.GEMINI_API_KEY, openrouter: secrets.OPENROUTER_API_KEY };
+    delete secrets.GEMINI_API_KEY;
+    delete secrets.OPENROUTER_API_KEY;
+    try {
+      expect(await (await explain(await learner(), block(TEXT, 'intro', { byo: true }))).json()).toMatchObject({ kind: 'prompt' });
+      expect(await (await explain(null, block(TEXT))).json()).toMatchObject({ kind: 'unavailable', reason: 'sign-in' });
+    } finally {
+      secrets.GEMINI_API_KEY = saved.gemini;
+      secrets.OPENROUTER_API_KEY = saved.openrouter;
+    }
+  });
+
   it('still gets a cache hit, and a hit is never metered', async () => {
     compat.primary.push(good());
     await explain(await learner(), block(TEXT));

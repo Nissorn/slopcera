@@ -110,12 +110,12 @@ export async function explainSelection(
   };
 
   const door = req.byo ? closed('byo') : !user ? closed('sign-in') : meter(app.db, user.id, app.registry.limits, now);
+  // A closed door turns every model call away before it leaves the Worker, so it must not need a provider key.
+  const clientEnv = door.verdict() === 'open' ? app : { ...app, secret: () => '' };
   let outcome;
   try {
-    outcome = await createExplainer(createAiClient(app, door.fetch)).explain(input);
+    outcome = await createExplainer(createAiClient(clientEnv, door.fetch)).explain(input);
   } catch (err) {
-    const v = door.verdict();
-    if (v === 'byo' || v === 'sign-in') return turnedAwayBy(v);
     console.error('explain failed', err);
     return unavailable({ reason: 'failed' });
   }
