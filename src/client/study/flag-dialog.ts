@@ -1,7 +1,8 @@
+import { FLAG_KINDS, targetLabel } from '~/domain/plain';
 import type { FlagKind, FlagTarget, LessonRef } from '~/domain/study';
 import { postFlag } from './api';
 import { append, el, signInNotice } from './dom';
-import { FLAG_KINDS, defaultKind, targetLabel } from './flags-core';
+import { defaultKind } from './flags-core';
 import { quoted } from './render';
 
 const MAX_NOTE = 1000;

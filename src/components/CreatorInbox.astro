@@ -1,5 +1,5 @@
 ---
-import type { FlagTarget } from '~/domain';
+import { flagKindLabel, targetLabel } from '~/domain';
 import type { CreatorInbox } from '~/store';
 
 interface Props {
@@ -8,9 +8,6 @@ interface Props {
 }
 const { course, inbox } = Astro.props;
 
-const where = (t: FlagTarget) =>
-  t.kind === 'sentence' ? 'Sentence' : t.kind === 'equation' ? 'Equation' : t.kind === 'quiz' ? 'Quiz question' : 'Block';
-const KIND = { factual: 'Factual error', citation: 'Citation', quiz: 'Quiz', render: 'Rendering', other: 'Other' } as const;
 const SUGGESTION = { open: 'Open', used: 'Used', dismissed: 'Dismissed' } as const;
 const openFlags = inbox.flags.filter((f) => f.status === 'open').length;
 const openSuggestions = inbox.suggestions.filter((s) => s.state === 'open').length;
@@ -27,8 +24,8 @@ const count = (n: number, noun: string) => `${n} open ${noun}${n === 1 ? '' : 's
       {inbox.flags.map((f) => (
         <li data-flag-id={f.id} data-status={f.status}>
           <div class="inbox-meta">
-            <b>{where(f.target)}</b> in <a class="link" href={`/create/${course}/${f.lessonSlug}/`}>{f.lessonTitle}</a>{' '}
-            <span class="muted">· version {f.version} · {KIND[f.kind]}</span>
+            <b>{targetLabel(f.target)}</b> in <a class="link" href={`/create/${course}/${f.lessonSlug}/`}>{f.lessonTitle}</a>{' '}
+            <span class="muted">· version {f.version} · {flagKindLabel(f.kind)}</span>
           </div>
           {f.quote && <blockquote class="inbox-quote">{f.quote}</blockquote>}
           <p class="inbox-words">{f.note}</p>

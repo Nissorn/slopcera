@@ -217,6 +217,7 @@ describe('the creator inbox on the review page', () => {
     expect(rows.map((r) => r.attrs)).toEqual([{ 'data-flag-id': id, 'data-status': 'open' }]);
     expect(rows[0]!.text).toContain(SENTENCE.walks);
     expect(rows[0]!.text).toContain('This is wrong.');
+    expect(rows[0]!.text, 'the creator reads the words the reader chose from').toMatch(/A sentence.*Wrong or unsupported/);
     expect(await attr(inbox, `#inbox [data-flag-id="${id}"] button[name="decision"]`, 'value')).toEqual(['accept', 'reject']);
 
     expect((await get('/create/inbox-flags/', learner)).status).toBe(404);

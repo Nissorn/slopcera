@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FLAG_KINDS, defaultKind, flagHref, flagKindLabel, splitFlags } from '~/client/study/flags-core';
+import { defaultKind, flagHref, splitFlags } from '~/client/study/flags-core';
+import { FLAG_KINDS, flagKindLabel } from '~/domain/plain';
 import { failureText } from '~/client/study/api';
 import { FlagKind, FlagTarget, type FlagView } from '~/domain/study';
 

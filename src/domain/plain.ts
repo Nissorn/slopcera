@@ -1,4 +1,5 @@
 import type { Background } from './ids';
+import type { FlagKind, FlagTarget } from './study';
 
 export const BACKGROUND_LABELS: Record<Background, string> = {
   cs: 'Computer science',
@@ -17,4 +18,27 @@ export const MAX_SELECTION = 300;
 export function normalizeSelection(text: string): string | null {
   const t = text.normalize('NFC').replace(/\s+/g, ' ').trim();
   return t.length === 0 || t.length > MAX_SELECTION ? null : t;
+}
+
+export const FLAG_KINDS: readonly { kind: FlagKind; label: string; short: string }[] = [
+  { kind: 'factual', label: 'The text is wrong or the source does not say it', short: 'Wrong or unsupported' },
+  { kind: 'citation', label: 'A citation points to the wrong passage', short: 'Bad citation' },
+  { kind: 'quiz', label: 'A quiz question or answer is wrong', short: 'Quiz problem' },
+  { kind: 'render', label: 'Something is broken on the page', short: 'Broken page' },
+  { kind: 'other', label: 'Something else', short: 'Other' },
+];
+
+export const flagKindLabel = (kind: FlagKind): string => FLAG_KINDS.find((k) => k.kind === kind)!.short;
+
+export function targetLabel(target: FlagTarget): string {
+  switch (target.kind) {
+    case 'sentence':
+      return 'A sentence';
+    case 'equation':
+      return 'An equation';
+    case 'quiz':
+      return 'A quiz question';
+    case 'block':
+      return 'A passage';
+  }
 }

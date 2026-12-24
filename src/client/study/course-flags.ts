@@ -1,8 +1,9 @@
+import { flagKindLabel, targetLabel } from '~/domain/plain';
 import type { FlagView } from '~/domain/study';
 import { listCourseFlags } from './api';
 import { el } from './dom';
 import { inlineMarkdown } from './render';
-import { flagHref, flagKindLabel, splitFlags, targetLabel } from './flags-core';
+import { flagHref, splitFlags } from './flags-core';
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 

@@ -1,30 +1,7 @@
 import type { FlagKind, FlagTarget, FlagView } from '~/domain/study';
 
-export const FLAG_KINDS: readonly { kind: FlagKind; label: string; short: string }[] = [
-  { kind: 'factual', label: 'The text is wrong or the source does not say it', short: 'Wrong or unsupported' },
-  { kind: 'citation', label: 'A citation points to the wrong passage', short: 'Bad citation' },
-  { kind: 'quiz', label: 'A quiz question or answer is wrong', short: 'Quiz problem' },
-  { kind: 'render', label: 'Something is broken on the page', short: 'Broken page' },
-  { kind: 'other', label: 'Something else', short: 'Other' },
-];
-
-export const flagKindLabel = (kind: FlagKind): string => FLAG_KINDS.find((k) => k.kind === kind)!.short;
-
 export function defaultKind(target: FlagTarget): FlagKind {
   return target.kind === 'quiz' ? 'quiz' : target.kind === 'block' ? 'other' : 'factual';
-}
-
-export function targetLabel(target: FlagTarget): string {
-  switch (target.kind) {
-    case 'sentence':
-      return 'A sentence';
-    case 'equation':
-      return 'An equation';
-    case 'quiz':
-      return 'A quiz question';
-    case 'block':
-      return 'A passage';
-  }
 }
 
 export function flagHref(course: string, flag: Pick<FlagView, 'lessonSlug' | 'target'>): string {
