@@ -11,13 +11,17 @@ export const BACKGROUND_LABELS: Record<Background, string> = {
 
 export const MAX_SELECTION = 300;
 
+declare const normalized: unique symbol;
+/** Selected text that went through `normalizeSelection`. Only that function makes one. */
+export type NormalizedSelection = string & { readonly [normalized]: true };
+
 /**
  * The one normalization of selected text. The explainer's cache key is built from its output, so the
  * browser, the server, and the demo seed script must all call this and never their own.
  */
-export function normalizeSelection(text: string): string | null {
+export function normalizeSelection(text: string): NormalizedSelection | null {
   const t = text.normalize('NFC').replace(/\s+/g, ' ').trim();
-  return t.length === 0 || t.length > MAX_SELECTION ? null : t;
+  return t.length === 0 || t.length > MAX_SELECTION ? null : (t as NormalizedSelection);
 }
 
 export const FLAG_KINDS: readonly { kind: FlagKind; label: string; short: string }[] = [

@@ -16,7 +16,7 @@ export const SelectionAnchor = z.discriminatedUnion('kind', [
 ]);
 export type SelectionAnchor = z.infer<typeof SelectionAnchor>;
 
-export { FLAG_KINDS, MAX_SELECTION, flagKindLabel, normalizeSelection, parseLessonRef, targetLabel } from './plain';
+export { FLAG_KINDS, MAX_SELECTION, flagKindLabel, normalizeSelection, parseLessonRef, targetLabel, type NormalizedSelection } from './plain';
 
 const TOKEN = /\\[a-z]+|[\p{L}\p{N}]+/gu;
 const tokens = (s: string): string[] => s.toLowerCase().match(TOKEN) ?? [];

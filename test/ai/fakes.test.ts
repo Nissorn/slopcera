@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ClaimId, QuizItemId, VerifiedCourse } from '~/domain';
+import { ClaimId, QuizItemId, VerifiedCourse, normalizeSelection } from '~/domain';
 import { OFFLINE_MESSAGE, fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from '~/ai';
 import { rawCourse } from '../domain/raw-course';
 
@@ -49,8 +49,8 @@ describe('scripted fakes', () => {
   it('explainer answers scripted text and is offline for anything else', async () => {
     const explainer = scriptedExplainer({ answers: { residual: { md: 'm', cites: [] } } });
     const base = { lessonRowId: 'l', background: 'cs' as const, lesson: { title: 't', blocks: [] }, chunks: [] };
-    expect(await explainer.explain({ ...base, text: 'residual' })).toMatchObject({ kind: 'ok', value: { md: 'm' } });
-    expect(await explainer.explain({ ...base, text: 'other' })).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
+    expect(await explainer.explain({ ...base, text: normalizeSelection('residual')! })).toMatchObject({ kind: 'ok', value: { md: 'm' } });
+    expect(await explainer.explain({ ...base, text: normalizeSelection('other')! })).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
   });
 
   it('ingestor returns the fixture source by sha256 and refuses an unknown file', async () => {
