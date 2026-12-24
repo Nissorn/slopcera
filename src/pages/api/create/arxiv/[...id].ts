@@ -1,14 +1,13 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { currentUser } from '~/auth';
+import { ARXIV_ID } from '~/domain';
 import { appEnv } from '~/env';
 import { failure } from '~/http';
 
 export const prerender = false;
 
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
-// New style `2401.01234v2`, old style `hep-th/9901001` or `math.GT/0309136v1`.
-const ARXIV_ID = /^(?:\d{4}\.\d{4,5}|[a-z]+(?:-[a-z]+)*(?:\.[A-Z]{2})?\/\d{7})(?:v\d+)?$/;
 
 export const GET: APIRoute = async ({ request, params }) => {
   const app = appEnv(env);
