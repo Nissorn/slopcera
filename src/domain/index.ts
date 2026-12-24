@@ -1,4 +1,5 @@
 export * from './ids';
+export { ARXIV_ID, arxivAbsUrl, arxivId } from './arxiv';
 export {
   CompileRequest,
   CompileStep,
