@@ -50,3 +50,22 @@ Ticket #4 added these routes. They also need a deploy and a `wrangler tail` run.
 - `POST /create/:course/publish`: the review work above, then one batch of 5 statements.
 - `/courses/:slug/` and `/courses/:slug/:lesson/` for community courses (on demand): two D1 round trips, `JSON.parse` of one lesson, its quiz, and its report extracted in SQL from the version report. No Zod, no Shiki (code renders as plain `<pre>`), no server-side KaTeX. Seed slugs are forwarded to static assets.
 - `/schema/course.v1.json` is prerendered and uses no Worker CPU.
+
+Ticket #5 added these routes and the compile Workflow. They also need a deploy and a `wrangler tail` run, because CPU time shows only on the deployed Worker. What should dominate each:
+
+- `PUT /api/create/uploads/{sha256}`: the session lookup, header checks, one R2 `head`, and a streamed R2 `put`. R2 checks the SHA-256, so the Worker should not hash the body. The streamed copy of up to 30 MB is what to watch.
+- `GET /api/create/arxiv/{id}`: the session lookup, one outbound fetch to arXiv, and the response body streamed to the browser without parsing. The stream of up to 30 MB is what to watch.
+- `POST /api/create/compiles`: `JSON.parse` and the Zod parse of the request with its per-page text (up to a few hundred KB), one write of the page text to R2 per source, one guarded D1 insert, and `Workflow.create`.
+- `GET /api/create/compiles/{id}`: one D1 read and a small JSON view.
+- `POST /create/{slug}/{lesson}/recompile`: one D1 read for the lesson, one guarded insert, and `Workflow.create`.
+- `/create/new` and `/create/compiles/{id}` (pages): the session lookup, one or two small D1 reads, and small HTML.
+- Workflow steps, one row each once measured. Each step runs as its own invocation with its own 10 ms of CPU time, so measure them separately. The model call and every D1 query are I/O. What should dominate:
+  - `read:{sha8}`: one D1 read for a stored source.
+  - `ocr:{sha8}`: the Gemini Files upload and `generateContent` call are I/O. The CPU cost is JSON parsing of the transcription and the chunker (`src/compile/chunk.ts`) over every page, which grows with page count, then the chunk batch write.
+  - `plain:{sha8}`: the chunker over the browser text and the same batch write, with no model call.
+  - `outline`: the prompt over every chunk of the sources, one JSON parse and one Zod parse of the answer, and the SHA-256 for the cache key.
+  - `lesson:{slug}` and `quiz:{slug}`: the prompt over the lesson's chunks, one JSON parse and one Zod parse of the answer, and the SHA-256 for the cache key.
+  - `draft`: `parseDraftCourse` over the whole course (the heaviest Zod parse in the compile), then the `importDraft` write.
+  - `check:{slug}`: KaTeX over the lesson's math spans and sentence splitting, as in `POST /create/:course/:lesson/check`.
+  - `replace`: one lesson's rows in one batch.
+  - `ready`: one D1 update.

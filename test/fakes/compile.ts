@@ -27,11 +27,20 @@ export type Reply =
   | { status: 200; json: unknown; usage?: { input: number; output: number } }
   | { status: 429 }
   | { status: 500 }
+  /** Holds the request until the promise settles, then answers with the default. */
+  | { hold: Promise<unknown> }
   | ((call: ModelCall) => { status: 200; json: unknown; usage?: { input: number; output: number } });
 
 export const reply = (json: unknown, usage = USAGE): Reply => ({ status: 200, json, usage });
 export const limited: Reply = { status: 429 };
 export const broken: Reply = { status: 500 };
+
+/** A reply that waits for `release()`, so a test can read the job while a model call is outstanding. */
+export function hold(): { reply: Reply; release: () => void } {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  return { reply: { hold: held }, release };
+}
 
 const USAGE = { input: 120, output: 40 };
 const UPLOAD_TARGET = 'https://upload.fake.test/session';
@@ -106,8 +115,12 @@ export function fakeCompile() {
     },
   };
 
-  function next(call: ModelCall) {
-    const queued = queues.get(`${call.step}:${call.key}`)?.shift();
+  async function next(call: ModelCall) {
+    let queued = queues.get(`${call.step}:${call.key}`)?.shift();
+    if (queued && 'hold' in queued) {
+      await queued.hold;
+      queued = undefined;
+    }
     const r = typeof queued === 'function' ? queued(call) : (queued ?? { status: 200 as const, json: defaults[call.step](call), usage: USAGE });
     if (r.status === 200 && call.step === 'quiz') {
       for (const item of (r.json as { items?: { stem: string; correct: string }[] }).items ?? []) correct.set(item.stem, item.correct);
@@ -119,7 +132,8 @@ export function fakeCompile() {
     const call: ModelCall = { step: 'judge', key: '', provider: 'gemini', url, model: body.model, text: JSON.stringify(body.questions), turns: 1 };
     calls.push(call);
     const queued = queues.get('judge:')?.shift();
-    if (queued && typeof queued !== 'function' && queued.status !== 200) return new Response('', { status: queued.status });
+    if (queued && 'hold' in queued) await queued.hold;
+    else if (queued && typeof queued !== 'function' && queued.status !== 200) return new Response('', { status: queued.status });
     const answers = Object.fromEntries(
       Object.entries(body.questions).map(([id, q]) => {
         const stem = /<question>([\s\S]*?)<\/question>/.exec(q.instructions)?.[1];
@@ -175,7 +189,7 @@ export function fakeCompile() {
     const call: ModelCall = { step, key, provider, url, model, text, turns: native ? body.contents.length + 1 : body.messages.length };
     calls.push(call);
 
-    const r = next(call);
+    const r = await next(call);
     if (r.status !== 200) return new Response('', { status: r.status });
     const content = JSON.stringify(r.json);
     if (native) {
