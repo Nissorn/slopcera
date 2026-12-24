@@ -11,7 +11,6 @@ import { savedQuote } from './selection-core';
 
 export interface PanelContext {
   lesson: LessonRef;
-  /** Called with the item the server stored when the learner saves an explanation. */
   onSaved(item: PersonalItem): void;
 }
 
@@ -20,7 +19,6 @@ const PANEL = '.explain';
 
 type Shown = { md: string; cites: CiteView[]; background: Background; source: 'site' | 'key' };
 
-/** Opens the explainer under the selection. One panel exists at a time; opening another replaces it. */
 export function openExplainer(a: StudyAnchor, ctx: PanelContext): void {
   document.querySelectorAll(PANEL).forEach((p) => p.remove());
 

@@ -25,7 +25,6 @@ function card(course: string, f: FlagView): HTMLElement {
   );
 }
 
-/** Lists a course's open flags and past resolutions from the public endpoint. All text goes in as text, never markup. */
 export async function mountCourseFlags(root: HTMLElement): Promise<void> {
   const course = root.dataset.course;
   if (!course) return;

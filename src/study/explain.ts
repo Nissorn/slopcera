@@ -19,7 +19,6 @@ type Limits = AppEnv['registry']['limits'];
 
 type Verdict = 'open' | 'byo' | 'sign-in' | Extract<Unavailable, { reason: 'minute' | 'day' }>;
 
-/** Private. The fetch the AI client gets, plus what it decided. */
 interface Door {
   fetch: typeof fetch;
   verdict(): Verdict;
@@ -27,16 +26,10 @@ interface Door {
 
 const turnedAway = () => new Response(null, { status: 429 });
 
-/** Never reaches the network. A cache hit never calls it, so hits are served to everyone. */
 function closed(why: 'byo' | 'sign-in'): Door {
   return { fetch: async () => turnedAway(), verdict: () => why };
 }
 
-/**
- * The first call reserves one explain_call row, so a request counts once whatever its fallback and
- * repairs do. A refused reservation answers 429 to this call and every later one. An admitted one passes
- * through to whatever `fetch` is at call time, so test stubs still apply.
- */
 function meter(db: D1Database, userId: string, limits: Limits, now: number): Door {
   let verdict: Verdict = 'open';
   let reservation: Promise<void> | undefined;
@@ -72,9 +65,8 @@ function message(u: Unavailable): string {
 }
 
 /**
- * Explain a selection. Owns lesson lookup, selection validation, background choice, metering, the BYO
- * prompt, and outcome mapping. Provider trouble becomes a domain outcome, never a throw. `not-found`:
- * the lesson is not a published row. `refused`: the selection is not in the anchor.
+ * Provider trouble becomes a domain outcome, never a throw. `not-found`: the lesson is not a
+ * published row. `refused`: the selection is not in the anchor.
  */
 export async function explainSelection(
   app: AppEnv,
@@ -121,7 +113,6 @@ export async function explainSelection(
   try {
     outcome = await createExplainer(createAiClient(app, door.fetch)).explain(input);
   } catch (err) {
-    // A closed door never needs the site's keys, so a missing secret must not hide a BYO prompt.
     const v = door.verdict();
     if (v === 'byo' || v === 'sign-in') return turnedAwayBy(v);
     console.error('explain failed', err);

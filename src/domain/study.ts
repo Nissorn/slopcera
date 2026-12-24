@@ -10,7 +10,6 @@ export const LessonRef = z
   .brand<'LessonRef'>();
 export type LessonRef = z.infer<typeof LessonRef>;
 
-/** Where a selection sits. A quiz stem or option is outside every block, so it is its own anchor. */
 export const SelectionAnchor = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('block'), block: BlockId }),
   z.object({ kind: z.literal('quiz'), item: QuizItemId }),
@@ -25,8 +24,7 @@ const tokens = (s: string): string[] => s.toLowerCase().match(TOKEN) ?? [];
 /**
  * True when every word of the selection occurs somewhere in the anchored content. Words are
  * lowercase letter or digit runs and LaTeX command names, so Markdown markers and KaTeX output do
- * not matter. This keeps the explainer a lesson explainer and stops callers filling the shared
- * cache with arbitrary prompts.
+ * not matter.
  */
 export function selectionInContent(selection: string, content: readonly string[]): boolean {
   const wanted = tokens(selection);
@@ -35,7 +33,6 @@ export function selectionInContent(selection: string, content: readonly string[]
   return wanted.every((w) => have.has(w));
 }
 
-/** The text a selection may come from: a block's source, or a quiz item's stem and options. Null when the anchor is not in the lesson. */
 export function anchorContent(lesson: Pick<Lesson, 'blocks' | 'quiz'>, anchor: SelectionAnchor): string[] | null {
   if (anchor.kind === 'quiz') {
     const q = lesson.quiz.find((i) => i.id === anchor.item);
@@ -49,7 +46,6 @@ export function anchorContent(lesson: Pick<Lesson, 'blocks' | 'quiz'>, anchor: S
 export const ExplainRequest = z.strictObject({
   lesson: LessonRef,
   anchor: SelectionAnchor,
-  /** Raw selection; the server normalizes it. */
   text: z.string().max(2000),
   /** The browser holds its own key: serve a cache hit, else return the prompt. The key itself is never sent. */
   byo: z.boolean().default(false),
@@ -61,7 +57,6 @@ export interface CiteView {
   page: number;
 }
 
-/** Why the site cannot answer a miss right now. */
 export type Unavailable =
   | { reason: 'sign-in' }
   | { reason: 'minute'; retryAfterSec: number }
@@ -70,11 +65,9 @@ export type Unavailable =
   | { reason: 'offline' }
   | { reason: 'failed' };
 
-/** What the browser sends to the learner's own provider: the prompt the server would have sent. */
 export interface ByoPrompt {
   system: string;
   user: string;
-  /** JSON schema of the output, with `cites` constrained to `allowedCites`. */
   schema: unknown;
   allowedCites: CiteView[];
 }
@@ -111,17 +104,15 @@ export interface PersonalItem {
   block: BlockId;
   /** The anchor block is missing from the lesson version being read. */
   orphan: boolean;
-  /** Raw Markdown. The browser renders it with ~/reader/inline-md. */
+  /** Raw Markdown. */
   md: string;
   quote: string | null;
   cites: ChunkId[];
   suggestion: SuggestionState;
-  /** The version the item was written on. */
   version: number;
   createdAt: number;
 }
 
-/** What a learner flagged. Each kind sets its own columns, so no row has both a block and a quiz item. */
 export const FlagTarget = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('sentence'), claim: z.string().regex(/^[a-z0-9-]{1,40}#s\d+$/) }),
   z.strictObject({ kind: z.literal('equation'), block: BlockId }),
@@ -130,7 +121,6 @@ export const FlagTarget = z.discriminatedUnion('kind', [
 ]);
 export type FlagTarget = z.infer<typeof FlagTarget>;
 
-/** The only mapping from a flag target to the `flag` table's `block_id`, `claim_id`, and `quiz_item_id`. */
 export function flagColumns(
   lessonRow: string,
   target: FlagTarget,
@@ -147,7 +137,6 @@ export function flagColumns(
   }
 }
 
-/** Inverse of `flagColumns`: null for a row whose columns match no target kind. */
 export function flagTargetFrom(lessonRow: string, cols: { blockId: string | null; claimId: string | null; quizItemId: string | null }): FlagTarget | null {
   const parsed = (() => {
     if (cols.quizItemId !== null) return cols.quizItemId.startsWith(`${lessonRow}#`) ? { kind: 'quiz', item: cols.quizItemId.slice(lessonRow.length + 1) } : null;
@@ -177,7 +166,6 @@ export type FlagView = {
   version: number;
   target: FlagTarget;
   kind: FlagKind;
-  /** What the reporter wrote. The creator's reply is `resolutionNote`. */
   note: string;
   /** The flagged text, read from the lesson when the flag was filed. */
   quote: string | null;

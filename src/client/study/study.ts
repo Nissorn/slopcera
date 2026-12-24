@@ -19,7 +19,6 @@ function buildBar() {
   return { bar, note, tooLong };
 }
 
-/** Wires the study tools onto a published lesson page. */
 export function mountStudy(main: HTMLElement): void {
   const lesson = main.dataset.lessonId as LessonRef;
   const mine = mountMine(main, lesson, main.querySelector<HTMLButtonElement>('[data-study-toggle]'));
@@ -89,7 +88,6 @@ export function mountStudy(main: HTMLElement): void {
     else if (act === 'flag') openFlagDialog(a.flagTarget, lesson, { text: a.text, latex: a.latex });
   });
 
-  // An equation has no glyphs worth dragging over: one click selects the whole formula.
   main.addEventListener('click', (e) => {
     const tex = (e.target as Element).closest('.block-equation .eq > .tex');
     const sel = window.getSelection();

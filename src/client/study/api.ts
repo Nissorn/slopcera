@@ -1,6 +1,5 @@
 import type { ExplainRequest, ExplainResponse, FlagView, LessonRef, NewFlag, NewPersonalItem, PersonalItem } from '~/domain/study';
 
-/** A failed call carries a sentence for the learner. `status` is 0 when the request never completed. */
 export type ApiResult<T> = { ok: true; status: number; value: T } | { ok: false; status: number; message: string };
 
 const OFFLINE = 'Could not reach Slopsera. Check your connection and try again.';
@@ -39,7 +38,6 @@ export const deletePersonal = (id: string) => call<null>('DELETE', `/api/persona
 
 export const setSuggested = (id: string, suggest: boolean) => call<null>('POST', `/api/personal/${encodeURIComponent(id)}/suggest`, { suggest });
 
-/** 201 for a new flag, 200 when the learner already had this one open (`duplicate`). */
 export async function postFlag(flag: NewFlag): Promise<ApiResult<{ id: string; duplicate: boolean }>> {
   const r = await call<{ id: string }>('POST', '/api/flags', flag);
   return r.ok ? { ok: true, status: r.status, value: { id: r.value.id, duplicate: r.status === 200 } } : r;

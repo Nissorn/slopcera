@@ -115,14 +115,12 @@ export async function publishedCourse(db: D1Database, slug: string): Promise<Pub
 
 export interface ExplainContext {
   lesson: Pick<Lesson, 'title' | 'blocks' | 'quiz'>;
-  /** The same set the page renders as Sources popovers. */
   chunks: Chunk[];
   targetBackground: Background;
 }
 
 /** A published lesson row of any version, so stale pages still work. Null for a draft row or an unknown one. */
 export async function explainContext(db: D1Database, lesson: LessonRef): Promise<ExplainContext | null> {
-  // A seed course has no doc_ids_json on its version; its documents are in course_source.
   const course = await db
     .prepare(
       `SELECT c.target_background,

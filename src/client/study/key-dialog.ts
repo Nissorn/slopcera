@@ -3,10 +3,6 @@ import { append, el } from './dom';
 
 export type KeyDialogResult = 'saved' | 'removed' | 'cancelled';
 
-/**
- * Sets, replaces, or removes the learner's own AI key. The key stays in this browser: session
- * storage by default, local storage when "Remember on this device" is ticked.
- */
 export function openKeyDialog(): Promise<KeyDialogResult> {
   const current = keyStatus();
   return new Promise((resolve) => {

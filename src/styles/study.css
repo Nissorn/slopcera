@@ -1,5 +1,3 @@
-/* Study tools: selection bar, explainer panel, personal items, dialogs, reader flags. */
-
 .study-bar {
   position: absolute;
   z-index: 40;
@@ -54,7 +52,6 @@
   }
 }
 
-/* The explainer panel is the one place the gradient appears in the lesson column. */
 .explain {
   position: relative;
   margin: 10px 0 22px;
@@ -324,7 +321,6 @@
   color: var(--bad);
 }
 
-/* Personal items: neutral and labelled as the learner's own, so they never read as verified lesson text. */
 .mine {
   margin: 12px 0 18px;
   font-size: 16px;
@@ -479,7 +475,6 @@
   margin-top: 18px;
 }
 
-/* Reader flags on the course page. */
 .flag-group h3 {
   margin: 18px 0 8px;
   font-size: 16px;

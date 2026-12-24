@@ -1,10 +1,5 @@
 import type { Background } from './ids';
 
-/**
- * Domain values the browser bundle imports. This file must not import zod: ids.ts and study.ts
- * build their schemas at load time, and the lesson page would download them for two constants.
- */
-
 export const BACKGROUND_LABELS: Record<Background, string> = {
   cs: 'Computer science',
   physics: 'Physics',
@@ -13,7 +8,6 @@ export const BACKGROUND_LABELS: Record<Background, string> = {
   'high-school': 'High school',
 };
 
-/** Longest normalized selection. Longer text is refused, not truncated. */
 export const MAX_SELECTION = 300;
 
 /**

@@ -2,15 +2,11 @@ import type { FlagTarget, SelectionAnchor } from '~/domain/study';
 import { MAX_SELECTION, normalizeSelection } from '~/domain/plain';
 import type { BlockId, QuizItemId } from '~/domain/ids';
 
-/** Where one end of a selection sits, read from the DOM by `selection.ts`. */
 export interface Place {
   block: string | null;
   quiz: string | null;
-  /** `data-claim` of the enclosing sentence. */
   claim: string | null;
-  /** Inside the `.eq` of an equation block. */
   equationBlock: boolean;
-  /** `data-tex` source of the enclosing `.tex` element, not its rendered glyphs. */
   tex: string | null;
 }
 
@@ -19,15 +15,12 @@ export interface SelectionFacts {
   end: Place;
   /** Selected text with every `.tex` already replaced by `$data-tex$` and our own chrome removed. */
   text: string;
-  /** Both ends sit inside the same `.tex` element. */
   withinTex: { latex: string; display: boolean } | null;
 }
 
 export interface Classified {
   anchor: SelectionAnchor;
-  /** Normalized, at most MAX_SELECTION characters. LaTeX source when `latex` is true. */
   text: string;
-  /** `text` is a whole equation, to be shown as display math. */
   latex: boolean;
   flagTarget: FlagTarget;
 }
@@ -74,7 +67,6 @@ function flagTargetOf(f: SelectionFacts, block: string | null, quiz: string | nu
   return { kind: 'block', block: block as BlockId };
 }
 
-/** The selection as stored with a note or saved explanation. A whole equation gets `$` markers so it renders as math later. */
 export function savedQuote(c: Pick<Classified, 'text' | 'latex'>): string {
   const wrapped = `$${c.text}$`;
   return c.latex && wrapped.length <= MAX_SELECTION ? wrapped : c.text;

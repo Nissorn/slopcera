@@ -6,7 +6,6 @@ import type { StudyAnchor } from './selection';
 
 const MAX_NOTE = 4000;
 
-/** Opens a note editor under the selection. Notes anchor to a block, so a quiz selection cannot start one. */
 export function openNoteComposer(a: StudyAnchor, ctx: { lesson: LessonRef; onSaved(item: PersonalItem): void }): void {
   if (a.anchor.kind !== 'block') return;
   const block = a.anchor.block;

@@ -6,12 +6,6 @@ const MINUTE = 60_000;
 const DAY = 86_400_000;
 const KEEP = 2 * DAY;
 
-/**
- * Reserve one explain_call row for a signed-in user, or say which cap refused. One D1 batch prunes
- * rows older than 2 days, then runs a conditional INSERT ... SELECT that checks both caps in the same
- * statement, so a burst cannot overshoot. On no change, one read says which limit refused and, for the
- * minute window, when the oldest counted row ages out.
- */
 export async function reserveExplainCall(
   db: D1Database,
   userId: string,
@@ -39,7 +33,6 @@ export async function reserveExplainCall(
     )
     .bind(day, userId, now)
     .first<{ today: number; oldest: number | null }>();
-  // The day is checked first: waiting a minute does not help when the day is used up.
   if ((seen?.today ?? 0) >= limits.explainerDailyCap) return { reason: 'day' };
   const frees = (seen?.oldest ?? now) + MINUTE;
   return { reason: 'minute', retryAfterSec: Math.max(1, Math.ceil((frees - now) / 1000)) };

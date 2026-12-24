@@ -41,7 +41,6 @@ async function community(slug: string) {
   return { creator, learner: await signIn(person), person };
 }
 
-/** Every column of the published rows, so "unchanged" means unchanged. */
 async function publishedRows(slug: string, version = 1) {
   const all = (sql: string) => env.DB.prepare(sql).bind(slug, version).all();
   return JSON.stringify([

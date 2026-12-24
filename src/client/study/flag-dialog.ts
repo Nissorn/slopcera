@@ -6,7 +6,6 @@ import { quoted } from './render';
 
 const MAX_NOTE = 1000;
 
-/** One dialog for every flag: a sentence, an equation, a quiz item, or a broken render. */
 export function openFlagDialog(target: FlagTarget, lesson: LessonRef, quote: { text: string; latex: boolean }): void {
   const selected = defaultKind(target);
   const kinds = FLAG_KINDS.map(({ kind, label }) =>

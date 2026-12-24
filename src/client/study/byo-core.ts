@@ -5,14 +5,12 @@ export interface ByoProvider {
   label: string;
   url: string;
   model: string;
-  /** `json_schema` gives strict output; `json_object` sends the schema in the system message instead. */
   responseFormat: 'json_schema' | 'json_object';
   keyHint: string;
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 
-/** Checks config/byo-providers.json. Throws on a malformed entry so a bad edit fails the build or the test, not a learner. */
 export function parseProviders(raw: unknown): ByoProvider[] {
   const list = (raw as { providers?: unknown })?.providers;
   if (!Array.isArray(list) || list.length === 0) throw new Error('byo-providers.json needs a non-empty "providers" array');
@@ -33,7 +31,6 @@ export interface ByoRequest {
   init: { method: 'POST'; headers: Record<string, string>; body: string };
 }
 
-/** The request the browser sends straight to the provider. The key appears in this one header and nowhere else. */
 export function buildRequest(provider: ByoProvider, key: string, prompt: Pick<ByoPrompt, 'system' | 'user' | 'schema'>): ByoRequest {
   const strict = provider.responseFormat === 'json_schema';
   const system = strict ? prompt.system : `${prompt.system}\n\nReply with one JSON object that matches this JSON schema:\n${JSON.stringify(prompt.schema)}`;
@@ -56,8 +53,7 @@ export type ByoReply = { ok: true; md: string; cites: CiteView[] } | { ok: false
 const MAX_CITES = 4;
 
 /**
- * Reads a chat-completion body. Cites outside `allowed` are dropped, because the model cannot have
- * drawn on a passage the lesson does not hold. A reply left with no allowed cite is refused.
+ * Reads a chat-completion body. Cites outside `allowed` are dropped. A reply left with no allowed cite is refused.
  */
 export function parseReply(body: unknown, allowed: readonly CiteView[]): ByoReply {
   const content = (body as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content;
@@ -82,7 +78,6 @@ export function parseReply(body: unknown, allowed: readonly CiteView[]): ByoRepl
   return { ok: true, md: md.trim(), cites: kept.slice(0, MAX_CITES) };
 }
 
-/** One sentence for a failed provider call. `status` is 0 when the request never completed. */
 export function failureMessage(status: number, provider: Pick<ByoProvider, 'label'>): string {
   if (status === 401 || status === 403) return `${provider.label} rejected your key. Check it or replace it.`;
   if (status === 429) return `${provider.label} says you are over its rate limit. Try again in a minute.`;
@@ -91,7 +86,6 @@ export function failureMessage(status: number, provider: Pick<ByoProvider, 'labe
   return `${provider.label} refused the request (HTTP ${status}).`;
 }
 
-/** The slice of `Storage` the vault uses, so tests can pass a Map-backed stand-in. */
 export interface KeyStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -106,7 +100,6 @@ export interface StoredKey {
 
 export const KEY_SLOT = 'slopsera:byo-key';
 
-/** Holds the learner's key: in session storage by default, in local storage once they choose to remember it. */
 export function createVault(session: KeyStore, local: KeyStore) {
   const read = (store: KeyStore, remembered: boolean): StoredKey | null => {
     try {

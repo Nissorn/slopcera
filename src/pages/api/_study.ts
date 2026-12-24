@@ -6,7 +6,6 @@ import { failure } from '~/http';
 
 export const noContent = () => new Response(null, { status: 204, headers: { 'cache-control': 'private, no-store' } });
 
-/** The shared front of the learner JSON routes: JSON content type, then a signed-in user, then the body. */
 export async function learnerJson(request: Request, wants: { body: boolean }): Promise<{ app: AppEnv; user: User; body: unknown } | Response> {
   if (wants.body && !request.headers.get('content-type')?.startsWith('application/json')) return failure(415, 'Send application/json.');
   const app = appEnv(env);

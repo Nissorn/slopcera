@@ -2,10 +2,6 @@ import type { ByoPrompt } from '~/domain/study';
 import config from '../../../config/byo-providers.json';
 import { type ByoProvider, type ByoReply, type KeyStore, buildRequest, createVault, failureMessage, parseProviders, parseReply } from './byo-core';
 
-/**
- * The only module that reads the learner's key. It goes to the provider URL from
- * config/byo-providers.json and nowhere else: not to Slopsera, not into a request body we build for it.
- */
 export const PROVIDERS: readonly ByoProvider[] = parseProviders(config);
 
 function storage(pick: () => Storage): KeyStore {
@@ -24,7 +20,6 @@ export interface KeyStatus {
   remembered: boolean;
 }
 
-/** Which provider the stored key is for, without the key itself. */
 export function keyStatus(): KeyStatus | null {
   const stored = vault.load();
   const provider = PROVIDERS.find((p) => p.id === stored?.providerId);
@@ -37,7 +32,6 @@ export const saveKey = (providerId: string, key: string, remember: boolean): boo
 
 export const removeKey = (): void => vault.remove();
 
-/** Asks the learner's own provider for an explanation. Never throws. */
 export async function byoAsk(prompt: ByoPrompt): Promise<ByoReply> {
   const stored = vault.load();
   const provider = PROVIDERS.find((p) => p.id === stored?.providerId);

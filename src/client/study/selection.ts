@@ -1,13 +1,11 @@
 import { type Classified, type Place, classifySelection } from './selection-core';
 
-/** What the learner selected, with the element a panel opens after. */
 export interface StudyAnchor extends Classified {
   insertAfter: Element;
 }
 
 export type AnchorResult = { kind: 'ok'; anchor: StudyAnchor } | { kind: 'too-long' };
 
-/** Our own UI and the page chrome that must not count as lesson text. */
 const CHROME = 'button.cite, .accepted-note, .eq-foot, .code-h, .qn, .letter, .feedback, .mine, .explain, .study-bar, input, .sr';
 const OWN_UI = '.mine, .explain, .study-bar, dialog, .study-compose';
 const BREAKS = new Set(['P', 'DIV', 'SECTION', 'LEGEND', 'LABEL', 'LI', 'BR', 'PRE', 'FIELDSET']);
@@ -45,7 +43,6 @@ function placeOf(node: Node): Place | null {
   };
 }
 
-/** Text of a cloned selection with each formula as its LaTeX source and our own chrome left out. */
 function selectedText(range: Range): string {
   const frag = range.cloneContents();
   frag.querySelectorAll(CHROME).forEach((n) => n.remove());
@@ -62,7 +59,6 @@ function selectedText(range: Range): string {
   return out.join('');
 }
 
-/** Resolves a selection range to an anchor, or null when it is not usable lesson text. */
 export function anchorOf(range: Range): AnchorResult | null {
   const startNode = boundaryNode(range, 'start');
   const endNode = boundaryNode(range, 'end');

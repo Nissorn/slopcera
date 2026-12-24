@@ -5,11 +5,6 @@ import type { ExplainInput, Explainer, Explanation } from './providers';
 
 export const EXPLAINER_PROMPT_VERSION = 'explain-v1';
 
-/**
- * Output schema built per lesson: `cites` is an enum of the lesson's chunk ids, one to four of them.
- * Strict JSON-schema mode constrains the model, the client's repair loop fixes the rest, and a cached
- * answer is re-parsed with the same schema. The caller refuses a lesson with no chunks first.
- */
 export function explanationOutput(allowed: readonly ChunkId[]): z.ZodType<Explanation> {
   if (allowed.length === 0) throw new Error('an explanation needs at least one chunk to cite');
   return z.object({
@@ -26,7 +21,6 @@ const chunkTag = (c: Chunk) => `<chunk id="${c.id}" page="${c.page}">${defused(c
 
 const blockText = (b: Block) => (b.kind === 'prose' ? b.md : b.kind === 'equation' ? `$$${b.latex}$$` : `\`\`\`${b.lang}\n${b.code}\n\`\`\``);
 
-/** The one prompt builder: server calls and the BYO prompt both come from here. */
 export function explainPrompt(input: ExplainInput): { system: string; user: string } {
   const system =
     `You explain one highlighted passage of a lesson to a learner whose background is ${BACKGROUND_LABELS[input.background]}. ` +

@@ -3,7 +3,6 @@ import type { BlockId, ChunkId, LessonRef, NewPersonalItem, PersonalItem, Sugges
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
 const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
 
-/** `suggested_to_creator` and `suggestion_resolution` are the only stored facts; the state is read off them. */
 export const suggestionState = (suggested: number, resolution: string | null): SuggestionState =>
   suggested === 0 ? 'none' : resolution === 'used' || resolution === 'dismissed' ? resolution : 'open';
 
@@ -36,10 +35,6 @@ const toItem = (r: ItemRow): PersonalItem => ({
   createdAt: r.created_at,
 });
 
-/**
- * Insert for a published lesson row whose blocks contain `block` (the json_each guard `recordProgress`
- * uses). Needs no enrollment. Never touches `lesson` or `blocks_json`.
- */
 export async function addPersonalItem(
   db: D1Database,
   userId: string,
@@ -75,10 +70,7 @@ export async function addPersonalItem(
   };
 }
 
-/**
- * The learner's items for this lesson across every version of it (same course, same slug), oldest
- * first. `orphan` is true when the anchor block is not in the version `lesson` names. One query.
- */
+/** The learner's items for this lesson across every version of it, oldest first. */
 export async function personalItems(db: D1Database, userId: string, lesson: LessonRef): Promise<PersonalItem[]> {
   const { results } = await db
     .prepare(
@@ -137,7 +129,6 @@ export interface SuggestionView {
   md: string;
   quote: string | null;
   suggestedAt: number;
-  /** The creator sees who suggested. */
   author: string;
   state: 'open' | 'used' | 'dismissed';
 }

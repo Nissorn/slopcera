@@ -10,7 +10,6 @@ export const FLAG_KINDS: readonly { kind: FlagKind; label: string; short: string
 
 export const flagKindLabel = (kind: FlagKind): string => FLAG_KINDS.find((k) => k.kind === kind)!.short;
 
-/** The kind a learner most likely means for what they selected. */
 export function defaultKind(target: FlagTarget): FlagKind {
   return target.kind === 'quiz' ? 'quiz' : target.kind === 'block' ? 'other' : 'factual';
 }
@@ -28,7 +27,6 @@ export function targetLabel(target: FlagTarget): string {
   }
 }
 
-/** The lesson page, scrolled to the flagged block or quiz item. */
 export function flagHref(course: string, flag: Pick<FlagView, 'lessonSlug' | 'target'>): string {
   const t = flag.target;
   const hash = t.kind === 'quiz' ? `q-${t.item}` : `b-${t.kind === 'sentence' ? t.claim.split('#')[0] : t.block}`;

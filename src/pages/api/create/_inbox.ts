@@ -16,7 +16,6 @@ export interface InboxPost {
 
 const NOTE_MAX = 1000;
 
-/** The shared shell of the creator inbox form posts: origin, sign-in, form fields, then back to the inbox. */
 export async function inboxPost(
   ctx: APIContext,
   decisions: readonly string[],

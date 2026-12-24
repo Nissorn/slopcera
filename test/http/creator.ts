@@ -99,13 +99,11 @@ export async function importAs(cookie: string, slug: string): Promise<string> {
   return cookie;
 }
 
-/** Lesson slug to its state on the creator's review page. */
 export async function lessonStates(cookie: string, slug: string): Promise<Record<string, string | null>> {
   const rows = await scan(await html(`/create/${slug}/`, cookie), '.review-lessons li', ['data-lesson-slug', 'data-state']);
   return Object.fromEntries(rows.map((r) => [r.attrs['data-lesson-slug'], r.attrs['data-state']]));
 }
 
-/** Imports the tiny course, checks both lessons, accepts the one unsupported sentence, and publishes version 1. */
 export async function publishCourse(cookie: string, slug: string): Promise<string> {
   await importAs(cookie, slug);
   await check(cookie, slug, 'one');

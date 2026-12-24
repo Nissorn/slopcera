@@ -8,15 +8,13 @@ type Block = Lesson['blocks'][number];
 
 const blockText = (b: Block) => (b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code);
 
-/** What a flag keeps of the flagged text. A long block is cut, since the quote only names the place. */
 const QUOTE_MAX = 500;
 const clip = (text: string) => (text.length > QUOTE_MAX ? `${text.slice(0, QUOTE_MAX - 1)}…` : text);
 
 /**
  * File a flag on a published lesson row. The target must exist in it (a sentence in the lesson's
- * slop check report, an equation or block in its blocks, a quiz item by row id). Reads the flagged
- * text into `quote`. A repeat by the same learner on the same target returns the first flag's id with
- * `duplicate: true`. `over-cap` when the learner already has `limits.openFlagsPerLearner` open flags.
+ * slop check report, an equation or block in its blocks, a quiz item by row id). A repeat by the same learner
+ * on the same target returns the first flag's id with `duplicate: true`. `over-cap` when the learner already has `limits.openFlagsPerLearner` open flags.
  */
 export async function fileFlag(
   db: D1Database,
@@ -197,10 +195,6 @@ export type ResolveFlagResult =
 
 const STILL_OPEN = `EXISTS (SELECT 1 FROM flag WHERE id = ?1 AND status = 'open')`;
 
-/**
- * Reject: one conditional UPDATE guarded by status = 'open'. Accept: `reopenLesson` with the flag
- * UPDATE in the same batch. A second accept sees status != 'open' and returns `already-resolved`.
- */
 export async function resolveFlag(
   db: D1Database,
   owner: string,

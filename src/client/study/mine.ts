@@ -32,10 +32,6 @@ export interface Mine {
   add(item: PersonalItem): void;
 }
 
-/**
- * Shows the learner's own items inline after their anchor blocks, each marked as theirs and
- * unverified. One toggle hides them all and the choice persists. Items never touch the shared lesson.
- */
 export function mountMine(main: HTMLElement, lesson: LessonRef, toggle: HTMLButtonElement | null): Mine {
   const items = new Map<string, PersonalItem>();
   const version = Number(/\/v(\d+)\//.exec(lesson)?.[1]);
