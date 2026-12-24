@@ -1,6 +1,7 @@
 import type { FlagView } from '~/domain/study';
 import { listCourseFlags } from './api';
 import { el } from './dom';
+import { inlineMarkdown } from './render';
 import { flagHref, flagKindLabel, splitFlags, targetLabel } from './flags-core';
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -18,8 +19,8 @@ function card(course: string, f: FlagView): HTMLElement {
     'li',
     { class: 'flag' },
     el('p', { class: 'flag-head' }, outcome, el('a', { href: flagHref(course, f) }, f.lessonTitle), el('span', { class: 'muted' }, `version ${f.version} · ${when}`)),
-    f.quote ? el('blockquote', { class: 'flag-quote' }, f.quote) : null,
-    el('p', { class: 'flag-note' }, el('b', {}, `${targetLabel(f.target)} · ${flagKindLabel(f.kind)}. `), f.note),
+    f.quote ? el('blockquote', { class: 'flag-quote' }, inlineMarkdown(f.quote, 'flag-quote-text')) : null,
+    el('p', { class: 'flag-note' }, el('b', {}, `${targetLabel(f.target)} · ${flagKindLabel(f.kind)}: `), f.note),
     reply,
   );
 }

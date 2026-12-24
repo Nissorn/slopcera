@@ -3,7 +3,7 @@ import { BACKGROUND_LABELS } from '~/domain/plain';
 import type { CiteView, ExplainResponse, LessonRef, PersonalItem } from '~/domain/study';
 import { addPersonal, postExplain } from './api';
 import { byoAsk, hasKey, keyStatus, removeKey } from './byo';
-import { SPARK, after, append, el, icon, reducedMotion, signInNotice, sleep } from './dom';
+import { SPARK, after, append, el, icon, reducedMotion, signInHref, signInNotice, sleep } from './dom';
 import { openKeyDialog } from './key-dialog';
 import { citeChip, markdown, quoted } from './render';
 import type { StudyAnchor } from './selection';
@@ -127,9 +127,9 @@ export function openExplainer(a: StudyAnchor, ctx: PanelContext): void {
       }
       case 'unavailable': {
         const link = el('a', { class: 'btn sm', href: res.useWithMyAi }, 'Use with my AI');
-        const signIn = res.reason === 'sign-in' ? signInNotice('get an explanation here, or use your own key below') : null;
+        const signIn = res.reason === 'sign-in' ? el('a', { class: 'btn primary sm', href: signInHref() }, 'Sign in') : null;
         const again = res.reason === 'sign-in' ? null : retry();
-        return message(res.message, again, useOwnKey(), link, signIn);
+        return message(res.message, signIn, again, useOwnKey(), link);
       }
     }
   };

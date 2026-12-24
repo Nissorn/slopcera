@@ -1,14 +1,14 @@
 import type { FlagKind, FlagTarget, FlagView } from '~/domain/study';
 
-export const FLAG_KINDS: readonly { kind: FlagKind; label: string }[] = [
-  { kind: 'factual', label: 'The text is wrong or the source does not say it' },
-  { kind: 'citation', label: 'A citation points to the wrong passage' },
-  { kind: 'quiz', label: 'A quiz question or answer is wrong' },
-  { kind: 'render', label: 'Something is broken on the page' },
-  { kind: 'other', label: 'Something else' },
+export const FLAG_KINDS: readonly { kind: FlagKind; label: string; short: string }[] = [
+  { kind: 'factual', label: 'The text is wrong or the source does not say it', short: 'Wrong or unsupported' },
+  { kind: 'citation', label: 'A citation points to the wrong passage', short: 'Bad citation' },
+  { kind: 'quiz', label: 'A quiz question or answer is wrong', short: 'Quiz problem' },
+  { kind: 'render', label: 'Something is broken on the page', short: 'Broken page' },
+  { kind: 'other', label: 'Something else', short: 'Other' },
 ];
 
-export const flagKindLabel = (kind: FlagKind): string => FLAG_KINDS.find((k) => k.kind === kind)!.label;
+export const flagKindLabel = (kind: FlagKind): string => FLAG_KINDS.find((k) => k.kind === kind)!.short;
 
 /** The kind a learner most likely means for what they selected. */
 export function defaultKind(target: FlagTarget): FlagKind {

@@ -29,7 +29,7 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
       Preview of your draft. Learners do not see this until you publish. <a href={preview.back}>Back to the slop check report</a>
     </p>
   )}
-  <main class="learn" data-learner={preview ? undefined : ''} data-state="out" data-course={view.course.slug} data-lesson={view.lesson.slug} data-lesson-id={view.lessonId} data-study={preview ? undefined : ''} data-lesson-ref={view.lessonId}>
+  <main class="learn" data-learner={preview ? undefined : ''} data-state="out" data-course={view.course.slug} data-lesson={view.lesson.slug} data-lesson-id={view.lessonId} data-study={preview ? undefined : ''}>
     <div class="three">
       <aside class="modules" id="modules" aria-label="Lessons in this course">
         <button class="close" type="button" aria-label="Close the module list">×</button>

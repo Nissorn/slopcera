@@ -8,6 +8,7 @@ import { type StudyAnchor, anchorOf } from './selection';
 
 const SETTLE_MS = 120;
 const GAP = 8;
+const NAV_HEIGHT = 60;
 
 function buildBar() {
   const explain = el('button', { class: 'bar-btn', type: 'button', 'data-act': 'explain' }, icon(SPARK), 'Explain');
@@ -20,7 +21,7 @@ function buildBar() {
 
 /** Wires the study tools onto a published lesson page. */
 export function mountStudy(main: HTMLElement): void {
-  const lesson = main.dataset.lessonRef as LessonRef;
+  const lesson = main.dataset.lessonId as LessonRef;
   const mine = mountMine(main, lesson, main.querySelector<HTMLButtonElement>('[data-study-toggle]'));
   const { bar, note, tooLong } = buildBar();
   append(document.body, bar);
@@ -35,12 +36,15 @@ export function mountStudy(main: HTMLElement): void {
 
   const place = (range: Range) => {
     const rects = range.getClientRects();
-    const rect = rects.length > 0 ? rects[rects.length - 1]! : range.getBoundingClientRect();
+    const first = rects.length > 0 ? rects[0]! : range.getBoundingClientRect();
+    const last = rects.length > 0 ? rects[rects.length - 1]! : first;
     bar.hidden = false;
-    const width = bar.offsetWidth;
-    const left = Math.min(Math.max(GAP, rect.left), window.innerWidth - width - GAP);
+    const { offsetWidth: width, offsetHeight: height } = bar;
+    // Above the selection so it never hides the next line. Touch browsers put their own menu there, so go below.
+    const above = !window.matchMedia('(pointer: coarse)').matches && first.top - height - GAP > NAV_HEIGHT;
+    const left = Math.min(Math.max(GAP, first.left), window.innerWidth - width - GAP);
     bar.style.left = `${left + window.scrollX}px`;
-    bar.style.top = `${rect.bottom + window.scrollY + GAP}px`;
+    bar.style.top = `${(above ? first.top - height - GAP : last.bottom + GAP) + window.scrollY}px`;
   };
 
   const update = () => {
@@ -87,7 +91,7 @@ export function mountStudy(main: HTMLElement): void {
 
   // An equation has no glyphs worth dragging over: one click selects the whole formula.
   main.addEventListener('click', (e) => {
-    const tex = (e.target as Element).closest('.block-equation .tex');
+    const tex = (e.target as Element).closest('.block-equation .eq > .tex');
     const sel = window.getSelection();
     if (!tex || !sel || !sel.isCollapsed) return;
     const range = document.createRange();
