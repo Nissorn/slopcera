@@ -238,7 +238,13 @@ describe('watching a compile', () => {
     const { id } = (await (await startCompile(owner)).json()) as { id: string };
     const res = await view(owner, id);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ id, kind: 'course', lesson: null, course: null, review: null });
+    expect(await res.json()).toMatchObject({
+      id,
+      kind: 'course',
+      lesson: null,
+      status: expect.stringMatching(/^(running|paused|ready|failed)$/),
+      createdAt: expect.any(Number),
+    });
     expect((await view(other, id)).status).toBe(404);
     expect((await view(null, id)).status).toBe(401);
     expect((await view(owner, 'no-such-job')).status).toBe(404);
