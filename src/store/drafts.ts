@@ -631,12 +631,19 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   return cas!.meta.changes > 0 ? { kind: 'published', version: w.version } : { kind: 'changed' };
 }
 
+/** Appends a boolean SQL expression (placeholders `?1..?n` over its own params) to a statement's WHERE. */
+function andGuard(base: Stmt, guard: Stmt): Stmt {
+  const shifted = guard.sql.replace(/\?(\d+)/g, (_, n: string) => `?${Number(n) + base.params.length}`);
+  return stmt(`${base.sql} AND (${shifted})`, ...base.params, ...guard.params);
+}
+
 /**
  * The one way to reopen a lesson's slop check. `ensureDraft` (fork if the course is published, reuse
  * an existing draft and its edits otherwise), then one batch: delete the draft lesson's `lesson_check`
  * row so it reads `unchecked`, bump `rev` so open publish forms are refused as `changed`, and run the
- * caller's statements. `guard` is an EXISTS the caller supplies (the flag is still open) that all
- * three carry, so a crash or a double submit converges. Never writes published rows.
+ * caller's statements. `guard.sql` is a boolean SQL expression the caller supplies (the flag is still
+ * open); the delete and the bump carry it, so a crash or a double submit converges. The caller's
+ * statements run last and guard themselves. Never writes published rows.
  */
 export async function reopenLesson(
   db: D1Database,
@@ -645,5 +652,19 @@ export async function reopenLesson(
   lessonSlug: string,
   also: (draftLessonId: string) => { guard: Stmt; statements: Stmt[] },
 ): Promise<{ kind: 'reopened'; draftVersion: number } | { kind: 'lesson-missing' } | { kind: 'not-found' }> {
-  throw new Error('not implemented');
+  const current = await working(db, owner, courseSlug);
+  if (!current) return { kind: 'not-found' };
+  const exists = await db.prepare(`SELECT 1 FROM lesson WHERE id = ?1`).bind(lessonRowId(current.courseId as never, current.version, lessonSlug as never)).first();
+  if (!exists) return { kind: 'lesson-missing' };
+
+  const w = await ensureDraft(db, owner, courseSlug);
+  if (!w) return { kind: 'not-found' };
+  const id = lessonRowId(w.courseId as never, w.version, lessonSlug as never);
+  const { guard, statements } = also(id);
+  await runStatements(db, [
+    andGuard(stmt(`DELETE FROM lesson_check WHERE lesson_id = ?1`, id), guard),
+    andGuard(bumpRev(w), guard),
+    ...statements,
+  ]);
+  return { kind: 'reopened', draftVersion: w.version };
 }
