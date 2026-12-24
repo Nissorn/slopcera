@@ -30,7 +30,9 @@ const file = (cookie: string | null, body: unknown) => json('/api/flags', cookie
 const fileOk = async (cookie: string, body: NewFlag): Promise<string> => {
   const res = await file(cookie, body);
   expect(res.status).toBe(201);
-  return ((await res.json()) as { id: string }).id;
+  const filed = (await res.json()) as { id: string; duplicate: boolean };
+  expect(filed.duplicate).toBe(false);
+  return filed.id;
 };
 const publicFlags = async (slug: string): Promise<FlagView[]> => ((await (await app(`/api/courses/${slug}/flags`)).json()) as { flags: FlagView[] }).flags;
 const resolve = (cookie: string | null, slug: string, id: string, fields: Record<string, string>) => form(`/api/create/flags/${id}`, cookie, { course: slug, ...fields });
@@ -125,7 +127,7 @@ describe('filing a flag', () => {
     const first = await fileOk(learner, sentence('flag-dup'));
     const again = await file(learner, sentence('flag-dup', 'intro#s0', 'A different wording.'));
     expect(again.status).toBe(200);
-    expect(await again.json()).toEqual({ id: first });
+    expect(await again.json()).toEqual({ id: first, duplicate: true });
     expect(await publicFlags('flag-dup')).toHaveLength(1);
 
     const otherKind = await file(learner, { ...sentence('flag-dup'), kind: 'citation' });
@@ -167,7 +169,7 @@ describe('filing a flag', () => {
 
     const dup = await file(learner, sentence('flag-cap'));
     expect(dup.status).toBe(200);
-    expect(await dup.json()).toEqual({ id: first });
+    expect(await dup.json()).toEqual({ id: first, duplicate: true });
 
     const other = await signIn(google.person());
     expect((await file(other, sentence('flag-cap', 'intro#s1'))).status, 'the cap is per learner').toBe(201);

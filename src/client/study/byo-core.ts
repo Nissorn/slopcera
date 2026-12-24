@@ -78,10 +78,11 @@ export function parseReply(body: unknown, allowed: readonly CiteView[]): ByoRepl
   return { ok: true, md: md.trim(), cites: kept.slice(0, MAX_CITES) };
 }
 
+export const unreachableMessage = (provider: Pick<ByoProvider, 'label'>): string => `Could not reach ${provider.label}. Check your connection.`;
+
 export function failureMessage(status: number, provider: Pick<ByoProvider, 'label'>): string {
   if (status === 401 || status === 403) return `${provider.label} rejected your key. Check it or replace it.`;
   if (status === 429) return `${provider.label} says you are over its rate limit. Try again in a minute.`;
-  if (status === 0) return `Could not reach ${provider.label}. Check your connection.`;
   if (status >= 500) return `${provider.label} is having trouble (HTTP ${status}). Try again shortly.`;
   return `${provider.label} refused the request (HTTP ${status}).`;
 }

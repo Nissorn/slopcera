@@ -1,5 +1,5 @@
 import type { LessonRef, PersonalItem } from '~/domain/study';
-import { addPersonal } from './api';
+import { addPersonal, refusedWith } from './api';
 import { after, el, signInNotice } from './dom';
 import { quoted } from './render';
 import type { StudyAnchor } from './selection';
@@ -37,7 +37,7 @@ export function openNoteComposer(a: StudyAnchor, ctx: { lesson: LessonRef; onSav
       return;
     }
     save.disabled = false;
-    if (r.status === 401) status.replaceChildren(signInNotice('save notes'));
+    if (refusedWith(r, 401)) status.replaceChildren(signInNotice('save notes'));
     else status.textContent = r.message;
   });
 

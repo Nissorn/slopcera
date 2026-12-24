@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import config from '../../config/byo-providers.json';
-import { type ByoProvider, KEY_SLOT, buildRequest, createVault, failureMessage, parseProviders, parseReply } from '~/client/study/byo-core';
+import { type ByoProvider, KEY_SLOT, buildRequest, createVault, failureMessage, parseProviders, unreachableMessage, parseReply } from '~/client/study/byo-core';
 import type { CiteView } from '~/domain/study';
 
 const cite = (n: number): CiteView => ({ chunkId: `abcdef12-p${n}-c0` as CiteView['chunkId'], page: n });
@@ -98,7 +98,7 @@ describe('failureMessage', () => {
   it('names the provider and what to do', () => {
     expect(failureMessage(401, strict)).toContain('rejected your key');
     expect(failureMessage(429, strict)).toContain('rate limit');
-    expect(failureMessage(0, strict)).toContain('Could not reach Prov');
+    expect(unreachableMessage(strict)).toContain('Could not reach Prov');
     expect(failureMessage(503, strict)).toContain('503');
   });
 });

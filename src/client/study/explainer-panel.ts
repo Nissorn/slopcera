@@ -1,7 +1,7 @@
 import type { Background } from '~/domain/ids';
 import { BACKGROUND_LABELS } from '~/domain/plain';
 import type { CiteView, ExplainResponse, LessonRef, PersonalItem } from '~/domain/study';
-import { addPersonal, postExplain } from './api';
+import { addPersonal, postExplain, refusedWith } from './api';
 import { byoAsk, hasKey, keyStatus, removeKey } from './byo';
 import { after, append, el, icon, reducedMotion, signInHref, signInNotice, sleep } from './dom';
 import { openKeyDialog } from './key-dialog';
@@ -100,7 +100,7 @@ export function openExplainer(a: StudyAnchor, ctx: PanelContext): void {
         return;
       }
       save.disabled = false;
-      if (r.status === 401) saveNote.replaceChildren(signInNotice('save this to your copy'));
+      if (refusedWith(r, 401)) saveNote.replaceChildren(signInNotice('save this to your copy'));
       else saveNote.textContent = r.message;
     });
 

@@ -1,6 +1,6 @@
 import type { ByoPrompt } from '~/domain/study';
 import config from '../../../config/byo-providers.json';
-import { type ByoProvider, type ByoReply, type KeyStore, buildRequest, createVault, failureMessage, parseProviders, parseReply } from './byo-core';
+import { type ByoProvider, type ByoReply, type KeyStore, buildRequest, createVault, failureMessage, parseProviders, parseReply, unreachableMessage } from './byo-core';
 
 export const PROVIDERS: readonly ByoProvider[] = parseProviders(config);
 
@@ -42,7 +42,7 @@ export async function byoAsk(prompt: ByoPrompt): Promise<ByoReply> {
   try {
     res = await fetch(req.url, req.init);
   } catch {
-    return { ok: false, error: failureMessage(0, provider) };
+    return { ok: false, error: unreachableMessage(provider) };
   }
   if (!res.ok) return { ok: false, error: failureMessage(res.status, provider) };
   return parseReply(await res.json().catch(() => null), prompt.allowedCites);

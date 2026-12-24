@@ -19,6 +19,6 @@ export const POST: APIRoute = async ({ request }) => {
     case 'over-cap':
       return failure(409, `You already have ${openFlagsPerLearner} open flags. Wait for creators to answer some before flagging more.`);
     case 'ok':
-      return jsonResponse(result.duplicate ? 200 : 201, { id: result.id });
+      return jsonResponse(result.duplicate ? 200 : 201, { id: result.id, duplicate: result.duplicate });
   }
 };

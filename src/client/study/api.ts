@@ -1,6 +1,9 @@
 import type { ExplainRequest, ExplainResponse, FlagView, LessonRef, NewFlag, NewPersonalItem, PersonalItem } from '~/domain/study';
 
-export type ApiResult<T> = { ok: true; status: number; value: T } | { ok: false; status: number; message: string };
+export type ApiFailure = { ok: false; kind: 'refused'; status: number; message: string } | { ok: false; kind: 'unreachable'; message: string };
+export type ApiResult<T> = { ok: true; value: T } | ApiFailure;
+
+export const refusedWith = (r: ApiResult<unknown>, status: number): boolean => !r.ok && r.kind === 'refused' && r.status === status;
 
 const OFFLINE = 'Could not reach Slopsera. Check your connection and try again.';
 
@@ -21,11 +24,11 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<Api
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    return { ok: false, status: 0, message: OFFLINE };
+    return { ok: false, kind: 'unreachable', message: OFFLINE };
   }
-  if (!res.ok) return { ok: false, status: res.status, message: failureText(res.status, await res.text().catch(() => '')) };
+  if (!res.ok) return { ok: false, kind: 'refused', status: res.status, message: failureText(res.status, await res.text().catch(() => '')) };
   const value = res.status === 204 ? null : await res.json().catch(() => null);
-  return { ok: true, status: res.status, value: value as T };
+  return { ok: true, value: value as T };
 }
 
 export const postExplain = (req: ExplainRequest) => call<ExplainResponse>('POST', '/api/explain', req);
@@ -38,9 +41,6 @@ export const deletePersonal = (id: string) => call<null>('DELETE', `/api/persona
 
 export const setSuggested = (id: string, suggest: boolean) => call<null>('POST', `/api/personal/${encodeURIComponent(id)}/suggest`, { suggest });
 
-export async function postFlag(flag: NewFlag): Promise<ApiResult<{ id: string; duplicate: boolean }>> {
-  const r = await call<{ id: string }>('POST', '/api/flags', flag);
-  return r.ok ? { ok: true, status: r.status, value: { id: r.value.id, duplicate: r.status === 200 } } : r;
-}
+export const postFlag = (flag: NewFlag) => call<{ id: string; duplicate: boolean }>('POST', '/api/flags', flag);
 
 export const listCourseFlags = (course: string) => call<{ flags: FlagView[] }>('GET', `/api/courses/${encodeURIComponent(course)}/flags`);

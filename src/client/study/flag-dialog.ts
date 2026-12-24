@@ -1,6 +1,6 @@
 import { FLAG_KINDS, targetLabel } from '~/domain/plain';
 import type { FlagKind, FlagTarget, LessonRef } from '~/domain/study';
-import { postFlag } from './api';
+import { postFlag, refusedWith } from './api';
 import { append, el, signInNotice } from './dom';
 import { defaultKind } from './flags-core';
 import { quoted } from './render';
@@ -42,8 +42,8 @@ export function openFlagDialog(target: FlagTarget, lesson: LessonRef, quote: { t
     const r = await postFlag({ lesson, target, kind, note: text });
     if (!r.ok) {
       send.disabled = false;
-      if (r.status === 401) status.replaceChildren(signInNotice('flag this'));
-      else status.textContent = r.status === 409 ? `${r.message} Wait for the creator to resolve some of your flags first.` : r.message;
+      if (refusedWith(r, 401)) status.replaceChildren(signInNotice('flag this'));
+      else status.textContent = refusedWith(r, 409) ? `${r.message} Wait for the creator to resolve some of your flags first.` : r.message;
       return;
     }
     const done = el('button', { class: 'btn primary', type: 'button' }, 'Done');
