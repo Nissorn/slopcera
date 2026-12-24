@@ -30,7 +30,6 @@ const mapOk = <A, B>(out: AiOutcome<A>, convert: (value: A) => B): AiOutcome<B> 
 
 const ids = (list: Iterable<string>) => [...list].join(', ');
 
-/** A TeX parse failure, worded for the model, or null. */
 function texError(tex: string, display: boolean, macros: Readonly<Record<string, string>>): string | null {
   try {
     katex.renderToString(tex, { throwOnError: true, displayMode: display, strict: 'ignore', trust: false, macros: { ...macros } });
@@ -50,7 +49,6 @@ function citesInside(ctx: Refine, path: (string | number)[], cites: readonly str
   });
 }
 
-// ---- outline ----
 
 const OUTLINE_SYSTEM = `You plan a short online course from source documents. Answer with JSON only.
 ${QUOTED_DATA}
@@ -98,7 +96,6 @@ function outlinePrompt(input: { sources: readonly SourceDoc[]; background: Backg
   };
 }
 
-// ---- lesson ----
 
 const LESSON_SYSTEM = `You write one lesson of a course as JSON blocks. Answer with JSON only.
 ${QUOTED_DATA}
@@ -171,26 +168,25 @@ function lessonBlocks(wire: LessonWire): Block[] {
 }
 
 function lessonPrompt(input: Parameters<Generator['lesson']>[0]): Prompt {
-  const { outline, chunks, macros, background } = input;
+  const { outline, allowedChunks, macros, background } = input;
   const macroLines = Object.entries(macros).map(([name, body]) => `${name} = ${body}`);
   return {
     system: LESSON_SYSTEM,
     user: [
       text(
         [
-          `Lesson: ${outline.title} (slug ${outline.slug})`,
+          `Lesson: ${quoted('note', outline.title)} (slug ${outline.slug})`,
           `Learner background: ${BACKGROUND_LABELS[background]}.`,
           `Prerequisite lessons already taught: ${outline.prerequisites.length > 0 ? ids(outline.prerequisites) : 'none'}.`,
-          `Chunk ids you may cite: ${ids(chunks.map((c) => c.id))}.`,
+          `Chunk ids you may cite: ${ids(allowedChunks.map((c) => c.id))}.`,
           `Macros you may use in LaTeX:\n${macroLines.length > 0 ? macroLines.join('\n') : 'none'}`,
         ].join('\n'),
       ),
-      text(`Source chunks:\n${passages(chunks)}`),
+      text(`Source chunks:\n${passages(allowedChunks)}`),
     ],
   };
 }
 
-// ---- quiz ----
 
 const QUIZ_SYSTEM = `You write multiple choice questions that test one lesson. Answer with JSON only.
 ${QUOTED_DATA}
@@ -263,18 +259,17 @@ function lessonView(blocks: readonly Block[]): string {
 }
 
 function quizPrompt(input: Parameters<Generator['quiz']>[0]): Prompt {
-  const { lesson, chunks } = input;
+  const { lesson, citedChunks } = input;
   return {
     system: QUIZ_SYSTEM,
     user: [
-      text(`Lesson: ${lesson.title}\nChunk ids you may cite: ${ids(chunks.map((c) => c.id))}.\nBlock ids you may name in a misconception: ${ids(lesson.blocks.map((b) => b.id))}.`),
+      text(`Lesson: ${quoted('note', lesson.title)}\nChunk ids you may cite: ${ids(citedChunks.map((c) => c.id))}.\nBlock ids you may name in a misconception: ${ids(lesson.blocks.map((b) => b.id))}.`),
       text(`Lesson blocks:\n${lessonView(lesson.blocks)}`),
-      text(`Source chunks:\n${passages(chunks)}`),
+      text(`Source chunks:\n${passages(citedChunks)}`),
     ],
   };
 }
 
-// ---- generator ----
 
 export function createGenerator(ai: AiClient): Generator {
   return {
@@ -299,7 +294,7 @@ export function createGenerator(ai: AiClient): Generator {
     },
 
     async lesson(input) {
-      const allowed = new Set(input.chunks.map((c) => c.id as string));
+      const allowed = new Set(input.allowedChunks.map((c) => c.id as string));
       const out = await ai.run({
         step: 'lesson',
         promptVersion: LESSON_VERSION,
@@ -311,7 +306,7 @@ export function createGenerator(ai: AiClient): Generator {
     },
 
     async quiz(input) {
-      const allowed = new Set(input.chunks.map((c) => c.id as string));
+      const allowed = new Set(input.citedChunks.map((c) => c.id as string));
       const blockIds = new Set(input.lesson.blocks.map((b) => b.id as string));
       const out = await ai.run({
         step: 'quiz',

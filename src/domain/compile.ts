@@ -30,7 +30,6 @@ export interface CallRecord {
 export const PageFlag = z.enum(['hidden-text', 'injection-pattern', 'scanned-page']);
 export type PageFlag = z.infer<typeof PageFlag>;
 
-/** HTTP boundary: the body of POST /api/create/compiles. */
 export const CompileRequest = z.object({
   background: Background,
   prerequisitesNote: z.string().trim().max(600).nullable(),
@@ -52,7 +51,6 @@ export const CompileRequest = z.object({
 });
 export type CompileRequest = z.infer<typeof CompileRequest>;
 
-/** What a course job stores in `input_json`: the request without page text, which goes to R2. */
 export type CompileInput = Omit<CompileRequest, 'sources'> & {
   sources: (Omit<CompileRequest['sources'][number], 'pages'> & { pageCount: number })[];
 };
@@ -65,7 +63,6 @@ export interface CompileJobView {
   error: string | null;
   course: { slug: string; title: string } | null;
   lesson: string | null;
-  /** `/create/{slug}/` once the job is ready. */
   review: string | null;
   createdAt: number;
 }

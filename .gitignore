@@ -9,5 +9,4 @@ dist/
 .generated/
 .worktrees/
 
-# large local PDFs for manual scans
 fixtures/pdfs/

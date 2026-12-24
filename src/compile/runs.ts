@@ -1,7 +1,7 @@
 import type { WorkflowStep } from 'cloudflare:workers';
 import { NonRetryableError } from 'cloudflare:workflows';
 import { type AiClient, type IngestInput, type Outline, createGenerator, createIngestor, createJudge } from '~/ai';
-import type { Block, Chunk, CompileInput, CompileStep, DocHash, LessonSlug, QuizItem, SourceDoc } from '~/domain';
+import type { Block, CompileInput, CompileStep, DocHash, LessonSlug, QuizItem } from '~/domain';
 import type { AppEnv } from '~/env';
 import {
   type CompileJob,
@@ -11,6 +11,8 @@ import {
   finishCompileJob,
   importDraft,
   putSourceDoc,
+  readChunks,
+  readMacros,
   readSourceDocs,
   replaceDraftLesson,
   setCompileStep,
@@ -34,12 +36,11 @@ const modelCtx = (ctx: RunContext, job: CompileJob, step: CompileStep) => ({
   db: ctx.app.db,
   jobId: job.id,
   ai: ctx.ai,
-  before: progress(ctx, job, step),
+  beforeAttempt: progress(ctx, job, step),
 });
 
 const SLUG_MAX = 80;
 
-/** A slug from the title, with a short job-id suffix so two compiles of one paper never collide. */
 export function courseSlug(title: string, jobId: string): string {
   const suffix = jobId.replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase();
   const base = title
@@ -57,7 +58,6 @@ async function pagesOf(app: AppEnv, jobId: string, sha256: string): Promise<Inge
   return obj.json();
 }
 
-/** A stored doc for the sha256 is reused whatever its ingest, so a compile never re-reads a paper. */
 async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput['sources'][number], index: number): Promise<DocHash> {
   const sha8 = source.sha256.slice(0, 8);
   const total = job.input.sources.length;
@@ -68,34 +68,28 @@ async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput[
   if (stored) return stored;
 
   const input = async (): Promise<IngestInput> => ({ ...source, pages: await pagesOf(ctx.app, job.id, source.sha256) });
-  try {
-    return await modelStep<DocHash>(modelCtx(ctx, job, { phase: 'read', done: index, total }), `ocr:${sha8}`, async (ai) => {
-      const out = await createIngestor(ai, ctx.app.bucket).ocr(await input());
-      if (out.kind !== 'ok') return out;
-      await putSourceDoc(ctx.app.db, out.value);
-      return { kind: 'ok', value: out.value.id };
-    });
-  } catch (e) {
-    console.warn(`ocr:${sha8} failed, using the browser text`, e);
-    return ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => {
+  const plain = () =>
+    ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => {
       const doc = createIngestor(ctx.ai, ctx.app.bucket).plainText(await input());
       await putSourceDoc(ctx.app.db, doc);
       return doc.id;
     });
-  }
+  const ocr = await modelStep<DocHash | null>(modelCtx(ctx, job, { phase: 'read', done: index, total }), `ocr:${sha8}`, async (ai) => {
+    const out = await createIngestor(ai, ctx.app.bucket).ocr(await input());
+    if (out.kind === 'rate-limited') return { kind: 'ok', value: null };
+    if (out.kind !== 'ok') return out;
+    await putSourceDoc(ctx.app.db, out.value);
+    return { kind: 'ok', value: out.value.id };
+  }).catch((e) => {
+    console.warn(`ocr:${sha8} failed, using the browser text`, e);
+    return null;
+  });
+  return ocr ?? plain();
 }
 
-const macrosOf = (docs: readonly SourceDoc[]) => Object.assign({}, ...docs.map((d) => d.macros)) as Record<string, string>;
-
-function chunksFor(docs: readonly SourceDoc[], ids: readonly string[]): Chunk[] {
-  const byId = new Map(docs.flatMap((d) => d.chunks.map((c) => [c.id as string, c])));
-  return ids.flatMap((id) => byId.get(id) ?? []);
-}
-
-/** `checked: false` leaves the lesson unchecked: the review page re-runs its check, and the gate stays closed until it passes. */
-async function checkStep(ctx: RunContext, job: CompileJob, owner: string, slug: string, lesson: LessonSlug, step: CompileStep) {
+async function checkStep(ctx: RunContext, job: CompileJob, slug: string, lesson: LessonSlug, step: CompileStep) {
   return modelStep(modelCtx(ctx, job, step), `check:${lesson}`, async (ai): Promise<Attempt<{ checked: boolean }>> => {
-    const result = await checkDraftLesson(ctx.app.db, createJudge(ai), owner, slug, lesson, Date.now());
+    const result = await checkDraftLesson(ctx.app.db, createJudge(ai), job.owner, slug, lesson, Date.now());
     if (result.kind === 'not-found') throw new NonRetryableError(`check:${lesson}: the lesson is not in the draft ${slug}.`);
     if (result.kind === 'checked') return { kind: 'ok', value: { checked: true } };
     if (result.reason === 'rate-limited') return { kind: 'rate-limited' };
@@ -121,16 +115,15 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
   const blocks: Block[][] = [];
   for (const [i, lesson] of outline.lessons.entries()) {
     blocks.push(
-      await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: i, total }), `lesson:${lesson.slug}`, async (ai) => {
-        const sources = await docs();
-        return createGenerator(ai).lesson({
+      await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: i, total }), `lesson:${lesson.slug}`, async (ai) =>
+        createGenerator(ai).lesson({
           outline: lesson,
-          chunks: chunksFor(sources, lesson.allowedCites),
-          macros: macrosOf(sources),
+          allowedChunks: await readChunks(db, lesson.allowedCites),
+          macros: await readMacros(db, docIds),
           background: input.background,
           nonce: job.id,
-        });
-      }),
+        }),
+      ),
     );
   }
 
@@ -140,7 +133,7 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
       await modelStep<QuizItem[]>(modelCtx(ctx, job, { phase: 'quizzes', done: i, total }), `quiz:${lesson.slug}`, async (ai) =>
         createGenerator(ai).quiz({
           lesson: { ...lesson, youtubeId: null, blocks: blocks[i]! },
-          chunks: chunksFor(await docs(), lesson.allowedCites),
+          citedChunks: await readChunks(db, lesson.allowedCites),
           nonce: job.id,
         }),
       ),
@@ -169,7 +162,7 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
   });
 
   for (const [i, lesson] of outline.lessons.entries()) {
-    await checkStep(ctx, job, job.owner, slug, lesson.slug, { phase: 'check', done: i, total });
+    await checkStep(ctx, job, slug, lesson.slug, { phase: 'check', done: i, total });
   }
   await ready(ctx, job);
 }
@@ -187,11 +180,11 @@ export async function runLesson(ctx: RunContext, job: LessonJob): Promise<void> 
 
   const blocks = await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: 0, total: 1 }), `lesson:${lesson}`, async (ai) => {
     const c = await context();
-    return createGenerator(ai).lesson({ outline: c.outline, chunks: c.chunks, macros: c.macros, background: c.background, nonce: job.id });
+    return createGenerator(ai).lesson({ outline: c.outline, allowedChunks: c.chunks, macros: c.macros, background: c.background, nonce: job.id });
   });
   const quiz = await modelStep<QuizItem[]>(modelCtx(ctx, job, { phase: 'quizzes', done: 0, total: 1 }), `quiz:${lesson}`, async (ai) => {
     const c = await context();
-    return createGenerator(ai).quiz({ lesson: { ...c.outline, youtubeId: null, blocks }, chunks: c.chunks, nonce: job.id });
+    return createGenerator(ai).quiz({ lesson: { ...c.outline, youtubeId: null, blocks }, citedChunks: c.chunks, nonce: job.id });
   });
 
   await ctx.step.do('replace', STEP_RETRIES, async () => {
@@ -200,6 +193,6 @@ export async function runLesson(ctx: RunContext, job: LessonJob): Promise<void> 
     if (result.kind === 'not-found') throw new NonRetryableError(`replace: the lesson ${lesson} is no longer in the draft ${slug}.`);
     if (result.kind === 'invalid') throw new NonRetryableError(`replace: ${result.message}`);
   });
-  await checkStep(ctx, job, job.owner, slug, lesson, { phase: 'check', done: 0, total: 1 });
+  await checkStep(ctx, job, slug, lesson, { phase: 'check', done: 0, total: 1 });
   await ready(ctx, job);
 }

@@ -9,7 +9,6 @@ interface PageSpec {
   image?: boolean;
 }
 
-/** Writes a minimal PDF 1.4 with a byte-exact xref table. Pages share one Helvetica font and an optional 2x2 gray image. */
 function pdf(title: string | null, pages: PageSpec[]): Buffer {
   const objects: string[] = [];
   const add = (body: string) => {

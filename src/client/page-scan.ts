@@ -13,14 +13,11 @@ export interface ScannedDoc {
   pages: ScannedPage[];
 }
 
-/** Pages with fewer visible characters than this, and a painted image, are scans. */
 export const MIN_VISIBLE_CHARS = 20;
-/** Text drawn smaller than this many points cannot be read. */
 export const TINY_FONT_PT = 1;
 
 const INVISIBLE_RENDER_MODES = new Set([3, 7]);
 
-/** The slice of pdf.js `OPS` the scan reads. The caller passes the real table, so numbers never go stale. */
 export interface OpCodes {
   save: number;
   restore: number;
@@ -44,7 +41,6 @@ interface TextItem {
   transform: readonly number[];
 }
 
-/** The parts of pdf.js `PDFDocumentProxy` the scan uses, so the browser build and the Node legacy build both fit. */
 export interface PdfPageLike {
   getTextContent(): Promise<{ items: readonly object[] }>;
   getOperatorList(): Promise<{ fnArray: ArrayLike<number>; argsArray: ArrayLike<unknown> }>;
@@ -72,7 +68,6 @@ function hasTinyText(items: readonly TextItem[]): boolean {
   });
 }
 
-/** True when the page shows text while the render mode is invisible (3) or clip-only (7). */
 function showsInvisibleText(fnArray: ArrayLike<number>, argsArray: ArrayLike<unknown>, ops: OpCodes): boolean {
   const showOps = new Set([ops.showText, ops.showSpacedText, ops.nextLineShowText, ops.nextLineSetSpacingShowText]);
   const saved: number[] = [];
@@ -101,7 +96,6 @@ function paintsImage(fnArray: ArrayLike<number>, ops: OpCodes): boolean {
   return false;
 }
 
-/** The one place a page becomes text and flags. The browser module and `scripts/scan-pdf.ts` both call it. */
 export async function scanPage(page: PdfPageLike, pageNumber: number, ops: OpCodes): Promise<ScannedPage> {
   const [content, { fnArray, argsArray }] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
   const items = content.items.filter(isTextItem);
@@ -125,7 +119,6 @@ export async function scanDocument(doc: PdfDocumentLike, ops: OpCodes, fallbackT
 
 const FLAG_ORDER: readonly PageFlag[] = ['hidden-text', 'injection-pattern', 'scanned-page'];
 
-/** The pages behind each flag, for the per-file warning. Flags with no pages are left out. */
 export function summarize(pdf: { pages: readonly ScannedPage[] }): { flag: PageFlag; pages: number[] }[] {
   return FLAG_ORDER.map((flag) => ({
     flag,

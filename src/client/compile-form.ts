@@ -20,11 +20,18 @@ interface Errors {
   errors?: { path: string; message: string }[];
 }
 
-// Not `ParentNode`: the Workers types shadow it with the HTMLRewriter shape.
+function parseErrorBody(text: string): Errors | null {
+  try {
+    return JSON.parse(text) as Errors | null;
+  } catch {
+    return null;
+  }
+}
+
+// The Workers types merge an HTMLRewriter `Element` into the DOM one, so its `append` clashes and no element assigns to `ParentNode`.
 type Scope = { querySelector<E extends Element>(selector: string): E | null };
 const q = <T extends HTMLElement>(root: Scope, selector: string) => root.querySelector<T>(selector)!;
 
-/** Wires the upload page: scan each PDF in the browser, upload the bytes, then start the compile. */
 export function mountCompileForm(form: HTMLFormElement): void {
   const template = q<HTMLTemplateElement>(document, '#source-tpl');
   const list = q<HTMLUListElement>(form, '[data-sources]');
@@ -140,13 +147,9 @@ export function mountCompileForm(form: HTMLFormElement): void {
 
   const failed = async (res: Response): Promise<string[]> => {
     const text = await res.text();
-    try {
-      const data = JSON.parse(text) as Errors & { remaining?: number };
-      if (res.status === 429) return ["You have used all of today's compiles. The count resets at 00:00 UTC."];
-      if (data.errors?.length) return data.errors.map((e) => (e.path ? `${e.path}: ${e.message}` : e.message));
-    } catch {
-      // A plain-text reply from a guard, which is already a sentence.
-    }
+    const data = parseErrorBody(text);
+    if (data && res.status === 429) return ["You have used all of today's compiles. The count resets at 00:00 UTC."];
+    if (data?.errors?.length) return data.errors.map((e) => (e.path ? `${e.path}: ${e.message}` : e.message));
     return [text || `The server answered HTTP ${res.status}.`];
   };
 

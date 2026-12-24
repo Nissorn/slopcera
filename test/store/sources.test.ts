@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { DraftCourse, type DocHash, SourceDoc, millis } from '~/domain';
-import { courseStatements, importDraft, putSourceDoc, readSourceDocs, storedSourceBySha, upsertGoogleUser } from '~/store';
+import { ChunkId, DocHash, DraftCourse, SourceDoc, millis } from '~/domain';
+import { courseStatements, importDraft, putSourceDoc, readChunks, readMacros, readSourceDocs, storedSourceBySha, upsertGoogleUser } from '~/store';
 import { rawCourse } from '../domain/raw-course';
 
 const doc = (hex: string, extra: Partial<SourceDoc> = {}) =>
@@ -41,12 +41,32 @@ describe('stored source docs', () => {
     expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
   });
 
+  it('refuses a second PDF whose sha256 starts with the same 8 hex digits as a stored one', async () => {
+    const first = doc('9a0b1c2d');
+    await putSourceDoc(env.DB, first);
+    const other = doc('9a0b1c2d', { sha256: `9a0b1c2d${'f'.repeat(56)}` });
+    await expect(putSourceDoc(env.DB, other)).rejects.toThrow(/9a0b1c2d already holds a different PDF/);
+    expect(await readSourceDocs(env.DB, [first.id]), 'the stored doc is untouched').toEqual([first]);
+    expect(await storedSourceBySha(env.DB, other.sha256)).toBeNull();
+  });
+
   it('reads docs in the order asked for, and throws for one that is not stored', async () => {
     const [a, b] = [doc('2a3b4c5d'), doc('3a4b5c6d')];
     await putSourceDoc(env.DB, a);
     await putSourceDoc(env.DB, b);
     expect((await readSourceDocs(env.DB, [b.id, a.id])).map((x) => x.id)).toEqual([b.id, a.id]);
-    await expect(readSourceDocs(env.DB, [a.id, '4a5b6c7d' as DocHash])).rejects.toThrow('4a5b6c7d is not stored');
+    await expect(readSourceDocs(env.DB, [a.id, DocHash.parse('4a5b6c7d')])).rejects.toThrow('4a5b6c7d is not stored');
+  });
+
+  it('reads only the chunks asked for, in the order asked for, and the macros of only the docs asked for', async () => {
+    const [a, b] = [doc('7a8b9c0d', { macros: { '\\R': '\\mathbb{R}' } }), doc('8a9b0c1d', { macros: { '\\N': '\\mathbb{N}' } })];
+    await putSourceDoc(env.DB, a);
+    await putSourceDoc(env.DB, b);
+    const ids = [ChunkId.parse(`${b.id}-p2-c1`), ChunkId.parse(`${a.id}-p1-c0`), ChunkId.parse(`${a.id}-p9-c9`)];
+    expect(await readChunks(env.DB, ids), 'a chunk that is not stored is left out').toEqual([b.chunks[1], a.chunks[0]]);
+    expect(await readChunks(env.DB, [])).toEqual([]);
+    expect(await readMacros(env.DB, [b.id])).toEqual({ '\\N': '\\mathbb{N}' });
+    expect(await readMacros(env.DB, [a.id, b.id])).toEqual({ '\\R': '\\mathbb{R}', '\\N': '\\mathbb{N}' });
   });
 
   it('stores a long doc in several statements and reads every chunk back', async () => {

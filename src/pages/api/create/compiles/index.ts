@@ -9,7 +9,7 @@ import { failCompileJob, startCompileJob } from '~/store';
 export const prerender = false;
 
 // Parsing and validating page text costs CPU, and a Worker request has 10 ms on the free plan.
-const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 export const POST: APIRoute = async ({ request }) => {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return failure(415, 'Send application/json.');
@@ -17,7 +17,9 @@ export const POST: APIRoute = async ({ request }) => {
   const user = await currentUser(app.db, request);
   if (!user) return failure(401, 'Sign in to compile a course.');
   if (!sameOrigin(request)) return failure(400, 'Send this request from Slopsera.');
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return failure(413, 'The page text of these PDFs is too large to compile.');
+  const length = Number(request.headers.get('content-length'));
+  if (!request.headers.has('content-length') || !Number.isInteger(length) || length < 1) return failure(411, 'Send a Content-Length header.');
+  if (length > MAX_BODY_BYTES) return failure(413, 'The page text of these PDFs is too large to compile.');
 
   let raw: unknown;
   try {

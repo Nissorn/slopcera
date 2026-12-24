@@ -58,7 +58,6 @@ export interface ResolvedRoute {
   modelRef: string;
   model: string;
   url: string;
-  /** The Files API resumable-upload endpoint. Only the `gemini-native` adapter has one. */
   uploadUrl: string | null;
   adapter: AdapterName;
   keySecret: string;

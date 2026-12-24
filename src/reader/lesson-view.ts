@@ -23,7 +23,7 @@ export interface LessonViewInput {
   outline: readonly { slug: LessonSlug; title: string }[];
   lesson: Lesson;
   verification: LessonVerification;
-  chunks: ReadonlyMap<ChunkId, { chunk: Pick<Chunk, 'page' | 'md'>; doc: Pick<SourceDoc, 'title' | 'url'> }>;
+  chunks: ReadonlyMap<ChunkId, { chunk: Pick<Chunk, 'page' | 'md'>; doc: Pick<SourceDoc, 'title' | 'url' | 'ingest'> }>;
   macros: Readonly<Record<string, string>>;
   lessonHref?: (lesson: LessonSlug) => string;
 }
@@ -96,6 +96,7 @@ export interface QuizView {
 export interface SourceChunkView extends CiteRef {
   docTitle: string;
   docUrl: string | null;
+  plainText: boolean;
   html: string;
 }
 
@@ -145,7 +146,7 @@ export function lessonView(input: LessonViewInput): LessonView {
     if (!hit) throw new Error(`cite ${id} is not a chunk of course ${course.slug}`);
     const ref: CiteRef = { chunkId: id, page: hit.chunk.page, popoverId: `src-${id}` };
     if (!cited.has(id)) {
-      cited.set(id, { ...ref, docTitle: hit.doc.title, docUrl: hit.doc.url, html: blockHtml(hit.chunk.md) });
+      cited.set(id, { ...ref, docTitle: hit.doc.title, docUrl: hit.doc.url, plainText: hit.doc.ingest === 'plain-text', html: blockHtml(hit.chunk.md) });
     }
     return ref;
   };

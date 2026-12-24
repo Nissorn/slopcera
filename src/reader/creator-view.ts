@@ -12,6 +12,9 @@ import type { DescribedBlocker, Passage } from '~/store';
 import type { Blocker, LessonState } from '~/verify';
 import { blockHtml, inlineHtml, texHtml } from './inline-md';
 
+export const PLAIN_TEXT_NOTE =
+  "Built from the PDF's plain text because the PDF reader was unavailable. Equations and tables may be missing or garbled.";
+
 export type RowStatus = 'supported' | 'unsupported' | 'contradicted' | 'accepted' | 'verbatim' | 'unverified' | 'mismatch' | 'unchecked';
 
 export interface ReportRow {

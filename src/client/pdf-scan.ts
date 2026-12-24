@@ -1,5 +1,5 @@
 import type { PageFlag } from '~/domain/compile';
-import { scanDocument, type PdfDocumentLike, type ScannedPage } from './page-scan';
+import { scanDocument, type ScannedPage } from './page-scan';
 
 export type { PageFlag };
 export { summarize } from './page-scan';
@@ -17,7 +17,6 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Reads one PDF in the creator's browser. pdf.js loads on first call, so pages that never scan do not pay for it. */
 export async function scanPdf(bytes: ArrayBuffer, fallbackTitle: string): Promise<ScannedPdf> {
   const [pdfjs, { default: workerSrc }] = await Promise.all([
     import('pdfjs-dist'),
@@ -30,7 +29,7 @@ export async function scanPdf(bytes: ArrayBuffer, fallbackTitle: string): Promis
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) });
   const doc = await task.promise;
   try {
-    return { sha256, ...(await scanDocument(doc as unknown as PdfDocumentLike, pdfjs.OPS, fallbackTitle)) };
+    return { sha256, ...(await scanDocument(doc, pdfjs.OPS, fallbackTitle)) };
   } finally {
     await task.destroy();
   }

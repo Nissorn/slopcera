@@ -8,6 +8,22 @@ import { failure } from '~/http';
 export const prerender = false;
 
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
+const MAX_REDIRECTS = 3;
+const ARXIV_HOSTS = new Set(['arxiv.org', 'export.arxiv.org']);
+
+/** Follows redirects by hand, so a hop to any other host or to plain http is never requested. Null when a redirect is refused. */
+async function fetchFromArxiv(first: string): Promise<Response | null> {
+  let target = new URL(first);
+  for (let hops = 0; ; hops++) {
+    const res = await fetch(target, { redirect: 'manual', headers: { accept: 'application/pdf' } });
+    if (res.status < 300 || res.status >= 400) return res;
+    void res.body?.cancel();
+    const location = res.headers.get('location');
+    if (!location || hops >= MAX_REDIRECTS) return null;
+    target = new URL(location, target);
+    if (target.protocol !== 'https:' || !ARXIV_HOSTS.has(target.hostname)) return null;
+  }
+}
 
 export const GET: APIRoute = async ({ request, params }) => {
   const app = appEnv(env);
@@ -16,28 +32,25 @@ export const GET: APIRoute = async ({ request, params }) => {
   const id = params.id ?? '';
   if (!ARXIV_ID.test(id)) return failure(400, 'That is not an arXiv id. Use 2401.01234v2 or hep-th/9901001.');
 
-  let upstream: Response;
+  let upstream: Response | null;
   try {
-    upstream = await fetch(`https://arxiv.org/pdf/${id}`, { headers: { accept: 'application/pdf' } });
+    upstream = await fetchFromArxiv(`https://arxiv.org/pdf/${id}`);
   } catch {
     return failure(502, 'arXiv could not be reached.');
   }
-  const host = upstream.url ? new URL(upstream.url).hostname : 'arxiv.org';
-  if (host !== 'arxiv.org' && !host.endsWith('.arxiv.org')) {
-    void upstream.body?.cancel();
-    return failure(502, 'arXiv sent us to another site.');
-  }
+  if (!upstream) return failure(502, 'arXiv sent us to another site.');
   const type = upstream.headers.get('content-type') ?? '';
   if (!upstream.ok || !type.startsWith('application/pdf') || !upstream.body) {
     void upstream.body?.cancel();
     return failure(502, 'arXiv did not return a PDF for that id.');
   }
   const length = Number(upstream.headers.get('content-length'));
-  if (length > MAX_PDF_BYTES) {
+  if (!upstream.headers.has('content-length') || !Number.isInteger(length) || length < 1 || length > MAX_PDF_BYTES) {
     void upstream.body.cancel();
-    return failure(413, 'That paper is larger than 30 MB.');
+    return failure(502, 'arXiv did not say that the PDF is under 30 MB.');
   }
-  const headers = new Headers({ 'content-type': 'application/pdf', 'cache-control': 'private, no-store' });
-  if (Number.isInteger(length) && length > 0) headers.set('content-length', String(length));
-  return new Response(upstream.body, { status: 200, headers });
+  return new Response(upstream.body, {
+    status: 200,
+    headers: { 'content-type': 'application/pdf', 'content-length': String(length), 'cache-control': 'private, no-store' },
+  });
 };

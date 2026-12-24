@@ -12,6 +12,7 @@ interface Props {
       <div popover id={c.popoverId} class="source-chunk" data-page={c.page}>
         <p class="source-title">
           {c.docUrl ? <a href={c.docUrl}>{c.docTitle}</a> : c.docTitle}, page {c.page}
+          {c.plainText && <span class="source-tag" data-plain-text>From plain text</span>}
         </p>
         <div class="source-text" set:html={c.html} />
       </div>

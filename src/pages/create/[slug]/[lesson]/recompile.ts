@@ -1,6 +1,5 @@
 import type { APIRoute } from 'astro';
 import { exports } from 'cloudflare:workers';
-import { type LessonSlug } from '~/domain';
 import { failure, redirect } from '~/http';
 import { draftLessonContext, failCompileJob, startCompileJob } from '~/store';
 import { lessonPost } from '../../_post';
@@ -16,7 +15,7 @@ export const POST: APIRoute = (ctx) =>
       owner: user.id,
       kind: 'lesson',
       courseId: slug,
-      lessonSlug: lesson as LessonSlug,
+      lessonSlug: lesson,
       cap: app.registry.limits.recompilesPerCreatorPerDay,
       now: Date.now(),
     });

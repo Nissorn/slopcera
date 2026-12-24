@@ -4,7 +4,6 @@ import type { AiClient } from '~/ai';
 import type { CallRecord } from '~/domain';
 import { pauseCompileJob, recordCompileCall, resumeCompileJob } from '~/store';
 
-/** What one model attempt can end in. `AiOutcome<T>` fits it. */
 export type Attempt<T> =
   | { kind: 'ok'; value: T }
   | { kind: 'rate-limited' }
@@ -15,12 +14,10 @@ export const STEP_RETRIES: WorkflowStepConfig = { retries: { limit: 2, delay: '1
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
-/** A rate limit never fails a compile before about a day of waiting. */
 const MAX_WAIT_MS = 24 * HOUR_MS;
 
 export const backoffMs = (attempt: number) => Math.min(MINUTE_MS * 2 ** attempt, HOUR_MS);
 
-/** Wraps a client so the step can record the call that answered: model, prompt version, usage, and whether it came from the cache. */
 function recording(ai: AiClient): { ai: AiClient; last: () => CallRecord | null } {
   let last: CallRecord | null = null;
   const note = <O extends { kind: string }>(promptVersion: string, out: O): O => {
@@ -48,8 +45,7 @@ export interface ModelStepContext {
   db: D1Database;
   jobId: string;
   ai: AiClient;
-  /** Runs at the start of every attempt, before the model call. */
-  before?: () => Promise<void>;
+  beforeAttempt?: () => Promise<void>;
 }
 
 /**
@@ -61,7 +57,7 @@ export async function modelStep<T>(ctx: ModelStepContext, name: string, call: (a
   for (let attempt = 0; ; attempt++) {
     const stepName = attempt === 0 ? name : `${name}#${attempt}`;
     const result = await ctx.step.do<StepResult>(stepName, STEP_RETRIES, async () => {
-      await ctx.before?.();
+      await ctx.beforeAttempt?.();
       const rec = recording(ctx.ai);
       const out = await call(rec.ai);
       const now = Date.now();

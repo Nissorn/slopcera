@@ -5,7 +5,6 @@
  */
 export type Reply =
   | { status: 200; content: string; usage?: { input: number; output: number } }
-  /** A Gemini answer with no candidate, as when the prompt is blocked. */
   | { status: 200; blocked: true }
   | { status: 429 }
   | { status: 500 };
@@ -47,11 +46,8 @@ export interface SentUpload {
 }
 
 export interface UploadScript {
-  /** The `state` of the finalized file. */
   state?: string;
-  /** Fail the start request with this status. */
   failStart?: number;
-  /** Omit the `x-goog-upload-url` header from the start reply. */
   noTarget?: boolean;
 }
 

@@ -124,7 +124,6 @@ const ADAPTERS: Record<ChatAdapterName, Adapter> = {
       };
     },
   },
-  // The Gemini API's own generateContent, through AI Gateway's provider path. It takes uploaded files.
   'gemini-native': {
     authHeaders: (apiKey) => ({ 'x-goog-api-key': apiKey }),
     body: (route, messages, jsonSchema) => ({

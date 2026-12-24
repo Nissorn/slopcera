@@ -19,7 +19,6 @@ export interface ModelCall {
   model: string;
   /** Every message's text joined, for steps that read the prompt. Repairs carry the issues here. */
   text: string;
-  /** The number of messages sent. A first request has two (system and user); each repair adds two. */
   turns: number;
 }
 
@@ -35,7 +34,6 @@ export const reply = (json: unknown, usage = USAGE): Reply => ({ status: 200, js
 export const limited: Reply = { status: 429 };
 export const broken: Reply = { status: 500 };
 
-/** A reply that waits for `release()`, so a test can read the job while a model call is outstanding. */
 export function hold(): { reply: Reply; release: () => void } {
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -49,7 +47,6 @@ const CHUNK_ID = /[0-9a-f]{8}-p\d+-c\d+/g;
 const listAfter = (label: string, text: string) =>
   (new RegExp(`${label}: ([^\\n]*)\\.`).exec(text)?.[1] ?? '').split(',').map((s) => s.trim()).filter((s) => s !== '' && s !== 'none');
 
-/** Two lessons over the first two chunks of the sources. */
 export function defaultOutline(call: ModelCall) {
   const chunks = [...new Set(call.text.match(CHUNK_ID) ?? [])];
   if (chunks.length === 0) throw new Error('the outline prompt shows no chunk ids');
@@ -68,9 +65,7 @@ export function fakeCompile() {
   const fallthrough = globalThis.fetch;
   const queues = new Map<string, Reply[]>();
   const calls: ModelCall[] = [];
-  /** Each lesson's default text names how many times it was written, so a recompile shows new text. */
   const written = new Map<string, number>();
-  /** Stems the fake quiz answered, with their correct option, so the fake judge answers them right. */
   const correct = new Map<string, string>();
   const titles = new Map<string, string>();
   /** OCR prompts carry no sha, so OCR is keyed by the display name (the sha8) of the upload before it. */
@@ -95,7 +90,7 @@ export function fakeCompile() {
     quiz(call) {
       const cites = listAfter('Chunk ids you may cite', call.text).slice(0, 1);
       const block = listAfter('Block ids you may name in a misconception', call.text)[0] ?? 'intro';
-      const stem = `Which way does ${/Lesson: ([^\n]*)/.exec(call.text)?.[1] ?? 'it'} step?`;
+      const stem = `Which way does ${/Lesson: <note>([^\n]*)<\/note>/.exec(call.text)?.[1] ?? 'it'} step?`;
       const wrong = (text: string) => ({ text, misconception: { note: `${text} is not against the gradient.`, block } });
       return {
         items: [
@@ -181,7 +176,7 @@ export function fakeCompile() {
             : (() => {
                 throw new Error(`unrecognized model request to ${url}`);
               })();
-    const title = /Lesson: ([^\n]*?)(?: \(slug ([a-z0-9-]+)\))?\n/.exec(text);
+    const title = /Lesson: <note>([^\n]*?)<\/note>(?: \(slug ([a-z0-9-]+)\))?\n/.exec(text);
     if (step === 'lesson' && title?.[2]) titles.set(title[1]!, title[2]);
     // The quiz prompt names its lesson by title only, so it maps back through the lesson prompt that came first.
     const key = step === 'lesson' ? (title?.[2] ?? '') : step === 'quiz' ? (titles.get(title?.[1] ?? '') ?? '') : step === 'ocr' ? uploading : '';
@@ -208,7 +203,6 @@ export function fakeCompile() {
 
   return {
     calls,
-    /** Queue replies for one step and key, ahead of the default responder. */
     script(step: CompileStep, key: string, ...replies: Reply[]) {
       const q = queues.get(`${step}:${key}`) ?? [];
       q.push(...replies);

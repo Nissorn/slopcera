@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
+import { LessonSlug } from '~/domain';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import { STATE_LABEL, codeCheckText, reportRows } from '~/reader/creator-view';
@@ -20,7 +21,8 @@ if (!user) return Astro.redirect(signInPath(here), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
 const refused = Astro.cookies.get(REFUSAL_COOKIE)?.value ?? null;
 if (refused !== null) Astro.cookies.delete(REFUSAL_COOKIE, { path: here });
-const report = await lessonReport(app.db, user.id, slug, lessonSlug);
+const parsedLesson = LessonSlug.safeParse(lessonSlug);
+const report = parsedLesson.success ? await lessonReport(app.db, user.id, slug, parsedLesson.data) : null;
 if (!report) Astro.response.status = 404;
 const recompilesCap = app.registry.limits.recompilesPerCreatorPerDay;
 const recompiles = report ? await remainingCompiles(app.db, user.id, 'lesson', recompilesCap, Date.now()) : 0;
