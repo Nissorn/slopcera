@@ -631,9 +631,12 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   return cas!.meta.changes > 0 ? { kind: 'published', version: w.version } : { kind: 'changed' };
 }
 
-function andGuard(base: Stmt, guard: Stmt): Stmt {
-  const shifted = guard.sql.replace(/\?(\d+)/g, (_, n: string) => `?${Number(n) + base.params.length}`);
-  return stmt(`${base.sql} AND (${shifted})`, ...base.params, ...guard.params);
+/** A guard is written against the first placeholder number that is still free, so it never collides with the statement it joins. */
+export type Guard = (firstFree: number) => Stmt;
+
+function andGuard(base: Stmt, guard: Guard): Stmt {
+  const g = guard(base.params.length + 1);
+  return stmt(`${base.sql} AND (${g.sql})`, ...base.params, ...g.params);
 }
 
 export async function reopenLesson(
@@ -641,7 +644,7 @@ export async function reopenLesson(
   owner: string,
   courseSlug: string,
   lessonSlug: string,
-  also: (draftLessonId: string) => { guard: Stmt; statements: Stmt[] },
+  also: (draftLessonId: string) => { guard: Guard; statements: Stmt[] },
 ): Promise<{ kind: 'reopened'; draftVersion: number } | { kind: 'lesson-missing' } | { kind: 'not-found' }> {
   const current = await working(db, owner, courseSlug);
   if (!current) return { kind: 'not-found' };

@@ -338,7 +338,7 @@ describe('a creator decision on a flag', () => {
     const owner = (await env.DB.prepare(`SELECT owner_user_id FROM course WHERE id = 'flag-race'`).first<{ owner_user_id: string }>())!.owner_user_id;
     await env.DB.prepare(`UPDATE flag SET status = 'rejected', resolved_at = 1 WHERE id = ?1`).bind(id).run();
     const stale = await reopenLesson(env.DB, owner, 'flag-race', 'one', () => ({
-      guard: stmt(`EXISTS (SELECT 1 FROM flag WHERE id = ?1 AND status = 'open')`, id),
+      guard: (free) => stmt(`EXISTS (SELECT 1 FROM flag WHERE id = ?${free} AND status = 'open')`, id),
       statements: [stmt(`UPDATE flag SET status = 'accepted' WHERE id = ?1 AND status = 'open'`, id)],
     }));
     expect(stale).toEqual({ kind: 'reopened', draftVersion: 2 });
@@ -346,6 +346,22 @@ describe('a creator decision on a flag', () => {
     expect(await revOf(creator, 'flag-race'), 'only the fork set the revision').toBe('1');
     expect((await publicFlags('flag-race'))[0]).toMatchObject({ status: 'rejected' });
     expect(await resolveFlag(env.DB, owner, 'flag-race', id, { decision: 'accept', note: null }, Date.now())).toEqual({ kind: 'already-resolved' });
+  });
+
+  it('numbers a multi-parameter guard from the first free placeholder, so only a guard that holds reopens the lesson', async () => {
+    const { creator, learner } = await community('flag-guard');
+    const id = await fileOk(learner, sentence('flag-guard'));
+    const owner = (await env.DB.prepare(`SELECT owner_user_id FROM course WHERE id = 'flag-guard'`).first<{ owner_user_id: string }>())!.owner_user_id;
+    const guardOn = (kind: string) => () => ({
+      guard: (free: number) => stmt(`EXISTS (SELECT 1 FROM flag WHERE id = ?${free} AND kind = ?${free + 1} AND status = 'open')`, id, kind),
+      statements: [],
+    });
+
+    await reopenLesson(env.DB, owner, 'flag-guard', 'one', guardOn('citation'));
+    expect(await lessonStates(creator, 'flag-guard'), 'the guard did not hold').toEqual({ one: 'fresh', two: 'fresh' });
+
+    await reopenLesson(env.DB, owner, 'flag-guard', 'one', guardOn('factual'));
+    expect(await lessonStates(creator, 'flag-guard')).toEqual({ one: 'unchecked', two: 'fresh' });
   });
 
   it('reopens each flagged lesson in the same draft and keeps edits already made there', async () => {

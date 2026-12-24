@@ -200,7 +200,7 @@ export type ResolveFlagResult =
   | { kind: 'already-resolved' }
   | { kind: 'not-found' };
 
-const STILL_OPEN = `EXISTS (SELECT 1 FROM flag WHERE id = ?1 AND status = 'open')`;
+const stillOpen = (flagId: string) => (free: number) => stmt(`EXISTS (SELECT 1 FROM flag WHERE id = ?${free} AND status = 'open')`, flagId);
 
 export async function resolveFlag(
   db: D1Database,
@@ -235,7 +235,7 @@ export async function resolveFlag(
       flagId, now, note, reopened,
     );
   const reopened = await reopenLesson(db, owner, courseSlug, flag.slug, (draftLessonId) => ({
-    guard: stmt(STILL_OPEN, flagId),
+    guard: stillOpen(flagId),
     statements: [accept(draftLessonId)],
   }));
   switch (reopened.kind) {
