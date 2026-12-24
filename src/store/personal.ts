@@ -3,8 +3,10 @@ import type { BlockId, ChunkId, LessonRef, NewPersonalItem, PersonalItem, Sugges
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
 const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
 
-export const suggestionState = (suggested: number, resolution: string | null): SuggestionState =>
-  suggested === 0 ? 'none' : resolution === 'used' || resolution === 'dismissed' ? resolution : 'open';
+export const suggestedState = (resolution: string | null): Exclude<SuggestionState, 'none'> =>
+  resolution === 'used' || resolution === 'dismissed' ? resolution : 'open';
+
+export const suggestionState = (suggested: number, resolution: string | null): SuggestionState => (suggested === 0 ? 'none' : suggestedState(resolution));
 
 interface ItemRow {
   id: string;
@@ -130,7 +132,7 @@ export interface SuggestionView {
   quote: string | null;
   suggestedAt: number;
   author: string;
-  state: 'open' | 'used' | 'dismissed';
+  state: Exclude<SuggestionState, 'none'>;
 }
 
 /** The creator's decision on a suggestion. Owner-scoped through course.owner_user_id. Never edits the course. */

@@ -1,7 +1,7 @@
 import { type FlagKind, type FlagView, type Lesson, type NewFlag, flagColumns, flagTargetFrom } from '~/domain';
 import { all, first } from './lesson-rows';
 import { reopenLesson } from './drafts';
-import type { SuggestionView } from './personal';
+import { type SuggestionView, suggestedState } from './personal';
 import { stmt } from './statements';
 
 type Block = Lesson['blocks'][number];
@@ -187,7 +187,7 @@ export async function creatorInbox(db: D1Database, owner: string, courseSlug: st
       quote: s.quote,
       suggestedAt: s.suggested_at,
       author: s.display_name,
-      state: s.suggestion_resolution ?? 'open',
+      state: suggestedState(s.suggestion_resolution),
     })),
   };
 }
