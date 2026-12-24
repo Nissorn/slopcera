@@ -11,6 +11,25 @@ export type Guard = (sqlFor: (owned: string) => string, ...params: (string | num
 export type SourceChunk = Chunk & { docId: DocHash };
 export const sourceChunks = (sources: readonly SourceDoc[]): SourceChunk[] => sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
 
+// D1 caps a string at 2 MB. Three bytes a character is the worst case for UTF-8, so this stays under it.
+const CHUNK_GROUP_CHARS = 500_000;
+
+/** Chunks in groups small enough for one D1 string parameter each. */
+export function groupBySize(chunks: readonly SourceChunk[]): SourceChunk[][] {
+  const groups: SourceChunk[][] = [];
+  let size = 0;
+  for (const chunk of chunks) {
+    const cost = chunk.md.length + 200;
+    if (groups.length === 0 || size + cost > CHUNK_GROUP_CHARS) {
+      groups.push([]);
+      size = 0;
+    }
+    groups.at(-1)!.push(chunk);
+    size += cost;
+  }
+  return groups;
+}
+
 // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
 export function sourceDocStatement(sources: readonly SourceDoc[], guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
   const docs = sources.map(({ chunks: _chunks, ...doc }) => doc);
@@ -103,7 +122,10 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   );
 
   const onConflict = seed ? 'update' : 'nothing';
-  out.push(sourceDocStatement(course.sources, guarded, onConflict), sourceChunkStatement(sourceChunks(course.sources), guarded, onConflict));
+  out.push(
+    sourceDocStatement(course.sources, guarded, onConflict),
+    ...groupBySize(sourceChunks(course.sources)).map((group) => sourceChunkStatement(group, guarded, onConflict)),
+  );
   if (seed) {
     out.push(
       stmt(`DELETE FROM course_source WHERE course_id = ?1`, courseId),
