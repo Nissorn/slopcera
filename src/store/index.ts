@@ -2,6 +2,7 @@ export { type Stmt, runStatements, toSqlScript } from './statements';
 export { type CourseWrite, courseStatements } from './course-store';
 export { CatalogQuery, CourseCard, listCourses, toFtsMatch } from './catalog';
 export { type CachedResponse, cacheGet, cachePut } from './ai-cache';
+export { reserveExplainCall } from './explain-meter';
 export * from './learner-store';
 export {
   type CheckResult,
@@ -21,8 +22,27 @@ export {
   lessonReport,
   myCourses,
   publishDraft,
+  reopenLesson,
   setYoutube,
   youtubeId,
 } from './drafts';
 export { type Passage } from './lesson-rows';
-export { type PublishedCourse, type PublishedLookup, type ReaderLesson, publishedCourse, publishedLesson } from './published';
+export {
+  type ExplainContext,
+  type PublishedCourse,
+  type PublishedLookup,
+  type ReaderLesson,
+  explainContext,
+  publishedCourse,
+  publishedLesson,
+} from './published';
+export { addPersonalItem, deletePersonalItem, personalItems, resolveSuggestion, setSuggested, type SuggestionView } from './personal';
+export {
+  type CreatorInbox,
+  type FlagDecision,
+  type ResolveFlagResult,
+  courseFlags,
+  creatorInbox,
+  fileFlag,
+  resolveFlag,
+} from './flags';

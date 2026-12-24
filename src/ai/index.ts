@@ -25,4 +25,5 @@ export {
   type SourceIngestor,
 } from './providers';
 export { createJudge } from './judge';
+export { EXPLAINER_PROMPT_VERSION, createExplainer, explainPrompt, explanationOutput } from './explainer';
 export { fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from './fakes';

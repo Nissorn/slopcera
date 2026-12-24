@@ -54,8 +54,11 @@ export interface Judge {
 
 export interface ExplainInput {
   lessonRowId: string;
+  /** Already normalized with `normalizeSelection`. */
   text: string;
   background: Background;
+  lesson: Pick<Lesson, 'title' | 'blocks'>;
+  /** Every chunk the lesson may cite: the page's Sources list. */
   chunks: readonly Chunk[];
 }
 export interface Explanation {

@@ -48,7 +48,7 @@ describe('scripted fakes', () => {
 
   it('explainer answers scripted text and is offline for anything else', async () => {
     const explainer = scriptedExplainer({ answers: { residual: { md: 'm', cites: [] } } });
-    const base = { lessonRowId: 'l', background: 'cs' as const, chunks: [] };
+    const base = { lessonRowId: 'l', background: 'cs' as const, lesson: { title: 't', blocks: [] }, chunks: [] };
     expect(await explainer.explain({ ...base, text: 'residual' })).toMatchObject({ kind: 'ok', value: { md: 'm' } });
     expect(await explainer.explain({ ...base, text: 'other' })).toEqual({ kind: 'offline', message: OFFLINE_MESSAGE });
   });

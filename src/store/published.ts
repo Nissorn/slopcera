@@ -1,4 +1,4 @@
-import { type ChunkId, type CourseMeta, type Lesson, type LessonSlug, type LessonVerification, type VerificationCounts, lessonRowId } from '~/domain';
+import { type Background, type Chunk, type ChunkId, type CourseMeta, type Lesson, type LessonRef, type LessonSlug, type LessonVerification, type VerificationCounts, lessonRowId } from '~/domain';
 import { type CountColumns, type Passage, all, countsOf, first, lessonContent, lessonContentQueries, toLesson } from './lesson-rows';
 
 export interface ReaderLesson {
@@ -111,4 +111,16 @@ export async function publishedCourse(db: D1Database, slug: string): Promise<Pub
       })),
     },
   };
+}
+
+export interface ExplainContext {
+  lesson: Pick<Lesson, 'title' | 'blocks' | 'quiz'>;
+  /** The same set the page renders as Sources popovers. */
+  chunks: Chunk[];
+  targetBackground: Background;
+}
+
+/** A published lesson row of any version, so stale pages still work. Null for a draft row or an unknown one. */
+export async function explainContext(db: D1Database, lesson: LessonRef): Promise<ExplainContext | null> {
+  throw new Error('not implemented');
 }

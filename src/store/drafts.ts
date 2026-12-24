@@ -630,3 +630,20 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   ]);
   return cas!.meta.changes > 0 ? { kind: 'published', version: w.version } : { kind: 'changed' };
 }
+
+/**
+ * The one way to reopen a lesson's slop check. `ensureDraft` (fork if the course is published, reuse
+ * an existing draft and its edits otherwise), then one batch: delete the draft lesson's `lesson_check`
+ * row so it reads `unchecked`, bump `rev` so open publish forms are refused as `changed`, and run the
+ * caller's statements. `guard` is an EXISTS the caller supplies (the flag is still open) that all
+ * three carry, so a crash or a double submit converges. Never writes published rows.
+ */
+export async function reopenLesson(
+  db: D1Database,
+  owner: string,
+  courseSlug: string,
+  lessonSlug: string,
+  also: (draftLessonId: string) => { guard: Stmt; statements: Stmt[] },
+): Promise<{ kind: 'reopened'; draftVersion: number } | { kind: 'lesson-missing' } | { kind: 'not-found' }> {
+  throw new Error('not implemented');
+}
