@@ -90,9 +90,9 @@ async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput[
 }
 
 /** `checked: false` leaves the lesson unchecked: the review page re-runs its check, and the gate stays closed until it passes. */
-async function checkStep(ctx: RunContext, job: CompileJob, owner: string, slug: string, lesson: LessonSlug, step: CompileStep) {
+async function checkStep(ctx: RunContext, job: CompileJob, slug: string, lesson: LessonSlug, step: CompileStep) {
   return modelStep(modelCtx(ctx, job, step), `check:${lesson}`, async (ai): Promise<Attempt<{ checked: boolean }>> => {
-    const result = await checkDraftLesson(ctx.app.db, createJudge(ai), owner, slug, lesson, Date.now());
+    const result = await checkDraftLesson(ctx.app.db, createJudge(ai), job.owner, slug, lesson, Date.now());
     if (result.kind === 'not-found') throw new NonRetryableError(`check:${lesson}: the lesson is not in the draft ${slug}.`);
     if (result.kind === 'checked') return { kind: 'ok', value: { checked: true } };
     if (result.reason === 'rate-limited') return { kind: 'rate-limited' };
@@ -165,7 +165,7 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
   });
 
   for (const [i, lesson] of outline.lessons.entries()) {
-    await checkStep(ctx, job, job.owner, slug, lesson.slug, { phase: 'check', done: i, total });
+    await checkStep(ctx, job, slug, lesson.slug, { phase: 'check', done: i, total });
   }
   await ready(ctx, job);
 }
@@ -196,6 +196,6 @@ export async function runLesson(ctx: RunContext, job: LessonJob): Promise<void> 
     if (result.kind === 'not-found') throw new NonRetryableError(`replace: the lesson ${lesson} is no longer in the draft ${slug}.`);
     if (result.kind === 'invalid') throw new NonRetryableError(`replace: ${result.message}`);
   });
-  await checkStep(ctx, job, job.owner, slug, lesson, { phase: 'check', done: 0, total: 1 });
+  await checkStep(ctx, job, slug, lesson, { phase: 'check', done: 0, total: 1 });
   await ready(ctx, job);
 }
