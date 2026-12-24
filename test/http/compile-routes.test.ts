@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appEnv } from '~/env';
+import { fakeCompile } from '../fakes/compile';
 import { fakeGoogle } from '../fakes/google';
 import { app, form, signIn } from '../support';
 import { draftCourse, importCourse, lessonPath } from './creator';
@@ -11,6 +12,8 @@ const limits = () => appEnv(env).registry.limits;
 let google: ReturnType<typeof fakeGoogle>;
 beforeEach(() => {
   google = fakeGoogle();
+  // Starting a compile starts a real Workflow instance, so its model calls need a fake too.
+  fakeCompile();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -187,7 +190,7 @@ describe('starting a compile', () => {
       prerequisitesNote: 'Know calculus.',
       sources: [{ sha256: sha, title: 'Primer', url: null, license: 'CC-BY-4.0', pageCount: 2 }],
     });
-    expect(await (await env.BUCKET.get(`pages/${sha}.json`))!.json()).toEqual(PAGES);
+    expect(await (await env.BUCKET.get(`pages/${id}/${sha}.json`))!.json()).toEqual(PAGES);
   });
 
   it('refuses a request with a missing upload, bad fields, repeated PDFs, no sign-in, another origin, or another content type', async () => {
@@ -197,7 +200,7 @@ describe('starting a compile', () => {
     const missing = await compile(sid, compileBody([source(sha), source(absent)]));
     expect(missing.status).toBe(409);
     expect(await missing.json()).toMatchObject({ errors: [{ path: 'sources.1.sha256' }] });
-    expect(await env.BUCKET.head(`pages/${absent}.json`)).toBeNull();
+    expect((await env.BUCKET.list({ prefix: 'pages/' })).objects.filter((o) => o.key.endsWith(`/${absent}.json`))).toEqual([]);
 
     const bad = await compile(sid, compileBody([source('xyz')]));
     expect(bad.status).toBe(400);

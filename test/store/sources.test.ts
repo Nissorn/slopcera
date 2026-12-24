@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { DraftCourse, type DocHash, SourceDoc, millis } from '~/domain';
-import { importDraft, putSourceDoc, readSourceDocs, storedSourceBySha, upsertGoogleUser } from '~/store';
+import { courseStatements, importDraft, putSourceDoc, readSourceDocs, storedSourceBySha, upsertGoogleUser } from '~/store';
 import { rawCourse } from '../domain/raw-course';
 
 const doc = (hex: string, extra: Partial<SourceDoc> = {}) =>
@@ -60,6 +60,24 @@ describe('stored source docs', () => {
     const [read] = await readSourceDocs(env.DB, [long.id]);
     expect(read!.chunks).toHaveLength(1200);
     expect(read).toEqual(SourceDoc.parse(long));
+  });
+
+  it('imports a draft whose new source is over D1\'s 2 MB string limit, with every chunk stored', async () => {
+    const hex = '6c7d8e9f';
+    const padding = Array.from({ length: 1200 }, (_, i) => ({
+      id: `${hex}-p3-c${i + 3}`, page: 3, ordinal: i + 3, kind: 'text', md: `Chunk ${i}. ${'y'.repeat(2000)}`,
+    }));
+    const { verification: _v, ...raw } = JSON.parse(JSON.stringify(rawCourse()).replaceAll('abcdef12', hex)) as ReturnType<typeof rawCourse>;
+    raw.sources[0]!.chunks.push(...(padding as typeof raw.sources[0]['chunks']));
+    const course = DraftCourse.parse({ ...raw, meta: { ...raw.meta, slug: `big-${crypto.randomUUID().slice(0, 8)}` } });
+    expect(JSON.stringify(course.sources[0]!.chunks).length).toBeGreaterThan(2_000_000);
+    const params = courseStatements({ kind: 'draft', course, ownerUserId: 'anyone', sourceKind: 'pdf' }).flatMap((st) => st.params);
+    const largest = Math.max(...params.map((p) => (typeof p === 'string' ? new TextEncoder().encode(p).length : 0)));
+    expect(largest, 'local D1 does not enforce the limit, so the statements are measured').toBeLessThan(2_000_000);
+
+    expect((await importDraft(env.DB, await owner(), course, 'pdf')).kind).toBe('created');
+    const [read] = await readSourceDocs(env.DB, [course.sources[0]!.id]);
+    expect(read!.chunks).toHaveLength(1202);
   });
 
   it('gives importDraft a doc it accepts as identical to the stored one, and still rejects an altered copy', async () => {

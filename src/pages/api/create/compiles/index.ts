@@ -48,7 +48,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   try {
     await Promise.all(
-      sources.map((s) => app.bucket.put(`pages/${s.sha256}.json`, JSON.stringify(s.pages), { httpMetadata: { contentType: 'application/json' } })),
+      sources.map((s) => app.bucket.put(`pages/${id}/${s.sha256}.json`, JSON.stringify(s.pages), { httpMetadata: { contentType: 'application/json' } })),
     );
     await exports.CompileWorkflow.create({ id, params: { jobId: id } });
   } catch (e) {

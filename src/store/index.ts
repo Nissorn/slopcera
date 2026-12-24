@@ -15,6 +15,7 @@ export {
   readCompileJob,
   recordCompileCall,
   remainingCompiles,
+  resumeCompileJob,
   setCompileStep,
   startCompileJob,
 } from './compiles';

@@ -1,31 +1,13 @@
 import type { Chunk, ChunkId, DocHash, SourceDoc } from '~/domain';
-import { type Guard, type SourceChunk, sourceChunkStatement, sourceChunks, sourceDocStatement } from './course-store';
+import { type Guard, groupBySize, sourceChunkStatement, sourceChunks, sourceDocStatement } from './course-store';
 import { all } from './lesson-rows';
 import { runStatements, stmt } from './statements';
-
-// D1 caps a string at 2 MB. Three bytes a character is the worst case for UTF-8, so this stays under it.
-const CHUNK_GROUP_CHARS = 500_000;
 
 const unguarded: Guard = (sqlFor, ...params) => stmt(sqlFor('true'), ...params);
 
 export async function storedSourceBySha(db: D1Database, sha256: string): Promise<DocHash | null> {
   const row = await db.prepare(`SELECT id FROM source_doc WHERE sha256 = ?1`).bind(sha256).first<{ id: DocHash }>();
   return row?.id ?? null;
-}
-
-function groupBySize(chunks: readonly SourceChunk[]): SourceChunk[][] {
-  const groups: SourceChunk[][] = [];
-  let size = 0;
-  for (const chunk of chunks) {
-    const cost = chunk.md.length + 200;
-    if (groups.length === 0 || size + cost > CHUNK_GROUP_CHARS) {
-      groups.push([]);
-      size = 0;
-    }
-    groups.at(-1)!.push(chunk);
-    size += cost;
-  }
-  return groups;
 }
 
 /** A stored source never changes, so a second write of the same doc does nothing. The batch is atomic: a stored doc has all its chunks. */
