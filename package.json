@@ -24,6 +24,7 @@
     "@astrojs/cloudflare": "^15.0.0",
     "astro": "^7.5.3",
     "katex": "^0.19.1",
+    "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   },
   "devDependencies": {
