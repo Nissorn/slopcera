@@ -169,6 +169,11 @@ export async function pauseCompileJob(db: D1Database, id: string, now: number): 
   await db.prepare(`UPDATE compile_job SET status = 'paused', updated_at = ?2 WHERE id = ?1 AND ${LIVE}`).bind(id, now).run();
 }
 
+/** For a step that ends a pause without a recorded call, such as a judge that came back unavailable for another reason. */
+export async function resumeCompileJob(db: D1Database, id: string, now: number): Promise<void> {
+  await db.prepare(`UPDATE compile_job SET status = 'running', updated_at = ?2 WHERE id = ?1 AND status = 'paused'`).bind(id, now).run();
+}
+
 export async function attachCompileCourse(db: D1Database, id: string, courseId: string, now: number): Promise<void> {
   await db
     .prepare(
