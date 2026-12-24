@@ -30,7 +30,7 @@ export function openExplainer(a: StudyAnchor, ctx: PanelContext): void {
   const panel = el(
     'div',
     { class: 'explain', role: 'region', 'aria-label': 'Explanation of your selection' },
-    el('div', { class: 'explain-in' }, el('div', { class: 'ex-h' }, el('b', {}, icon(SPARK), 'Explain'), close), sub, body, foot),
+    el('div', { class: 'explain-in' }, el('div', { class: 'explain-head' }, el('b', {}, icon(SPARK), 'Explain'), close), sub, body, foot),
   );
   close.addEventListener('click', () => panel.remove());
   after(a.insertAfter, panel);
@@ -110,7 +110,7 @@ export function openExplainer(a: StudyAnchor, ctx: PanelContext): void {
       el('p', { class: 'ex-meta' }, meta),
       el('div', { class: 'study-actions' }, save, saveNote),
     );
-    forBackground.replaceChildren(' for ', el('span', { class: 'bgc' }, BACKGROUND_LABELS[shown.background]));
+    forBackground.replaceChildren(' for ', el('span', { class: 'explain-background' }, BACKGROUND_LABELS[shown.background]));
   };
 
   const handle = async (res: ExplainResponse): Promise<void> => {

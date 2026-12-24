@@ -351,6 +351,10 @@ main.learn {
 
 .code-block pre.astro-code {
   margin: 0;
+}
+
+.code-block pre.astro-code,
+.study-md pre {
   padding: 14px 16px;
   overflow: auto;
   background: #1f1f22 !important;
@@ -359,7 +363,8 @@ main.learn {
   line-height: 1.6;
 }
 
-.code-block pre code {
+.code-block pre code,
+.study-md pre code {
   background: none;
   padding: 0;
 }
