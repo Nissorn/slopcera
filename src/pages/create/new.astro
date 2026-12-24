@@ -53,7 +53,7 @@ const NOTE_MAX = 600;
         <legend class="sr">Compile settings</legend>
 
         <h2>Sources</h2>
-        <ul class="sources" data-sources aria-label="Sources to compile"></ul>
+        <ul class="upload-sources" data-sources aria-label="Sources to compile"></ul>
         <p class="muted" data-adding role="status" hidden></p>
         <p class="refusal pad" data-add-error role="alert" hidden></p>
         <div class="add-row">
@@ -97,8 +97,8 @@ const NOTE_MAX = 600;
   </main>
 
   <template id="source-tpl">
-    <li class="source" data-source>
-      <div class="source-head">
+    <li class="upload-source" data-source>
+      <div class="upload-source-head">
         <span class="pill" data-status="unverified" data-kind></span>
         <span class="muted" data-pages></span>
         <button class="btn sm" type="button" data-remove>Remove</button>
@@ -106,7 +106,7 @@ const NOTE_MAX = 600;
       <label class="field"><span>Title</span><input name="title" maxlength="200" required /></label>
       <label class="field"><span>License</span><input name="license" maxlength="200" required /></label>
       <ul class="scan-warnings" data-warnings hidden></ul>
-      <p class="muted source-status" data-upload role="status"></p>
+      <p class="muted upload-status" data-upload role="status"></p>
     </li>
   </template>
 

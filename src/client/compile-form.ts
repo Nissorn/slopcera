@@ -153,6 +153,8 @@ export function mountCompileForm(form: HTMLFormElement): void {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy || capped || sources.length === 0) return;
+    // A disabled fieldset drops its controls from FormData, so read the choice before the form locks.
+    const chosen = new FormData(form).get('background') as CompileRequest['background'];
     busy = true;
     showErrors([]);
     refresh();
@@ -178,7 +180,7 @@ export function mountCompileForm(form: HTMLFormElement): void {
       s.status.textContent = 'Uploaded';
     }
     const body: CompileRequest = {
-      background: new FormData(form).get('background') as CompileRequest['background'],
+      background: chosen,
       prerequisitesNote: note.value.trim() === '' ? null : note.value.trim(),
       sources: sources.map((s) => ({ sha256: s.scan.sha256, title: s.title.value, url: s.url, license: s.license.value, pages: s.scan.pages })),
     };

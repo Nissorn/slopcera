@@ -456,18 +456,6 @@ main.studio {
   max-width: 820px;
 }
 
-.crumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.crumb a:hover {
-  text-decoration: underline;
-}
-
 .data-warning {
   background: var(--warnb);
   border-color: color-mix(in srgb, var(--warn) 30%, var(--border));
@@ -556,16 +544,16 @@ main.studio {
   gap: 16px;
 }
 
-.sources {
+.upload-sources {
   display: grid;
   gap: 12px;
 }
 
-.sources:empty {
+.upload-sources:empty {
   display: none;
 }
 
-.source {
+.upload-source {
   display: grid;
   gap: 10px;
   padding: 14px 16px;
@@ -575,13 +563,13 @@ main.studio {
   min-width: 0;
 }
 
-.source-head {
+.upload-source-head {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.source-head .btn {
+.upload-source-head .btn {
   margin-left: auto;
 }
 
@@ -598,12 +586,12 @@ main.studio {
   font-size: 14px;
 }
 
-.source-status {
+.upload-status {
   margin: 0;
   font-size: 13.5px;
 }
 
-.source-status:empty {
+.upload-status:empty {
   display: none;
 }
 
@@ -696,7 +684,7 @@ main.job[data-status='ready'] .job-bar span {
   color: var(--muted);
 }
 
-.phases .mark {
+.phases .dot {
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -718,12 +706,12 @@ main.job[data-status='ready'] .job-bar span {
   color: var(--ink);
 }
 
-.phases li[data-state='done'] .mark {
+.phases li[data-state='done'] .dot {
   border-color: var(--ok);
   background: var(--ok);
 }
 
-.phases li[data-state='done'] .mark::after {
+.phases li[data-state='done'] .dot::after {
   content: '';
   position: absolute;
   left: 4px;
@@ -743,11 +731,11 @@ main.job[data-status='ready'] .job-bar span {
   font-weight: 700;
 }
 
-.phases li[data-state='current'] .mark {
+.phases li[data-state='current'] .dot {
   border-color: var(--g2);
 }
 
-.phases li[data-state='current'] .mark::after {
+.phases li[data-state='current'] .dot::after {
   content: '';
   position: absolute;
   inset: 3px;
@@ -756,16 +744,16 @@ main.job[data-status='ready'] .job-bar span {
   animation: pulse 1.4s var(--ease) infinite alternate;
 }
 
-main.job[data-status='paused'] .phases li[data-state='current'] .mark::after {
+main.job[data-status='paused'] .phases li[data-state='current'] .dot::after {
   animation: none;
   opacity: 0.5;
 }
 
-main.job[data-status='failed'] .phases li[data-state='current'] .mark {
+main.job[data-status='failed'] .phases li[data-state='current'] .dot {
   border-color: var(--bad);
 }
 
-main.job[data-status='failed'] .phases li[data-state='current'] .mark::after {
+main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
   background: var(--bad);
   animation: none;
 }
@@ -797,6 +785,10 @@ main.job[data-status='failed'] .phases li[data-state='current'] .mark::after {
 .job-note[data-tone='ready'] {
   color: var(--muted);
   background: var(--unvb);
+}
+
+.job-actions:not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 .job-actions {
@@ -848,7 +840,7 @@ main.job[data-status='failed'] .phases li[data-state='current'] .mark::after {
   .pubwrap:has(#pub.ready)::before,
   .check-progress span,
   .job-bar span,
-  .phases li[data-state='current'] .mark::after {
+  .phases li[data-state='current'] .dot::after {
     animation: none;
   }
   .check-progress span,

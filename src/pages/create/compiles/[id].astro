@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
-import { jobProgress } from '~/reader/compile-view';
+import { barScale, jobProgress } from '~/reader/compile-view';
 import { readCompileJob } from '~/store';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
@@ -43,12 +43,12 @@ const retry = job?.course && lesson ? `/create/${job.course.slug}/${job.lesson}/
 
         <section class="card pad job-card" aria-label="Progress">
           <div class="job-bar" role="progressbar" aria-label="Compile progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress.fraction * 100)}>
-            <span style={`transform: scaleX(${progress.fraction})`}></span>
+            <span style={`transform: scaleX(${barScale(progress.fraction)})`}></span>
           </div>
           <ol class="phases">
             {progress.phases.map((p) => (
               <li data-phase={p.phase} data-state={p.state} aria-current={p.state === 'current' ? 'step' : undefined}>
-                <span class="mark" aria-hidden="true"></span>
+                <span class="dot" aria-hidden="true"></span>
                 <span class="name">{p.label}</span>
                 <span class="detail" data-detail>{p.detail}</span>
               </li>
@@ -65,7 +65,7 @@ const retry = job?.course && lesson ? `/create/${job.course.slug}/${job.lesson}/
     )}
   </main>
   <script>
-    import { jobProgress } from '~/reader/compile-view';
+    import { barScale, jobProgress } from '~/reader/compile-view';
     import type { CompileJobView } from '~/domain';
 
     const root = document.querySelector<HTMLElement>('main.job[data-job]');
@@ -82,7 +82,7 @@ const retry = job?.course && lesson ? `/create/${job.course.slug}/${job.lesson}/
         document.title = `${p.headline} · Slopsera`;
         const bar = $('.job-bar');
         bar.setAttribute('aria-valuenow', String(Math.round(p.fraction * 100)));
-        $('.job-bar span').style.transform = `scaleX(${p.fraction})`;
+        $('.job-bar span').style.transform = `scaleX(${barScale(p.fraction)})`;
         for (const phase of p.phases) {
           const li = $(`[data-phase="${phase.phase}"]`);
           li.dataset.state = phase.state;

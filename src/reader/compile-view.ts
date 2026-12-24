@@ -57,3 +57,6 @@ export function jobProgress(job: View): JobProgress {
           : null;
   return { headline: HEADLINE[job.kind][job.status], note, phases, fraction };
 }
+
+/** A running job with nothing finished still shows a sliver of the bar, so it does not look idle. */
+export const barScale = (fraction: number): number => Math.max(fraction, 0.04);
