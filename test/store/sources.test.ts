@@ -1,0 +1,78 @@
+import { env } from 'cloudflare:workers';
+import { describe, expect, it } from 'vitest';
+import { DraftCourse, type DocHash, SourceDoc, millis } from '~/domain';
+import { importDraft, putSourceDoc, readSourceDocs, storedSourceBySha, upsertGoogleUser } from '~/store';
+import { rawCourse } from '../domain/raw-course';
+
+const doc = (hex: string, extra: Partial<SourceDoc> = {}) =>
+  SourceDoc.parse({
+    id: hex,
+    title: 'Primer',
+    url: 'https://example.com/primer.pdf',
+    sha256: hex.padEnd(64, '0'),
+    pageCount: 3,
+    license: 'CC-BY-4.0',
+    macros: { '\\R': '\\mathbb{R}' },
+    ingest: 'gemini',
+    chunks: [
+      { id: `${hex}-p1-c0`, page: 1, ordinal: 0, kind: 'text', md: 'Gradient descent follows the negative gradient.', flags: ['injection-pattern'] },
+      { id: `${hex}-p2-c1`, page: 2, ordinal: 1, kind: 'equation', md: '$$x_{k+1} = x_k - \\eta \\nabla f(x_k)$$' },
+      { id: `${hex}-p3-c2`, page: 3, ordinal: 2, kind: 'caption', md: 'Figure 1. A loss surface.' },
+    ],
+    ...extra,
+  });
+
+const owner = async () => (await upsertGoogleUser(env.DB, { sub: `src-${crypto.randomUUID()}`, email: 'src@example.com', name: 'Source Owner' }, millis(1))).id;
+
+describe('stored source docs', () => {
+  it('finds a doc by its sha256 only after it is stored, and reads it back as written', async () => {
+    const d = doc('0a1b2c3d');
+    expect(await storedSourceBySha(env.DB, d.sha256)).toBeNull();
+    await putSourceDoc(env.DB, d);
+    expect(await storedSourceBySha(env.DB, d.sha256)).toBe(d.id);
+    expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
+  });
+
+  it('keeps the first write when the same doc is stored again with different text', async () => {
+    const d = doc('1a2b3c4d');
+    await putSourceDoc(env.DB, d);
+    await putSourceDoc(env.DB, d);
+    await putSourceDoc(env.DB, doc('1a2b3c4d', { title: 'Changed', chunks: [{ ...d.chunks[0]!, md: 'Other text.' }] }));
+    expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
+  });
+
+  it('reads docs in the order asked for, and throws for one that is not stored', async () => {
+    const [a, b] = [doc('2a3b4c5d'), doc('3a4b5c6d')];
+    await putSourceDoc(env.DB, a);
+    await putSourceDoc(env.DB, b);
+    expect((await readSourceDocs(env.DB, [b.id, a.id])).map((x) => x.id)).toEqual([b.id, a.id]);
+    await expect(readSourceDocs(env.DB, [a.id, '4a5b6c7d' as DocHash])).rejects.toThrow('4a5b6c7d is not stored');
+  });
+
+  it('stores a long doc in several statements and reads every chunk back', async () => {
+    const hex = '5a6b7c8d';
+    const chunks = Array.from({ length: 30 * 40 }, (_, i) => {
+      const page = Math.floor(i / 30) + 1;
+      return { id: `${hex}-p${page}-c${i}`, page, ordinal: i, kind: 'text', md: `Chunk ${i}. ${'x'.repeat(2000)}` };
+    });
+    const long = doc(hex, { pageCount: 40, chunks: chunks as SourceDoc['chunks'] });
+    await putSourceDoc(env.DB, long);
+    const [read] = await readSourceDocs(env.DB, [long.id]);
+    expect(read!.chunks).toHaveLength(1200);
+    expect(read).toEqual(SourceDoc.parse(long));
+  });
+
+  it('gives importDraft a doc it accepts as identical to the stored one, and still rejects an altered copy', async () => {
+    const d = doc('ab12cd34');
+    await putSourceDoc(env.DB, d);
+    const [stored] = await readSourceDocs(env.DB, [d.id]);
+    const { verification: _v, ...raw } = JSON.parse(JSON.stringify(rawCourse()).replaceAll('abcdef12', d.id)) as ReturnType<typeof rawCourse>;
+    const course = (sources: SourceDoc[]) => DraftCourse.parse({ ...raw, meta: { ...raw.meta, slug: `rt-${crypto.randomUUID().slice(0, 8)}` }, sources });
+
+    const me = await owner();
+    expect((await importDraft(env.DB, me, course([stored!]), 'pdf')).kind).toBe('created');
+    const altered = { ...stored!, chunks: stored!.chunks.map((c, i) => (i === 0 ? { ...c, md: `${c.md} Edited.` } : c)) };
+    const result = await importDraft(env.DB, me, course([altered]), 'pdf');
+    expect(result).toMatchObject({ kind: 'conflict', errors: [{ path: 'sources.0.chunks.0.md' }] });
+  });
+});
