@@ -1,0 +1,117 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { BACKGROUND_LABELS, Background } from '~/domain';
+import { appEnv } from '~/env';
+import Base from '~/layouts/Base.astro';
+import { remainingCompiles } from '~/store';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+import '~/styles/creator.css';
+
+export const prerender = false;
+
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath('/create/new'), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const cap = app.registry.limits.compilesPerCreatorPerDay;
+const remaining = await remainingCompiles(app.db, user.id, 'course', cap, Date.now());
+const NOTE_MAX = 600;
+---
+<Base title="Compile a course · Slopsera" user={user}>
+  <main class="learn studio upload">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/create/">Creator studio</a><span aria-hidden="true">›</span><span>Compile a course</span>
+    </nav>
+    <div>
+      <h1 class="page-title">Compile a course from papers</h1>
+      <p class="muted">
+        Add one to three PDFs or arXiv papers. Slopsera reads them, writes short lessons and quizzes, and slop-checks every sentence against the source.
+        You review the draft before anything is published.
+      </p>
+    </div>
+
+    <section class="card pad data-warning" aria-labelledby="warn-h" data-upload-warning>
+      <h2 id="warn-h">Free-tier model providers may keep what you upload</h2>
+      <p>
+        Slopsera runs on free-tier model providers. They may use uploaded content to improve their products.
+        Do not upload private or confidential PDFs.
+      </p>
+    </section>
+
+    <form class="card pad compile-form" id="compile" data-remaining={remaining}>
+      <p class="quota">
+        <span class="pill" data-status={remaining === 0 ? 'unsupported' : 'supported'} data-quota>
+          {remaining} {remaining === 1 ? 'compile' : 'compiles'} left today
+        </span>
+        <span class="muted">of {cap}. The count resets at 00:00 UTC.</span>
+      </p>
+      <noscript><p class="refusal pad">Reading PDFs happens in your browser, so this page needs JavaScript.</p></noscript>
+
+      <fieldset class="fields" data-fields>
+        <legend class="sr">Compile settings</legend>
+
+        <h2>Sources</h2>
+        <ul class="sources" data-sources aria-label="Sources to compile"></ul>
+        <p class="muted" data-adding role="status" hidden></p>
+        <p class="refusal pad" data-add-error role="alert" hidden></p>
+        <div class="add-row">
+          <label class="field">
+            <span>PDF file</span>
+            <input type="file" accept="application/pdf,.pdf" multiple data-file-input />
+          </label>
+          <div class="field">
+            <label for="arxiv">arXiv link or id</label>
+            <div class="inline">
+              <input id="arxiv" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="2401.01234v2 or hep-th/9901001" data-arxiv-input />
+              <button class="btn" type="button" data-arxiv-add>Add</button>
+            </div>
+          </div>
+        </div>
+
+        <h2>Learners</h2>
+        <div class="field">
+          <label for="background">Who is this course for?</label>
+          <select id="background" name="background">
+            {Background.options.map((b) => <option value={b}>{BACKGROUND_LABELS[b]}</option>)}
+          </select>
+        </div>
+        <div class="field">
+          <label for="prereq">What should learners already know? <span class="muted">Optional</span></label>
+          <textarea id="prereq" name="prerequisitesNote" rows="3" maxlength={NOTE_MAX} placeholder="For example: linear algebra and basic probability."></textarea>
+          <span class="muted count" data-note-count aria-hidden="true">0 / {NOTE_MAX}</span>
+        </div>
+
+        <div class="start-row">
+          <button class="btn primary" type="submit" data-start disabled>Start compile</button>
+          <span class="muted" data-reason>
+            {remaining === 0 ? `You have used all ${cap} compiles for today. The count resets at 00:00 UTC.` : 'Add at least one PDF or arXiv paper to start.'}
+          </span>
+        </div>
+        <ul class="import-errors" data-errors role="alert" hidden></ul>
+      </fieldset>
+    </form>
+
+    <p class="muted">Already have a course as JSON? <a class="link" href="/create/">Import it instead</a>.</p>
+  </main>
+
+  <template id="source-tpl">
+    <li class="source" data-source>
+      <div class="source-head">
+        <span class="pill" data-status="unverified" data-kind></span>
+        <span class="muted" data-pages></span>
+        <button class="btn sm" type="button" data-remove>Remove</button>
+      </div>
+      <label class="field"><span>Title</span><input name="title" maxlength="200" required /></label>
+      <label class="field"><span>License</span><input name="license" maxlength="200" required /></label>
+      <ul class="scan-warnings" data-warnings hidden></ul>
+      <p class="muted source-status" data-upload role="status"></p>
+    </li>
+  </template>
+
+  <script>
+    import { mountCompileForm } from '~/client/compile-form';
+    mountCompileForm(document.getElementById('compile') as HTMLFormElement);
+  </script>
+</Base>
