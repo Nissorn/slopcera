@@ -23,6 +23,7 @@
     "repairAttempts": 2,
     "explainerDailyCap": 400,
     "explainerPerUserPerMinute": 5,
-    "compilesPerCreatorPerDay": 3
+    "compilesPerCreatorPerDay": 3,
+    "openFlagsPerLearner": 30
   }
 }
