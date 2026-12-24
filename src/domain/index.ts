@@ -29,6 +29,7 @@ export {
   type SentenceStatus,
 } from './verification';
 export { splitSentences, type Sentence } from './sentences';
+export * from './study';
 export {
   IsoDate,
   Millis,
