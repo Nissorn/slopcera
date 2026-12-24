@@ -68,21 +68,23 @@ async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput[
   if (stored) return stored;
 
   const input = async (): Promise<IngestInput> => ({ ...source, pages: await pagesOf(ctx.app, job.id, source.sha256) });
-  try {
-    return await modelStep<DocHash>(modelCtx(ctx, job, { phase: 'read', done: index, total }), `ocr:${sha8}`, async (ai) => {
-      const out = await createIngestor(ai, ctx.app.bucket).ocr(await input());
-      if (out.kind !== 'ok') return out;
-      await putSourceDoc(ctx.app.db, out.value);
-      return { kind: 'ok', value: out.value.id };
-    });
-  } catch (e) {
-    console.warn(`ocr:${sha8} failed, using the browser text`, e);
-    return ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => {
+  const plain = () =>
+    ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => {
       const doc = createIngestor(ctx.ai, ctx.app.bucket).plainText(await input());
       await putSourceDoc(ctx.app.db, doc);
       return doc.id;
     });
-  }
+  const ocr = await modelStep<DocHash | null>(modelCtx(ctx, job, { phase: 'read', done: index, total }), `ocr:${sha8}`, async (ai) => {
+    const out = await createIngestor(ai, ctx.app.bucket).ocr(await input());
+    if (out.kind === 'rate-limited') return { kind: 'ok', value: null };
+    if (out.kind !== 'ok') return out;
+    await putSourceDoc(ctx.app.db, out.value);
+    return { kind: 'ok', value: out.value.id };
+  }).catch((e) => {
+    console.warn(`ocr:${sha8} failed, using the browser text`, e);
+    return null;
+  });
+  return ocr ?? plain();
 }
 
 const macrosOf = (docs: readonly SourceDoc[]) => Object.assign({}, ...docs.map((d) => d.macros)) as Record<string, string>;

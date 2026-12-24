@@ -206,6 +206,30 @@ describe('compiling a course from an uploaded PDF', () => {
     expect(await lessonStates(sid, job.course!.slug)).toEqual({ downhill: 'fresh', 'step-size': 'fresh' });
   });
 
+  it('builds the course from the browser text, without pausing, when the OCR free limit runs out', async () => {
+    await using wf = await fastWorkflow();
+    const sid = await signIn(google.person());
+    const sha = await upload(sid);
+    const gate = hold();
+    models.script('ocr', sha.slice(0, 8), limited, gate.reply);
+
+    try {
+      const id = await startCompile(sid, sha);
+      const [instance] = await wf.get();
+      await instance!.waitForStatus('complete');
+
+      const job = await jobView(sid, id);
+      expect(job, job.error ?? '').toMatchObject({ status: 'ready', error: null });
+      expect(models.callsFor('ocr', sha.slice(0, 8)), 'OCR was asked once, so the job never waited to ask again').toHaveLength(1);
+      expect(Object.keys(await recordedCalls(id)).filter((k) => k.startsWith('ocr:'))).toEqual([]);
+    } finally {
+      gate.release();
+    }
+
+    const doc = await env.DB.prepare(`SELECT ingest FROM source_doc WHERE sha256 = ?1`).bind(sha).first<{ ingest: string }>();
+    expect(doc?.ingest).toBe('plain-text');
+  });
+
   it('recompiles one lesson, replacing and re-checking only it', async () => {
     await using wf = await fastWorkflow();
     const sid = await signIn(google.person());
