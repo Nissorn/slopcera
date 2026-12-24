@@ -5,6 +5,7 @@ import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import { STATE_LABEL, codeCheckText, reportRows } from '~/reader/creator-view';
 import { lessonReport } from '~/store';
+import { REFUSAL_COOKIE } from '../../_post';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
 import '~/styles/creator.css';
@@ -17,6 +18,8 @@ const app = appEnv(env);
 const user = await currentUser(app.db, Astro.request);
 if (!user) return Astro.redirect(signInPath(here), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
+const refused = Astro.cookies.get(REFUSAL_COOKIE)?.value ?? null;
+if (refused !== null) Astro.cookies.delete(REFUSAL_COOKIE, { path: here });
 const report = await lessonReport(app.db, user.id, slug, lessonSlug);
 if (!report) Astro.response.status = 404;
 const rows = report ? reportRows(report.lesson, report.state, report.passages) : [];
@@ -46,6 +49,8 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
             <a class="btn" href={`/create/${slug}/preview/${lessonSlug}/`}>Preview as a learner</a>
           </div>
         </div>
+
+        {refused && <p class="card pad refusal" role="alert">{refused}</p>}
 
         {failures.length > 0 && (
           <section class="card pad blockers" aria-labelledby="code-h">

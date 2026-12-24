@@ -122,7 +122,7 @@ export function codeCheckText(f: CodeCheckFailure): string {
 const SUBJECT_CHARS = 90;
 
 function truncated(text: string): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
+  const flat = text.replace(/\$+([^$]*)\$+/g, '$1').replace(/\s+/g, ' ').trim();
   return flat.length > SUBJECT_CHARS ? `${flat.slice(0, SUBJECT_CHARS - 1).trimEnd()}…` : flat;
 }
 
@@ -138,7 +138,7 @@ export function blockerText(b: DescribedBlocker): string {
     case 'contradicted':
       return `${quoted(b.claimId)} is contradicted by its source. Edit it.`;
     case 'quiz-disagrees':
-      return `${truncated(b.subject ?? b.quizItemId)}: answering from the passages alone gave ${b.blind ?? 'no answer'}; the key says ${b.answerKey ?? '?'}.`;
+      return `Quiz “${truncated(b.subject ?? b.quizItemId)}”: answering from the passages alone gave ${b.blind ?? 'no answer'}, but the key says ${b.answerKey ?? '?'}.`;
     case 'unsupported':
       return `${quoted(b.claimId)} is unsupported. Edit it, or accept it with a reason.`;
   }

@@ -6,6 +6,14 @@ import { type AppEnv, appEnv } from '~/env';
 import { failure, readForm, redirect, sameOrigin } from '~/http';
 import type { EditResult } from '~/store';
 
+export const REFUSAL_COOKIE = 'refused';
+
+// A cookie rather than a query parameter, so a crafted link cannot put words on a creator's page.
+function refusalCookie(path: string, message: string, request: Request): string {
+  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return `${REFUSAL_COOKIE}=${encodeURIComponent(message)}; Path=${path}; HttpOnly; SameSite=Lax; Max-Age=60${secure}`;
+}
+
 export interface LessonPost {
   app: AppEnv;
   user: User;
@@ -30,6 +38,8 @@ export async function lessonPost(ctx: APIContext, run: (p: LessonPost) => Promis
     case 'not-found':
       return failure(404, 'No such lesson or block in a course of yours.');
     case 'invalid':
-      return failure(400, result.message);
+      return ctx.request.headers.get('accept')?.includes('application/json')
+        ? failure(400, result.message)
+        : redirect(back, 303, [refusalCookie(back, result.message, ctx.request)]);
   }
 }

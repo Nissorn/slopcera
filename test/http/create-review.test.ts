@@ -24,6 +24,15 @@ async function creatorWith(slug: string): Promise<string> {
 }
 
 const html = async (path: string, cookie: string) => (await get(path, cookie)).text();
+
+async function refusalShown(res: Response, cookie: string): Promise<string[]> {
+  expect(res.status).toBe(303);
+  const back = res.headers.get('location')!;
+  const refusal = res.headers.getSetCookie().find((c) => c.startsWith('refused='))!.split(';')[0]!;
+  const shown = (await scan(await html(back, `${cookie}; ${refusal}`), '[role="alert"].refusal')).map((f) => f.text);
+  expect((await scan(await html(back, cookie), '[role="alert"].refusal')).length, 'shown once').toBe(0);
+  return shown;
+}
 const lessonStates = async (sid: string, slug: string) =>
   Object.fromEntries((await scan(await html(`/create/${slug}/`, sid), '.review-lessons li', ['data-lesson-slug', 'data-state'])).map((r) => [r.attrs['data-lesson-slug'], r.attrs['data-state']]));
 const rows = async (sid: string, slug: string, lesson: string) =>
@@ -93,8 +102,8 @@ describe('the slop check report', () => {
     const sid = await creatorWith('reasons');
     await check(sid, 'reasons', 'one');
     await check(sid, 'reasons', 'two');
-    expect((await accept(sid, 'reasons', 'two', 'note#s0', '  ')).status).toBe(400);
-    expect((await accept(sid, 'reasons', 'one', 'intro#s0', 'Because.')).status).toBe(400);
+    expect(await refusalShown(await accept(sid, 'reasons', 'two', 'note#s0', '  '), sid)).toEqual(['Write why this sentence may stay without a source.']);
+    expect(await refusalShown(await accept(sid, 'reasons', 'one', 'intro#s0', 'Because.'), sid)).toHaveLength(1);
     expect((await accept(sid, 'reasons', 'two', 'note#s0', 'Common knowledge in optimization.')).status).toBe(303);
     expect(await statusOf(sid, 'reasons', 'two')).toEqual({ 'note#s0': 'accepted' });
   });
@@ -106,7 +115,9 @@ describe('the slop check report', () => {
       expect((await setYoutube(sid, 'videos', 'one', url)).status, url).toBe(303);
       expect(await attr(await html(lessonPath('videos', 'one'), sid), '#youtube-url', 'value'), url).toEqual([`https://youtu.be/${id}`]);
     }
-    expect((await setYoutube(sid, 'videos', 'one', 'https://vimeo.com/123')).status).toBe(400);
+    expect(await refusalShown(await setYoutube(sid, 'videos', 'one', 'https://vimeo.com/123'), sid)).toEqual([
+      'Paste a YouTube link: youtu.be/…, youtube.com/watch?v=…, /embed/…, or /shorts/….',
+    ]);
     expect((await setYoutube(sid, 'videos', 'one', '')).status).toBe(303);
     expect(await attr(await html(lessonPath('videos', 'one'), sid), '#youtube-url', 'value')).toEqual(['']);
   });
@@ -211,7 +222,7 @@ describe('publishing', () => {
     judge.script.quizzes.set(STEM, 'B');
     await check(sid, 'blind', 'one');
     const blockers = await scan(await html('/create/blind/', sid), '[data-blocker="quiz-disagrees"]');
-    expect(blockers.map((b) => b.text)).toEqual([`One · ${STEM}: answering from the passages alone gave B; the key says A.`]);
+    expect(blockers.map((b) => b.text)).toEqual([`One · Quiz “${STEM}”: answering from the passages alone gave B, but the key says A.`]);
   });
 
   it("shows learners the creator's reason under an accepted equation", async () => {

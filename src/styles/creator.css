@@ -296,6 +296,11 @@ main.studio {
   color: var(--bad);
 }
 
+.refusal {
+  color: var(--bad);
+  background: var(--badb);
+}
+
 .flist {
   background: var(--surface);
   border: 1px solid var(--border);
