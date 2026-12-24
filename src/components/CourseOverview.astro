@@ -7,6 +7,7 @@ import ProgressRing from './ProgressRing.astro';
 import SlopCounts from './SlopCounts.astro';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
+import '~/styles/study.css';
 
 export interface CourseOverviewData {
   slug: string;
@@ -78,8 +79,14 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
         ))}
       </ol>
     </section>
+
+    <section aria-labelledby="flags-h" data-course-flags data-course={course.slug}>
+      <h2 id="flags-h" class="section-title">Reader flags</h2>
+      <div data-flags-body><p class="muted">Loading flags…</p></div>
+    </section>
   </article></main>
   <script>
     import '~/client/progress';
+    import '~/client/study/course-flags';
   </script>
 </Base>
