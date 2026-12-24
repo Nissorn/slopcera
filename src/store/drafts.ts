@@ -711,3 +711,35 @@ export async function publishDraft(db: D1Database, owner: string, slug: string, 
   ]);
   return cas!.meta.changes > 0 ? { kind: 'published', version: w.version } : { kind: 'changed' };
 }
+
+/** A guard is written against the first placeholder number that is still free, so it never collides with the statement it joins. */
+export type Guard = (firstFree: number) => Stmt;
+
+function andGuard(base: Stmt, guard: Guard): Stmt {
+  const g = guard(base.params.length + 1);
+  return stmt(`${base.sql} AND (${g.sql})`, ...base.params, ...g.params);
+}
+
+export async function reopenLesson(
+  db: D1Database,
+  owner: string,
+  courseSlug: string,
+  lessonSlug: string,
+  also: (draftLessonId: string) => { guard: Guard; statements: Stmt[] },
+): Promise<{ kind: 'reopened'; draftVersion: number } | { kind: 'lesson-missing' } | { kind: 'not-found' }> {
+  const current = await working(db, owner, courseSlug);
+  if (!current) return { kind: 'not-found' };
+  const exists = await db.prepare(`SELECT 1 FROM lesson WHERE id = ?1`).bind(lessonRowId(current.courseId as never, current.version, lessonSlug as never)).first();
+  if (!exists) return { kind: 'lesson-missing' };
+
+  const w = await ensureDraft(db, owner, courseSlug);
+  if (!w) return { kind: 'not-found' };
+  const id = lessonRowId(w.courseId as never, w.version, lessonSlug as never);
+  const { guard, statements } = also(id);
+  await runStatements(db, [
+    andGuard(stmt(`DELETE FROM lesson_check WHERE lesson_id = ?1`, id), guard),
+    andGuard(bumpRev(w), guard),
+    ...statements,
+  ]);
+  return { kind: 'reopened', draftVersion: w.version };
+}

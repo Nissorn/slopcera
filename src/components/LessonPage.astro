@@ -10,6 +10,7 @@ import Sources from './Sources.astro';
 import SlopCounts from './SlopCounts.astro';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
+import '~/styles/study.css';
 
 interface Props {
   view: LessonView;
@@ -28,7 +29,7 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
       Preview of your draft. Learners do not see this until you publish. <a href={preview.back}>Back to the slop check report</a>
     </p>
   )}
-  <main class="learn" data-learner={preview ? undefined : ''} data-state="out" data-course={view.course.slug} data-lesson={view.lesson.slug} data-lesson-id={view.lessonId}>
+  <main class="learn" data-learner={preview ? undefined : ''} data-state="out" data-course={view.course.slug} data-lesson={view.lesson.slug} data-lesson-id={view.lessonId} data-study={preview ? undefined : ''}>
     <div class="three">
       <aside class="modules" id="modules" aria-label="Lessons in this course">
         <button class="close" type="button" aria-label="Close the module list">×</button>
@@ -75,6 +76,7 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             Modules
           </button>
+          {!preview && <button class="btn" type="button" data-study-toggle hidden></button>}
           {view.quiz.length > 0 && (
             <a class="btn" href="#quiz">
               Go to quiz
@@ -119,5 +121,6 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
   <script>
     import '~/client/lesson';
     import '~/client/progress';
+    import '~/client/study/study';
   </script>
 </Base>

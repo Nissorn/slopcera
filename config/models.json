@@ -24,6 +24,7 @@
     "explainerDailyCap": 400,
     "explainerPerUserPerMinute": 5,
     "compilesPerCreatorPerDay": 3,
+    "openFlagsPerLearner": 30,
     "recompilesPerCreatorPerDay": 20
   }
 }

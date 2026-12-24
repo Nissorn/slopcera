@@ -29,6 +29,7 @@ export {
 } from './providers';
 export type { TokenUsage } from '~/domain';
 export { createJudge } from './judge';
+export { EXPLAINER_PROMPT_VERSION, createExplainer, explainPrompt, explanationOutput } from './explainer';
 export { createGenerator } from './generator';
 export { createIngestor } from './ingest';
 export { fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from './fakes';

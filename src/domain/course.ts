@@ -87,6 +87,9 @@ export const Block = z.discriminatedUnion('kind', [
 export type Block = z.infer<typeof Block>;
 export type ProseBlock = Extract<Block, { kind: 'prose' }>;
 
+/** The text a block carries: Markdown, LaTeX source, or code. */
+export const blockText = (b: Block): string => (b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code);
+
 export const QuizOption = z.object({
   id: OptionId,
   text: z.string().min(1),

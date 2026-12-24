@@ -1,0 +1,151 @@
+---
+import { flagKindLabel, targetLabel } from '~/domain';
+import type { CreatorInbox } from '~/store';
+
+interface Props {
+  course: string;
+  inbox: CreatorInbox;
+}
+const { course, inbox } = Astro.props;
+
+const SUGGESTION = { open: 'Open', used: 'Used', dismissed: 'Dismissed' } as const;
+const openFlags = inbox.flags.filter((f) => f.status === 'open').length;
+const openSuggestions = inbox.suggestions.filter((s) => s.state === 'open').length;
+const count = (n: number, noun: string) => `${n} open ${noun}${n === 1 ? '' : 's'}`;
+---
+<section class="card inbox" id="inbox" aria-labelledby="inbox-h">
+  <div class="card-head"><h2 id="inbox-h">Learner feedback</h2><span class="muted">{count(openFlags, 'flag')} · {count(openSuggestions, 'suggestion')}</span></div>
+
+  <h3 class="inbox-sub">Flags</h3>
+  {inbox.flags.length === 0 ? (
+    <p class="muted inbox-empty">No learner has flagged anything in this course.</p>
+  ) : (
+    <ul class="inbox-list">
+      {inbox.flags.map((f) => (
+        <li data-flag-id={f.id} data-status={f.status}>
+          <div class="inbox-meta">
+            <b>{targetLabel(f.target)}</b> in <a class="link" href={`/create/${course}/${f.lessonSlug}/`}>{f.lessonTitle}</a>{' '}
+            <span class="muted">· version {f.version} · {flagKindLabel(f.kind)}</span>
+          </div>
+          {f.quote && <blockquote class="inbox-quote">{f.quote}</blockquote>}
+          <p class="inbox-words">{f.note}</p>
+          {f.status === 'open' ? (
+            <form class="inbox-form" method="post" action={`/api/create/flags/${f.id}`}>
+              <input type="hidden" name="course" value={course} />
+              <label class="sr" for={`note-${f.id}`}>Reply shown beside this flag on the public list</label>
+              <textarea id={`note-${f.id}`} name="note" rows="2" maxlength="1000" placeholder="Reply shown with the flag (optional)"></textarea>
+              <div class="inbox-actions">
+                <button class="btn primary sm" type="submit" name="decision" value="accept">Accept and reopen the check</button>
+                <button class="btn sm" type="submit" name="decision" value="reject">Reject</button>
+              </div>
+              <small class="muted">Accepting opens a draft with this lesson unchecked. Publishing stays blocked until it passes the slop check again.</small>
+            </form>
+          ) : (
+            <p class="inbox-result">
+              <span class="pill" data-status={f.status === 'accepted' ? 'supported' : 'unverified'}>{f.status === 'accepted' ? 'Accepted' : 'Rejected'}</span>
+              {f.status === 'accepted' && (f.reopened ? ' The lesson was reopened for a new check.' : ' The lesson is no longer in the course.')}
+              {f.resolutionNote && <> “{f.resolutionNote}”</>}
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  )}
+
+  <h3 class="inbox-sub">Suggestions from learners</h3>
+  <p class="muted inbox-empty inbox-lede">Learners wrote these for themselves and chose to share them. They are not verified and never change your course on their own.</p>
+  {inbox.suggestions.length === 0 ? (
+    <p class="muted inbox-empty">No suggestions yet.</p>
+  ) : (
+    <ul class="inbox-list">
+      {inbox.suggestions.map((s) => (
+        <li data-suggestion-id={s.id} data-state={s.state}>
+          <div class="inbox-meta">
+            <b>{s.author}</b> on <a class="link" href={`/create/${course}/${s.lessonSlug}/`}>{s.lessonTitle}</a>{' '}
+            <span class="muted">· version {s.version}</span>
+          </div>
+          {s.quote && <blockquote class="inbox-quote">{s.quote}</blockquote>}
+          <p class="inbox-words">{s.md}</p>
+          {s.state === 'open' ? (
+            <form class="inbox-form" method="post" action={`/api/create/suggestions/${s.id}`}>
+              <input type="hidden" name="course" value={course} />
+              <div class="inbox-actions">
+                <button class="btn primary sm" type="submit" name="decision" value="used">Mark as used</button>
+                <button class="btn sm" type="submit" name="decision" value="dismissed">Dismiss</button>
+              </div>
+            </form>
+          ) : (
+            <p class="inbox-result"><span class="pill" data-status={s.state === 'used' ? 'supported' : 'unverified'}>{SUGGESTION[s.state]}</span></p>
+          )}
+        </li>
+      ))}
+    </ul>
+  )}
+</section>
+
+<style>
+  .inbox-sub {
+    margin: 0;
+    padding: 14px 22px 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .inbox-empty {
+    margin: 0;
+    padding: 8px 22px 14px;
+  }
+  .inbox-lede {
+    padding-bottom: 0;
+    font-size: 13.5px;
+  }
+  .inbox-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .inbox-list li {
+    display: grid;
+    gap: 8px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+  }
+  .inbox-meta {
+    font-size: 14px;
+  }
+  .inbox-quote {
+    margin: 0;
+    padding: 6px 12px;
+    border-left: 3px solid var(--border);
+    color: var(--muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .inbox-words {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .inbox-form {
+    display: grid;
+    gap: 8px;
+  }
+  .inbox-form textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 14px;
+    background: var(--surface);
+    resize: vertical;
+  }
+  .inbox-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .inbox-result {
+    margin: 0;
+    font-size: 14px;
+  }
+</style>

@@ -1,4 +1,4 @@
-import { type ChunkId, type CourseMeta, type Lesson, type LessonSlug, type LessonVerification, type VerificationCounts, lessonRowId } from '~/domain';
+import { type Background, type Chunk, type ChunkId, type CourseMeta, type Lesson, type LessonRef, type LessonSlug, type LessonVerification, type VerificationCounts, lessonRowId } from '~/domain';
 import { type CountColumns, type Passage, all, countsOf, first, lessonContent, lessonContentQueries, toLesson } from './lesson-rows';
 
 export interface ReaderLesson {
@@ -111,4 +111,30 @@ export async function publishedCourse(db: D1Database, slug: string): Promise<Pub
       })),
     },
   };
+}
+
+export interface ExplainContext {
+  lesson: Pick<Lesson, 'title' | 'blocks' | 'quiz'>;
+  chunks: Chunk[];
+  targetBackground: Background;
+}
+
+/** A published lesson row of any version, so stale pages still work. Null for a draft row or an unknown one. */
+export async function explainContext(db: D1Database, lesson: LessonRef): Promise<ExplainContext | null> {
+  const course = await db
+    .prepare(
+      `SELECT c.target_background,
+              COALESCE(v.doc_ids_json, (SELECT json_group_array(doc_id) FROM course_source WHERE course_id = c.id)) AS doc_ids_json
+         FROM lesson l
+         JOIN course c ON c.id = l.course_id
+         JOIN course_version v ON v.course_id = l.course_id AND v.version = l.version AND v.published_at IS NOT NULL
+        WHERE l.id = ?1`,
+    )
+    .bind(lesson)
+    .first<{ target_background: Background; doc_ids_json: string }>();
+  if (!course) return null;
+  const read = lessonContent(await db.batch(lessonContentQueries(db, lesson, course.doc_ids_json)));
+  if (!read) return null;
+  const { title, blocks, quiz } = toLesson(read.row, read.quiz);
+  return { lesson: { title, blocks, quiz }, chunks: [...read.passages.values()].map((p) => p.chunk), targetBackground: course.target_background };
 }

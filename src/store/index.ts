@@ -3,6 +3,7 @@ export { type CourseWrite, courseStatements } from './course-store';
 export { CatalogQuery, CourseCard, listCourses, toFtsMatch } from './catalog';
 export { putSourceDoc, readChunks, readMacros, readSourceDocs, storedSourceBySha } from './sources';
 export { type CachedResponse, cacheGet, cachePut } from './ai-cache';
+export { reserveExplainCall } from './explain-meter';
 export * from './learner-store';
 export {
   type CompileJob,
@@ -39,9 +40,29 @@ export {
   lessonReport,
   myCourses,
   publishDraft,
+  reopenLesson,
   replaceDraftLesson,
   setYoutube,
   youtubeId,
 } from './drafts';
 export { type Passage } from './lesson-rows';
-export { type PublishedCourse, type PublishedLookup, type ReaderLesson, publishedCourse, publishedLesson } from './published';
+export {
+  type ExplainContext,
+  type PublishedCourse,
+  type PublishedLookup,
+  type ReaderLesson,
+  explainContext,
+  publishedCourse,
+  publishedLesson,
+} from './published';
+export { addPersonalItem, deletePersonalItem, personalItems, resolveSuggestion, setSuggested, type SuggestionView } from './personal';
+export {
+  FLAGS_PER_STATUS,
+  type CreatorInbox,
+  type FlagDecision,
+  type ResolveFlagResult,
+  courseFlags,
+  creatorInbox,
+  fileFlag,
+  resolveFlag,
+} from './flags';

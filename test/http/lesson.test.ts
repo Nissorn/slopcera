@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { OptionId, chunkIndex, lessonRowId } from '~/domain';
 import { href } from '~/reader';
 import { PROGRESS_API, LEARNER_API } from '~/client/api';
+import byoProviders from '../../config/byo-providers.json';
 import { SEED_VERSION, seedCourses } from '../../seed';
 import { attr, page, scan } from './page';
+
+// An XML namespace names the SVG elements the icons are built from. The browser never requests it.
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 const [fixture] = seedCourses();
 const slug = fixture!.meta.slug;
@@ -123,7 +127,7 @@ describe('lesson pages', () => {
     }
   });
 
-  it('run scripts that call only the progress and learner endpoints', async () => {
+  it('run scripts that call only Slopsera study endpoints and the configured own-key providers', async () => {
     const { html } = await page(firstUrl);
     const inline = await scan(html, 'script:not([src])', ['type']);
     expect(inline.every((s) => s.attrs.type === 'application/json'), 'inline scripts are data only').toBe(true);
@@ -139,10 +143,14 @@ describe('lesson pages', () => {
     };
     for (const src of srcs) await load(src);
 
-    const allowed = new Set<string>([PROGRESS_API, LEARNER_API]);
+    const allowed = new Set<string>([PROGRESS_API, LEARNER_API, '/api/explain', '/api/personal', '/api/personal/', '/api/flags', '/api/courses/']);
+    const providers = new Set(byoProviders.providers.map((p) => p.url));
     for (const [src, js] of scripts) {
-      for (const endpoint of js.match(/\/api\/[A-Za-z0-9/_-]*/g) ?? []) expect(allowed.has(endpoint), `${src} calls ${endpoint}`).toBe(true);
-      expect(js, `${src} reaches an outside address`).not.toMatch(/https?:\/\//);
+      expect(js, `${src} bundles zod, which the lesson page must stay free of`).not.toContain('ZodError');
+      const urls = (js.match(/https?:\/\/[^"'`\s)]+/g) ?? []).filter((url) => url !== SVG_NAMESPACE);
+      for (const url of urls) expect(providers.has(url), `${src} reaches ${url}, which is not a configured own-key provider`).toBe(true);
+      const own = urls.reduce((rest, url) => rest.replaceAll(url, ''), js);
+      for (const endpoint of own.match(/\/api\/[A-Za-z0-9/_-]*/g) ?? []) expect(allowed.has(endpoint), `${src} calls ${endpoint}`).toBe(true);
       expect(js, `${src} opens a socket`).not.toMatch(/WebSocket|EventSource|XMLHttpRequest/);
     }
     const everything = [...scripts.values()].join('\n');

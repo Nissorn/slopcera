@@ -7,6 +7,7 @@ import type {
   ClaimLabel,
   Lesson,
   LessonSlug,
+  NormalizedSelection,
   OptionId,
   PageFlag,
   QuizItem,
@@ -75,8 +76,9 @@ export interface Judge {
 
 export interface ExplainInput {
   lessonRowId: string;
-  text: string;
+  text: NormalizedSelection;
   background: Background;
+  lesson: Pick<Lesson, 'title' | 'blocks'>;
   chunks: readonly Chunk[];
 }
 export interface Explanation {

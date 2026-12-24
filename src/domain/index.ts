@@ -23,6 +23,7 @@ export {
   QuizOption,
   SourceDoc,
   VerifiedCourse,
+  blockText,
   chunkIndex,
   type ProseBlock,
 } from './course';
@@ -42,6 +43,7 @@ export {
   type SentenceStatus,
 } from './verification';
 export { splitSentences, type Sentence } from './sentences';
+export * from './study';
 export {
   IsoDate,
   Millis,
