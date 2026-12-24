@@ -47,7 +47,7 @@ export function targetLabel(target: FlagTarget): string {
   }
 }
 
-/** Safe on a `LessonRef` alone: its regex guarantees the three parts. Lives here so the browser can use it without zod. */
+/** Safe on a `LessonRef` alone: its regex guarantees the three parts. */
 export function parseLessonRef(ref: LessonRef): { course: string; version: number; lesson: string } {
   const [course, version, lesson] = ref.split('/') as [string, string, string];
   return { course, version: Number(version.slice(1)), lesson };
