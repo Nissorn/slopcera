@@ -10,6 +10,7 @@ export {
   QuizOption,
   SourceDoc,
   VerifiedCourse,
+  blockText,
   chunkIndex,
   type ProseBlock,
 } from './course';

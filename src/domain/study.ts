@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Lesson } from './course';
+import { type Lesson, blockText } from './course';
 import { Background, BlockId, ChunkId, QuizItemId } from './ids';
 import { MAX_SELECTION } from './plain';
 
@@ -40,7 +40,7 @@ export function anchorContent(lesson: Pick<Lesson, 'blocks' | 'quiz'>, anchor: S
   }
   const b = lesson.blocks.find((x) => x.id === anchor.block);
   if (!b) return null;
-  return [b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code];
+  return [blockText(b)];
 }
 
 export const ExplainRequest = z.strictObject({

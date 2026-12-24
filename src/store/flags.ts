@@ -1,12 +1,10 @@
-import { type FlagKind, type FlagView, type Lesson, type NewFlag, flagColumns, flagTargetFrom } from '~/domain';
+import { type FlagKind, type FlagView, type Lesson, type NewFlag, blockText, flagColumns, flagTargetFrom } from '~/domain';
 import { all, first } from './lesson-rows';
 import { reopenLesson } from './drafts';
 import { type SuggestionView, suggestedState } from './personal';
 import { stmt } from './statements';
 
 type Block = Lesson['blocks'][number];
-
-const blockText = (b: Block) => (b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code);
 
 const QUOTE_MAX = 500;
 const clip = (text: string) => (text.length > QUOTE_MAX ? `${text.slice(0, QUOTE_MAX - 1)}…` : text);
@@ -76,6 +74,7 @@ export async function fileFlag(
   const dup = await db
     .prepare(
       `SELECT id FROM flag
+        -- The COALESCE below must equal the flag_one_open index expression in migrations/0004_study.sql.
         WHERE reporter_user_id = ?1 AND lesson_id = ?2 AND kind = ?3 AND COALESCE(claim_id, quiz_item_id, block_id, '') = ?4 AND status = 'open'
         ORDER BY created_at, rowid LIMIT 1`,
     )
