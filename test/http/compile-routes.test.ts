@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appEnv } from '~/env';
+import { fakeCompile } from '../fakes/compile';
 import { fakeGoogle } from '../fakes/google';
 import { app, form, signIn } from '../support';
 import { draftCourse, importCourse, lessonPath } from './creator';
@@ -11,6 +12,8 @@ const limits = () => appEnv(env).registry.limits;
 let google: ReturnType<typeof fakeGoogle>;
 beforeEach(() => {
   google = fakeGoogle();
+  // Starting a compile starts a real Workflow instance, so its model calls need a fake too.
+  fakeCompile();
 });
 afterEach(() => vi.unstubAllGlobals());
 
