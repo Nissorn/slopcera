@@ -24,7 +24,7 @@ const courses = await myCourses(app.db, user.id);
     <section class="card" aria-labelledby="mine-h">
       <div class="card-head"><h2 id="mine-h">My courses</h2><span class="muted">{courses.length}</span></div>
       {courses.length === 0 ? (
-        <p class="pad muted">You have no courses yet. Import one below.</p>
+        <p class="pad muted">You have no courses yet. Compile one from papers or import one below.</p>
       ) : (
         <ul class="my-courses">
           {courses.map((c) => (
@@ -37,6 +37,12 @@ const courses = await myCourses(app.db, user.id);
           ))}
         </ul>
       )}
+    </section>
+
+    <section class="card pad" aria-labelledby="compile-h">
+      <h2 id="compile-h">Compile a course from papers</h2>
+      <p class="muted">Upload one to three PDFs or arXiv papers. Slopsera writes the lessons and quizzes, then slop-checks them for your review.</p>
+      <a class="btn primary" href="/create/new">Compile from PDFs</a>
     </section>
 
     <section class="card pad" aria-labelledby="import-h">
