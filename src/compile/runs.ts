@@ -1,7 +1,7 @@
 import type { WorkflowStep } from 'cloudflare:workers';
 import { NonRetryableError } from 'cloudflare:workflows';
 import { type AiClient, type IngestInput, type Outline, createGenerator, createIngestor, createJudge } from '~/ai';
-import type { Block, Chunk, CompileInput, CompileStep, DocHash, LessonSlug, QuizItem, SourceDoc } from '~/domain';
+import type { Block, CompileInput, CompileStep, DocHash, LessonSlug, QuizItem } from '~/domain';
 import type { AppEnv } from '~/env';
 import {
   type CompileJob,
@@ -11,6 +11,8 @@ import {
   finishCompileJob,
   importDraft,
   putSourceDoc,
+  readChunks,
+  readMacros,
   readSourceDocs,
   replaceDraftLesson,
   setCompileStep,
@@ -87,13 +89,6 @@ async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput[
   return ocr ?? plain();
 }
 
-const macrosOf = (docs: readonly SourceDoc[]) => Object.assign({}, ...docs.map((d) => d.macros)) as Record<string, string>;
-
-function chunksFor(docs: readonly SourceDoc[], ids: readonly string[]): Chunk[] {
-  const byId = new Map(docs.flatMap((d) => d.chunks.map((c) => [c.id as string, c])));
-  return ids.flatMap((id) => byId.get(id) ?? []);
-}
-
 /** `checked: false` leaves the lesson unchecked: the review page re-runs its check, and the gate stays closed until it passes. */
 async function checkStep(ctx: RunContext, job: CompileJob, owner: string, slug: string, lesson: LessonSlug, step: CompileStep) {
   return modelStep(modelCtx(ctx, job, step), `check:${lesson}`, async (ai): Promise<Attempt<{ checked: boolean }>> => {
@@ -123,16 +118,15 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
   const blocks: Block[][] = [];
   for (const [i, lesson] of outline.lessons.entries()) {
     blocks.push(
-      await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: i, total }), `lesson:${lesson.slug}`, async (ai) => {
-        const sources = await docs();
-        return createGenerator(ai).lesson({
+      await modelStep<Block[]>(modelCtx(ctx, job, { phase: 'lessons', done: i, total }), `lesson:${lesson.slug}`, async (ai) =>
+        createGenerator(ai).lesson({
           outline: lesson,
-          chunks: chunksFor(sources, lesson.allowedCites),
-          macros: macrosOf(sources),
+          chunks: await readChunks(db, lesson.allowedCites),
+          macros: await readMacros(db, docIds),
           background: input.background,
           nonce: job.id,
-        });
-      }),
+        }),
+      ),
     );
   }
 
@@ -142,7 +136,7 @@ export async function runCourse(ctx: RunContext, job: CourseJob): Promise<void> 
       await modelStep<QuizItem[]>(modelCtx(ctx, job, { phase: 'quizzes', done: i, total }), `quiz:${lesson.slug}`, async (ai) =>
         createGenerator(ai).quiz({
           lesson: { ...lesson, youtubeId: null, blocks: blocks[i]! },
-          chunks: chunksFor(await docs(), lesson.allowedCites),
+          chunks: await readChunks(db, lesson.allowedCites),
           nonce: job.id,
         }),
       ),

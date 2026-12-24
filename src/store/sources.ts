@@ -39,6 +39,27 @@ interface ChunkRow {
   flags_json: string;
 }
 
+const toChunk = (c: ChunkRow): Chunk => ({ id: c.id, page: c.page, ordinal: c.ordinal, kind: c.kind, md: c.md, flags: JSON.parse(c.flags_json) });
+
+/** The chunks stored under `ids`, in the order of `ids`. An id with no chunk is left out. */
+export async function readChunks(db: D1Database, ids: readonly ChunkId[]): Promise<Chunk[]> {
+  const { results } = await db
+    .prepare(`SELECT id, doc_id, page, ordinal, kind, md, flags_json FROM source_chunk WHERE id IN (SELECT value FROM json_each(?1))`)
+    .bind(JSON.stringify(ids))
+    .all<ChunkRow>();
+  const byId = new Map(results.map((c) => [c.id, toChunk(c)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** The LaTeX macros of the docs, merged in the order of `ids`, so a later doc wins a clash. */
+export async function readMacros(db: D1Database, ids: readonly DocHash[]): Promise<Record<string, string>> {
+  const { results } = await db
+    .prepare(`SELECT d.macros_json FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`)
+    .bind(JSON.stringify(ids))
+    .all<{ macros_json: string }>();
+  return Object.assign({}, ...results.map((d) => JSON.parse(d.macros_json)));
+}
+
 /** Docs in the order of `ids`. A missing id is a corrupt course, so it throws. */
 export async function readSourceDocs(db: D1Database, ids: readonly DocHash[]): Promise<SourceDoc[]> {
   const json = JSON.stringify(ids);
@@ -51,7 +72,7 @@ export async function readSourceDocs(db: D1Database, ids: readonly DocHash[]): P
   const byDoc = new Map<string, Chunk[]>();
   for (const c of all<ChunkRow>(chunks!)) {
     const list = byDoc.get(c.doc_id) ?? [];
-    list.push({ id: c.id, page: c.page, ordinal: c.ordinal, kind: c.kind, md: c.md, flags: JSON.parse(c.flags_json) });
+    list.push(toChunk(c));
     byDoc.set(c.doc_id, list);
   }
   const rows = new Map(all<DocRow>(docs!).map((d) => [d.id, d]));
