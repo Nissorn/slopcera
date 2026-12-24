@@ -1,5 +1,5 @@
 import type { Background } from './ids';
-import type { FlagKind, FlagTarget } from './study';
+import type { FlagKind, FlagTarget, LessonRef } from './study';
 
 export const BACKGROUND_LABELS: Record<Background, string> = {
   cs: 'Computer science',
@@ -41,4 +41,10 @@ export function targetLabel(target: FlagTarget): string {
     case 'block':
       return 'A passage';
   }
+}
+
+/** Safe on a `LessonRef` alone: its regex guarantees the three parts. Lives here so the browser can use it without zod. */
+export function parseLessonRef(ref: LessonRef): { course: string; version: number; lesson: string } {
+  const [course, version, lesson] = ref.split('/') as [string, string, string];
+  return { course, version: Number(version.slice(1)), lesson };
 }

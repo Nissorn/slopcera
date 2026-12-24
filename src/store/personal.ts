@@ -1,4 +1,4 @@
-import type { BlockId, ChunkId, LessonRef, NewPersonalItem, PersonalItem, SuggestionState } from '~/domain';
+import { type BlockId, type ChunkId, type LessonRef, type NewPersonalItem, type PersonalItem, type SuggestionState, parseLessonRef } from '~/domain';
 
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
 const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
@@ -66,7 +66,7 @@ export async function addPersonalItem(
       quote: saved ? item.quote : null,
       cites: saved ? item.cites : [],
       suggestion: 'none',
-      version: Number(item.lesson.split('/')[1]!.slice(1)),
+      version: parseLessonRef(item.lesson).version,
       createdAt: now,
     },
   };

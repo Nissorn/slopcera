@@ -9,6 +9,7 @@ import {
   type User,
   anchorContent,
   normalizeSelection,
+  parseLessonRef,
   selectionInContent,
 } from '~/domain';
 import type { AppEnv } from '~/env';
@@ -83,7 +84,7 @@ export async function explainSelection(
   if (ctx.chunks.length === 0) return { kind: 'refused', message: 'This lesson cites no source passages to explain from.' };
 
   const background = user?.background ?? ctx.targetBackground;
-  const useWithMyAi = href(CourseSlug.parse(req.lesson.split('/')[0]));
+  const useWithMyAi = href(CourseSlug.parse(parseLessonRef(req.lesson).course));
   const unavailable = (u: Unavailable): ExplainResponse => ({ kind: 'unavailable', message: message(u), useWithMyAi, background, ...u });
 
   const input = { lessonRowId: req.lesson, text, background, lesson: ctx.lesson, chunks: ctx.chunks };

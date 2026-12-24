@@ -1,3 +1,4 @@
+import { parseLessonRef } from '~/domain/plain';
 import type { LessonRef, PersonalItem } from '~/domain/study';
 import { deletePersonal, listPersonal, setSuggested } from './api';
 import { after, append, el } from './dom';
@@ -34,7 +35,7 @@ export interface Mine {
 
 export function mountMine(main: HTMLElement, lesson: LessonRef, toggle: HTMLButtonElement | null): Mine {
   const items = new Map<string, PersonalItem>();
-  const version = Number(/\/v(\d+)\//.exec(lesson)?.[1]);
+  const { version } = parseLessonRef(lesson);
 
   const setHidden = (hidden: boolean) => {
     main.toggleAttribute('data-mine-hidden', hidden);

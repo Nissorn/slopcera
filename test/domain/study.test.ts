@@ -13,6 +13,7 @@ import {
   flagColumns,
   flagTargetFrom,
   normalizeSelection,
+  parseLessonRef,
   selectionInContent,
 } from '~/domain';
 import { rawCourse } from './raw-course';
@@ -32,6 +33,12 @@ describe('normalizeSelection', () => {
     expect(normalizeSelection(' \n\t ')).toBeNull();
     expect(normalizeSelection('x'.repeat(MAX_SELECTION))).toHaveLength(MAX_SELECTION);
     expect(normalizeSelection('x'.repeat(MAX_SELECTION + 1))).toBeNull();
+  });
+});
+
+describe('parseLessonRef', () => {
+  it('splits a lesson row id into course, version number, and lesson slug', () => {
+    expect(parseLessonRef(LessonRef.parse('gradient-descent/v12/step-size'))).toEqual({ course: 'gradient-descent', version: 12, lesson: 'step-size' });
   });
 });
 
