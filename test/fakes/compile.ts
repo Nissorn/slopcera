@@ -132,7 +132,8 @@ export function fakeCompile() {
     const call: ModelCall = { step: 'judge', key: '', provider: 'gemini', url, model: body.model, text: JSON.stringify(body.questions), turns: 1 };
     calls.push(call);
     const queued = queues.get('judge:')?.shift();
-    if (queued && typeof queued !== 'function' && queued.status !== 200) return new Response('', { status: queued.status });
+    if (queued && 'hold' in queued) await queued.hold;
+    else if (queued && typeof queued !== 'function' && queued.status !== 200) return new Response('', { status: queued.status });
     const answers = Object.fromEntries(
       Object.entries(body.questions).map(([id, q]) => {
         const stem = /<question>([\s\S]*?)<\/question>/.exec(q.instructions)?.[1];
