@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ModelStep } from '~/domain';
+import type { ModelStep, TokenUsage } from '~/domain';
 import type { AppEnv } from '~/env';
 import { cacheGet, cachePut } from '~/store';
 import { type ResolvedRoute, resolveRoute } from './registry';
@@ -38,11 +38,6 @@ export interface DecisionRequest {
 
 export const DecisionAnswers = z.record(z.string(), z.object({ choice: z.string(), probabilities: z.record(z.string(), z.number()) }));
 export type DecisionAnswers = z.infer<typeof DecisionAnswers>;
-
-export interface TokenUsage {
-  input: number;
-  output: number;
-}
 
 export type AiOutcome<T> =
   | { kind: 'ok'; value: T; modelRef: string; cached: boolean; usage: TokenUsage | null }

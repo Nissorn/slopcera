@@ -7,7 +7,6 @@ export {
   type DecisionQuestion,
   type DecisionRequest,
   type Prompt,
-  type TokenUsage,
   OFFLINE_MESSAGE,
   createAiClient,
 } from './client';
@@ -24,5 +23,6 @@ export {
   type Providers,
   type SourceIngestor,
 } from './providers';
+export type { TokenUsage } from '~/domain';
 export { createJudge } from './judge';
 export { fixtureIngestor, scriptedExplainer, scriptedGenerator, scriptedJudge } from './fakes';
