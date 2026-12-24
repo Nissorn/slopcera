@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { createAiClient, createGenerator, resolveRoute } from '~/ai';
-import { Block, Chunk, Lesson, SourceDoc } from '~/domain';
+import { Block, Chunk, Lesson, LessonSlug, SourceDoc } from '~/domain';
 import { appEnv } from '~/env';
 import { type Reply, answer, fakeGateway } from '../fakes/gateway';
 
@@ -112,7 +112,7 @@ describe('lesson', () => {
   const blocks = (...list: unknown[]) => ({ blocks: list });
   const good = blocks(prose('intro', 'Gradient descent follows the negative gradient.'), equation('update', 'x_{k+1} = x_k - \\eta \\nabla f(x_k)', 'quoted'));
   const input = {
-    outline: { slug: 'update' as never, title: 'The update rule', prerequisites: ['intro' as never], allowedCites: [c0.id, c1.id] },
+    outline: { slug: LessonSlug.parse('update'), title: 'The update rule', prerequisites: [LessonSlug.parse('intro')], allowedCites: [c0.id, c1.id] },
     allowedChunks: [c0, c1],
     macros: { '\\grad': '\\nabla f' },
     background: 'cs' as const,
@@ -283,7 +283,7 @@ describe('quiz', () => {
   it('asks again for another lesson of the same job', async () => {
     const { generator, requests, nonce } = setup([answer(quiz(item())), answer(quiz(item()))]);
     await generator.quiz({ ...input, nonce });
-    await generator.quiz({ ...input, lesson: { ...lesson, slug: 'other' as never }, nonce });
+    await generator.quiz({ ...input, lesson: { ...lesson, slug: LessonSlug.parse('other') }, nonce });
     expect(requests).toHaveLength(2);
   });
 });

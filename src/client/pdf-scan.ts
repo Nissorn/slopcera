@@ -1,5 +1,5 @@
 import type { PageFlag } from '~/domain/compile';
-import { scanDocument, type PdfDocumentLike, type ScannedPage } from './page-scan';
+import { scanDocument, type ScannedPage } from './page-scan';
 
 export type { PageFlag };
 export { summarize } from './page-scan';
@@ -30,7 +30,7 @@ export async function scanPdf(bytes: ArrayBuffer, fallbackTitle: string): Promis
   const task = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) });
   const doc = await task.promise;
   try {
-    return { sha256, ...(await scanDocument(doc as unknown as PdfDocumentLike, pdfjs.OPS, fallbackTitle)) };
+    return { sha256, ...(await scanDocument(doc, pdfjs.OPS, fallbackTitle)) };
   } finally {
     await task.destroy();
   }
