@@ -10,12 +10,25 @@ export async function storedSourceBySha(db: D1Database, sha256: string): Promise
   return row?.id ?? null;
 }
 
-/** A stored source never changes, so a second write of the same doc does nothing. The batch is atomic: a stored doc has all its chunks. */
+async function assertSameDoc(db: D1Database, doc: SourceDoc): Promise<void> {
+  const stored = await db.prepare(`SELECT sha256 FROM source_doc WHERE id = ?1`).bind(doc.id).first<{ sha256: string }>();
+  if (stored && stored.sha256 !== doc.sha256) {
+    throw new Error(`source doc ${doc.id} already holds a different PDF (sha256 ${stored.sha256.slice(0, 12)}…, not ${doc.sha256.slice(0, 12)}…). Two PDFs share the same 8-hex id.`);
+  }
+}
+
+/**
+ * A stored source never changes, so a second write of the same doc does nothing. The batch is atomic: a stored doc has all its chunks.
+ * The id is the first 8 hex digits of the sha256, so the check before the write keeps a colliding PDF's chunks out of the stored doc,
+ * and the check after it catches a colliding write that landed in between.
+ */
 export async function putSourceDoc(db: D1Database, doc: SourceDoc): Promise<void> {
+  await assertSameDoc(db, doc);
   await runStatements(db, [
     sourceDocStatement([doc], unguarded, 'nothing'),
     ...groupBySize(sourceChunks([doc])).map((group) => sourceChunkStatement(group, unguarded, 'nothing')),
   ]);
+  await assertSameDoc(db, doc);
 }
 
 interface DocRow {

@@ -41,6 +41,15 @@ describe('stored source docs', () => {
     expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
   });
 
+  it('refuses a second PDF whose sha256 starts with the same 8 hex digits as a stored one', async () => {
+    const first = doc('9a0b1c2d');
+    await putSourceDoc(env.DB, first);
+    const other = doc('9a0b1c2d', { sha256: `9a0b1c2d${'f'.repeat(56)}` });
+    await expect(putSourceDoc(env.DB, other)).rejects.toThrow(/9a0b1c2d already holds a different PDF/);
+    expect(await readSourceDocs(env.DB, [first.id]), 'the stored doc is untouched').toEqual([first]);
+    expect(await storedSourceBySha(env.DB, other.sha256)).toBeNull();
+  });
+
   it('reads docs in the order asked for, and throws for one that is not stored', async () => {
     const [a, b] = [doc('2a3b4c5d'), doc('3a4b5c6d')];
     await putSourceDoc(env.DB, a);
