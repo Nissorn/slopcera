@@ -27,14 +27,12 @@ const CAPTION = /^(?:\*\*)?(?:Figure|Fig\.|Table)\s+\d+[.:]/i;
 
 const countOf = (text: string, part: string) => text.split(part).length - 1;
 
-/** The index of the first line from `from` on for which `closes` holds, or -1. */
 const findLine = (lines: readonly string[], from: number, closes: (line: string) => boolean) => {
   for (let i = from; i < lines.length; i++) if (closes(lines[i]!)) return i;
   return -1;
 };
 
 /**
- * Splits one page of Markdown into whole blocks. A display equation, a LaTeX environment, a table, and a
  * fenced code block are each one atom, whatever blank lines they contain.
  */
 function scanAtoms(md: string): Atom[] {
@@ -133,7 +131,6 @@ function closingEnd(lines: readonly string[], from: number, env: string): number
   return -1;
 }
 
-/** Joins neighbouring text atoms up to about MAX_TOKENS. Every other kind stands alone. */
 function merge(atoms: readonly Atom[]): Atom[] {
   const out: Atom[] = [];
   let run: string[] = [];
@@ -158,7 +155,6 @@ function merge(atoms: readonly Atom[]): Atom[] {
   return out;
 }
 
-/** The text of the `{…}` group that starts at `from`, honouring nesting and escaped braces. */
 function group(text: string, from: number): { body: string; end: number } | null {
   if (text[from] !== '{') return null;
   let depth = 0;
@@ -176,7 +172,6 @@ const NEWCOMMAND = /\\(?:re)?(?:new|provide)command\*?\s*\{?\s*(\\[A-Za-z]+)\s*\
 const OPERATOR = /\\DeclareMathOperator(\*?)\s*\{\s*(\\[A-Za-z]+)\s*\}\s*(?=\{)/g;
 const DEF = /\\def\s*(\\[A-Za-z]+)(?:#\d)*\s*(?=\{)/g;
 
-/** KaTeX macro definitions from `\newcommand`, `\def`, and `\DeclareMathOperator`. A later one wins. */
 function collectMacros(md: string): Record<string, string> {
   const text = md.replace(FENCED, '');
   const found: { at: number; name: string; body: string }[] = [];
@@ -196,7 +191,7 @@ function collectMacros(md: string): Record<string, string> {
 }
 
 /**
- * Pure. Splits each page's Markdown into citable chunks: whole blocks only, merged to about 150 to 400
+ * Splits each page's Markdown into citable chunks: whole blocks only, merged to about 150 to 400
  * tokens, with the page's flags on every chunk. Ordinals count from 0 on each page.
  */
 export function chunkDocument(doc: DocHash, pages: readonly PageMarkdown[]): { chunks: Chunk[]; macros: Record<string, string> } {

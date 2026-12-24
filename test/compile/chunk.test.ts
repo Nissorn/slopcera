@@ -67,10 +67,10 @@ describe('blocks that never split', () => {
 });
 
 describe('merging text', () => {
-  const para = (n: number) => words(n, 'alpha'); // about 6 chars a word, so n words are n * 6 / 4 tokens
+  const para = (n: number) => words(n, 'alpha');
 
   it('merges short paragraphs until a chunk reaches 150 tokens', () => {
-    const paragraphs = Array.from({ length: 10 }, (_, i) => `P${i} ${para(25)}`); // ~40 tokens each
+    const paragraphs = Array.from({ length: 10 }, (_, i) => `P${i} ${para(25)}`);
     const { chunks } = chunk(paragraphs.join('\n\n'));
     expect(chunks.length).toBeGreaterThan(1);
     for (const c of chunks.slice(0, -1)) {
@@ -81,7 +81,7 @@ describe('merging text', () => {
   });
 
   it('never goes over 400 tokens by merging', () => {
-    const { chunks } = chunk([para(80), para(80), para(80)].join('\n\n')); // ~120 tokens each
+    const { chunks } = chunk([para(80), para(80), para(80)].join('\n\n'));
     for (const c of chunks) expect(Math.ceil(c.md.length / 4)).toBeLessThanOrEqual(400);
     expect(chunks).toHaveLength(2);
   });

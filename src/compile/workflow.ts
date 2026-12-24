@@ -17,7 +17,6 @@ export class CompileWorkflow extends WorkflowEntrypoint<Env, { jobId: string }> 
       else await runLesson(ctx, job);
     } catch (e) {
       console.error(`compile ${jobId} failed`, e);
-      // The job, not the instance, carries the outcome, so the instance completes once the job reads `failed`.
       await step.do('fail', STEP_RETRIES, () => failCompileJob(app.db, jobId, readable(e), Date.now()));
     }
   }

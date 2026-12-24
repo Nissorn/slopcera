@@ -15,7 +15,6 @@ import type {
 } from '~/domain';
 import type { AiOutcome } from './client';
 
-/** One source as the browser pre-scan saw it: its per-page plain text and flags. */
 export interface IngestInput {
   sha256: string;
   title: string;

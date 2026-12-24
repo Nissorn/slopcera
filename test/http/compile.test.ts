@@ -86,7 +86,6 @@ const checks = async (slug: string) =>
 const jobPageStatus = async (cookie: string, id: string) =>
   (await scan(await (await app(`/create/compiles/${id}`, { headers: { cookie } })).text(), 'main.job', ['data-status']))[0]?.attrs['data-status'];
 
-/** Sleeps and retry delays off, so an instance that waits or retries finishes inside the test. */
 async function fastWorkflow() {
   const wf = await introspectWorkflow(env.COMPILE_WF);
   await wf.modifyAll(async (m) => {

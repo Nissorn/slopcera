@@ -17,7 +17,6 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Reads one PDF in the creator's browser. pdf.js loads on first call, so pages that never scan do not pay for it. */
 export async function scanPdf(bytes: ArrayBuffer, fallbackTitle: string): Promise<ScannedPdf> {
   const [pdfjs, { default: workerSrc }] = await Promise.all([
     import('pdfjs-dist'),

@@ -30,7 +30,6 @@ const mapOk = <A, B>(out: AiOutcome<A>, convert: (value: A) => B): AiOutcome<B> 
 
 const ids = (list: Iterable<string>) => [...list].join(', ');
 
-/** A TeX parse failure, worded for the model, or null. */
 function texError(tex: string, display: boolean, macros: Readonly<Record<string, string>>): string | null {
   try {
     katex.renderToString(tex, { throwOnError: true, displayMode: display, strict: 'ignore', trust: false, macros: { ...macros } });
@@ -50,7 +49,6 @@ function citesInside(ctx: Refine, path: (string | number)[], cites: readonly str
   });
 }
 
-// ---- outline ----
 
 const OUTLINE_SYSTEM = `You plan a short online course from source documents. Answer with JSON only.
 ${QUOTED_DATA}
@@ -98,7 +96,6 @@ function outlinePrompt(input: { sources: readonly SourceDoc[]; background: Backg
   };
 }
 
-// ---- lesson ----
 
 const LESSON_SYSTEM = `You write one lesson of a course as JSON blocks. Answer with JSON only.
 ${QUOTED_DATA}
@@ -190,7 +187,6 @@ function lessonPrompt(input: Parameters<Generator['lesson']>[0]): Prompt {
   };
 }
 
-// ---- quiz ----
 
 const QUIZ_SYSTEM = `You write multiple choice questions that test one lesson. Answer with JSON only.
 ${QUOTED_DATA}
@@ -274,7 +270,6 @@ function quizPrompt(input: Parameters<Generator['quiz']>[0]): Prompt {
   };
 }
 
-// ---- generator ----
 
 export function createGenerator(ai: AiClient): Generator {
   return {

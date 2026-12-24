@@ -12,7 +12,6 @@ const limits = () => appEnv(env).registry.limits;
 let google: ReturnType<typeof fakeGoogle>;
 beforeEach(() => {
   google = fakeGoogle();
-  // Starting a compile starts a real Workflow instance, so its model calls need a fake too.
   fakeCompile();
 });
 afterEach(() => vi.unstubAllGlobals());

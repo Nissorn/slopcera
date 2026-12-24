@@ -4,7 +4,6 @@ export interface PhaseView {
   phase: CompilePhase;
   label: string;
   state: 'done' | 'current' | 'todo';
-  /** "Lesson 3 of 8" on the current phase only. */
   detail: string | null;
 }
 
@@ -12,12 +11,10 @@ export interface JobProgress {
   headline: string;
   note: string | null;
   phases: PhaseView[];
-  /** 0 to 1, for the progress bar. */
   fraction: number;
 }
 
 const COURSE_PHASES: readonly CompilePhase[] = ['read', 'outline', 'lessons', 'quizzes', 'check'];
-// A recompile never reads PDFs or writes an outline.
 const LESSON_PHASES: readonly CompilePhase[] = ['lessons', 'quizzes', 'check'];
 
 const LABEL: Record<CompilePhase, string> = { read: 'Read PDF', outline: 'Outline', lessons: 'Lessons', quizzes: 'Quizzes', check: 'Slop check' };
@@ -33,10 +30,8 @@ const HEADLINE = {
 
 type View = Pick<CompileJobView, 'kind' | 'status' | 'step' | 'error' | 'review'>;
 
-/** What the job page shows for a job. The server render and the polling script both call it, so they cannot disagree. */
 export function jobProgress(job: View): JobProgress {
   const order = job.kind === 'course' ? COURSE_PHASES : LESSON_PHASES;
-  // `done` counts finished items, so the item in work is the next one.
   const current = Math.max(0, order.indexOf(job.step.phase));
   const counted = 'total' in job.step && job.step.total > 0 ? job.step : null;
   const phases = order.map((phase, i): PhaseView => {
@@ -58,6 +53,5 @@ export function jobProgress(job: View): JobProgress {
   return { headline: HEADLINE[job.kind][job.status], note, phases, fraction };
 }
 
-/** A running job with nothing finished still shows a sliver of the bar, so it does not look idle. */
 const MIN_VISIBLE_FRACTION = 0.04;
 export const barScale = (fraction: number): number => Math.max(fraction, MIN_VISIBLE_FRACTION);

@@ -14,7 +14,6 @@ export const sourceChunks = (sources: readonly SourceDoc[]): SourceChunk[] => so
 // D1 caps a string at 2 MB. Three bytes a character is the worst case for UTF-8, so this stays under it.
 const CHUNK_GROUP_CHARS = 500_000;
 
-/** Chunks in groups small enough for one D1 string parameter each. */
 export function groupBySize(chunks: readonly SourceChunk[]): SourceChunk[][] {
   const groups: SourceChunk[][] = [];
   let size = 0;

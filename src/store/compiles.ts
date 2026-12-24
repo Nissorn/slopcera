@@ -40,7 +40,6 @@ interface JobFields {
   updatedAt: number;
 }
 
-/** A course job writes its own draft, so it has no lesson. A lesson job rewrites one lesson of an existing draft. */
 export type CompileJob = JobFields &
   ({ kind: 'course'; lessonSlug: null; input: CompileInput } | { kind: 'lesson'; lessonSlug: LessonSlug; input: { lesson: LessonSlug } });
 
@@ -140,13 +139,11 @@ export async function readCompileJob(db: D1Database, owner: string, id: string):
   return { id: job.id, kind: job.kind, status: job.status, step: job.step, error: job.error, course, lesson: job.lessonSlug, review, createdAt: job.createdAt };
 }
 
-/** For the Workflow, which runs for the job and needs no owner check. */
 export async function loadCompileJob(db: D1Database, id: string): Promise<CompileJob | null> {
   const row = await db.prepare(`SELECT * FROM compile_job WHERE id = ?1`).bind(id).first<JobRow>();
   return row ? toJob(row) : null;
 }
 
-// Every write below leaves a finished job as it is, so a retried Workflow step cannot move a job out of `ready` or `failed`.
 const LIVE = `status IN ('running','paused')`;
 
 export async function setCompileStep(db: D1Database, id: string, step: CompileStep, now: number): Promise<void> {
@@ -156,7 +153,6 @@ export async function setCompileStep(db: D1Database, id: string, step: CompileSt
     .run();
 }
 
-/** A recorded call proves the model answered, so the job runs again. A retried step overwrites its own entry. */
 export async function recordCompileCall(db: D1Database, id: string, stepName: string, call: CallRecord, now: number): Promise<void> {
   if (/["\\]/.test(stepName)) throw new Error(`step name ${stepName} cannot be a JSON path key`);
   await db
@@ -169,7 +165,6 @@ export async function pauseCompileJob(db: D1Database, id: string, now: number): 
   await db.prepare(`UPDATE compile_job SET status = 'paused', updated_at = ?2 WHERE id = ?1 AND ${LIVE}`).bind(id, now).run();
 }
 
-/** For a step that ends a pause without a recorded call, such as a judge that came back unavailable for another reason. */
 export async function resumeCompileJob(db: D1Database, id: string, now: number): Promise<void> {
   await db.prepare(`UPDATE compile_job SET status = 'running', updated_at = ?2 WHERE id = ?1 AND status = 'paused'`).bind(id, now).run();
 }

@@ -8,7 +8,6 @@ const TEXT: Record<PageFlag, { one: string; many: string }> = {
   'injection-pattern': { one: 'has text that looks like instructions to an AI', many: 'have text that looks like instructions to an AI' },
 };
 
-/** "Pages 3, 4 look scanned". A long list is cut after a few pages so the line stays readable. */
 export function warningText(flag: PageFlag, pages: readonly number[]): string {
   const shown = pages.slice(0, SHOWN_PAGES).join(', ');
   const more = pages.length > SHOWN_PAGES ? ` and ${pages.length - SHOWN_PAGES} more` : '';

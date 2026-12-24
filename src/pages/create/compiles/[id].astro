@@ -104,15 +104,18 @@ const retry = job?.course && lesson ? `/create/${job.course.slug}/${job.lesson}/
         }
       };
 
-      const poll = async () => {
-        let job: CompileJobView | null = null;
+      const fetchJob = async (): Promise<CompileJobView | null> => {
         try {
           const res = await fetch(`/api/create/compiles/${id}`, { headers: { accept: 'application/json' } });
-          if (res.status === 401 || res.status === 404) return location.reload();
-          if (res.ok) job = (await res.json()) as CompileJobView;
+          if (res.status === 401 || res.status === 404) location.reload();
+          return res.ok ? ((await res.json()) as CompileJobView) : null;
         } catch {
-          // Offline for a moment. The next tick tries again.
+          return null;
         }
+      };
+
+      const poll = async () => {
+        const job = await fetchJob();
         if (job) render(job);
         if (!job || job.status === 'running' || job.status === 'paused') setTimeout(poll, 3000);
       };

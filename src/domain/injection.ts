@@ -1,5 +1,3 @@
-// Phrases that read as instructions to a model. A hit is a warning for the creator, never a block:
-// the source text still reaches the pipeline wrapped as quoted data (docs/research/03-ai-pipeline.md).
 const INSTRUCTION_LIKE_PHRASES: readonly RegExp[] = [
   /\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|earlier|preceding|above)\s+(?:instructions?|prompts?|context|rules?|messages?|text)\b/i,
   /\b(?:ignore|disregard)\s+(?:all\s+|everything\s+)?(?:of\s+)?the\s+above\b/i,

@@ -41,7 +41,6 @@ const modelCtx = (ctx: RunContext, job: CompileJob, step: CompileStep) => ({
 
 const SLUG_MAX = 80;
 
-/** A slug from the title, with a short job-id suffix so two compiles of one paper never collide. */
 export function courseSlug(title: string, jobId: string): string {
   const suffix = jobId.replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase();
   const base = title
@@ -59,7 +58,6 @@ async function pagesOf(app: AppEnv, jobId: string, sha256: string): Promise<Inge
   return obj.json();
 }
 
-/** A stored doc for the sha256 is reused whatever its ingest, so a compile never re-reads a paper. */
 async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput['sources'][number], index: number): Promise<DocHash> {
   const sha8 = source.sha256.slice(0, 8);
   const total = job.input.sources.length;
@@ -89,7 +87,6 @@ async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput[
   return ocr ?? plain();
 }
 
-/** `checked: false` leaves the lesson unchecked: the review page re-runs its check, and the gate stays closed until it passes. */
 async function checkStep(ctx: RunContext, job: CompileJob, slug: string, lesson: LessonSlug, step: CompileStep) {
   return modelStep(modelCtx(ctx, job, step), `check:${lesson}`, async (ai): Promise<Attempt<{ checked: boolean }>> => {
     const result = await checkDraftLesson(ctx.app.db, createJudge(ai), job.owner, slug, lesson, Date.now());

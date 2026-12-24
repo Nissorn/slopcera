@@ -509,7 +509,6 @@ async function ensureDraft(db: D1Database, owner: string, slug: string): Promise
 const bumpRev = (w: Working) =>
   stmt(`UPDATE course_version SET rev = rev + 1 WHERE course_id = ?1 AND version = ?2 AND published_at IS NULL`, w.courseId, w.version);
 
-/** What a recompile hands the generator: the lesson's outline entry and the passages it may cite, read from the working draft. */
 export interface LessonContext {
   background: Background;
   outline: OutlineLesson;
