@@ -1,5 +1,5 @@
 import type { LessonRef } from '~/domain/study';
-import { SPARK, append, el, icon } from './dom';
+import { append, el, icon } from './dom';
 import { openExplainer } from './explainer-panel';
 import { openFlagDialog } from './flag-dialog';
 import { mountMine } from './mine';
@@ -11,7 +11,7 @@ const GAP = 8;
 const NAV_HEIGHT = 60;
 
 function buildBar() {
-  const explain = el('button', { class: 'bar-btn', type: 'button', 'data-act': 'explain' }, icon(SPARK), 'Explain');
+  const explain = el('button', { class: 'bar-btn', type: 'button', 'data-act': 'explain' }, icon('spark'), 'Explain');
   const note = el('button', { class: 'bar-btn', type: 'button', 'data-act': 'note' }, 'Note');
   const flag = el('button', { class: 'bar-btn', type: 'button', 'data-act': 'flag' }, 'Flag');
   const tooLong = el('span', { class: 'bar-msg' }, 'Select a shorter passage (300 characters at most).');

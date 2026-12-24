@@ -3,7 +3,7 @@ import { BACKGROUND_LABELS } from '~/domain/plain';
 import type { CiteView, ExplainResponse, LessonRef, PersonalItem } from '~/domain/study';
 import { addPersonal, postExplain } from './api';
 import { byoAsk, hasKey, keyStatus, removeKey } from './byo';
-import { SPARK, after, append, el, icon, reducedMotion, signInHref, signInNotice, sleep } from './dom';
+import { after, append, el, icon, reducedMotion, signInHref, signInNotice, sleep } from './dom';
 import { openKeyDialog } from './key-dialog';
 import { citeChip, markdown, quoted } from './render';
 import type { StudyAnchor } from './selection';
@@ -30,7 +30,7 @@ export function openExplainer(a: StudyAnchor, ctx: PanelContext): void {
   const panel = el(
     'div',
     { class: 'explain', role: 'region', 'aria-label': 'Explanation of your selection' },
-    el('div', { class: 'explain-in' }, el('div', { class: 'explain-head' }, el('b', {}, icon(SPARK), 'Explain'), close), sub, body, foot),
+    el('div', { class: 'explain-in' }, el('div', { class: 'explain-head' }, el('b', {}, icon('spark'), 'Explain'), close), sub, body, foot),
   );
   close.addEventListener('click', () => panel.remove());
   after(a.insertAfter, panel);

@@ -24,13 +24,23 @@ export const sleep = (ms: number): Promise<void> => new Promise((resolve) => set
 
 export const signInHref = (): string => `/signin?next=${encodeURIComponent(location.pathname + location.search)}`;
 
-export function icon(paths: string): SVGSVGElement {
-  const wrap = document.createElement('span');
-  wrap.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-  return wrap.firstElementChild as SVGSVGElement;
-}
+const ICONS = {
+  spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18',
+} as const;
 
-export const SPARK = '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>';
+export type IconName = keyof typeof ICONS;
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+export function icon(name: IconName): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const attrs = { class: 'icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+  for (const [key, value] of Object.entries(attrs)) svg.setAttribute(key, value);
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', ICONS[name]);
+  append(svg, path);
+  return svg;
+}
 
 export function signInNotice(what: string): HTMLParagraphElement {
   return el('p', { class: 'study-note', role: 'status' }, el('a', { href: signInHref() }, 'Sign in'), ` to ${what}.`);
