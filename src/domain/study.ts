@@ -175,8 +175,8 @@ export type NewFlag = z.infer<typeof NewFlag>;
 
 export type FlagStatus =
   | { status: 'open' }
-  | { status: 'accepted'; resolvedAt: number; note: string | null; reopened: boolean }
-  | { status: 'rejected'; resolvedAt: number; note: string | null };
+  | { status: 'accepted'; resolvedAt: number; resolutionNote: string | null; reopened: boolean }
+  | { status: 'rejected'; resolvedAt: number; resolutionNote: string | null };
 
 /** Public view of a flag. It carries no reporter identity. */
 export type FlagView = {
@@ -186,6 +186,7 @@ export type FlagView = {
   version: number;
   target: FlagTarget;
   kind: FlagKind;
+  /** What the reporter wrote. The creator's reply is `resolutionNote`. */
   note: string;
   /** The flagged text, read from the lesson when the flag was filed. */
   quote: string | null;

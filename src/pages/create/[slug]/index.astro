@@ -4,7 +4,8 @@ import { currentUser, signInPath } from '~/auth';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import { STATE_LABEL, STAT_TILES, blockerText, gateChips } from '~/reader/creator-view';
-import { courseReview } from '~/store';
+import CreatorInbox from '~/components/CreatorInbox.astro';
+import { courseReview, creatorInbox } from '~/store';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
 import '~/styles/creator.css';
@@ -16,7 +17,7 @@ const app = appEnv(env);
 const user = await currentUser(app.db, Astro.request);
 if (!user) return Astro.redirect(signInPath(`/create/${slug}/`), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
-const review = await courseReview(app.db, user.id, slug);
+const [review, inbox] = await Promise.all([courseReview(app.db, user.id, slug), creatorInbox(app.db, user.id, slug)]);
 if (!review) Astro.response.status = 404;
 const blockers = review?.blockers ?? [];
 const chips = gateChips(blockers);
@@ -101,6 +102,7 @@ const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.
             ))}
           </ol>
         </section>
+        {inbox && <CreatorInbox course={review.slug} inbox={inbox} />}
         <script type="application/json" id="to-check" set:html={JSON.stringify({ course: review.slug, lessons: toCheck })} />
       </>
     )}

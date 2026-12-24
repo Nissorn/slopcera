@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { app, json, signIn } from '../support';
-import { SENTENCE, STEM, accept, check, draftCourse, editBlock, get, importCourse, lessonPath, publish, revOf, setYoutube } from './creator';
+import { SENTENCE, STEM, accept, check, draftCourse, editBlock, get, html, importAs, importCourse, lessonPath, lessonStates, publish, publishCourse, revOf, setYoutube } from './creator';
 import { enrollForm, enrolledCourse } from './learner';
 import { attr, page, scan } from './page';
 
@@ -17,13 +17,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function creatorWith(slug: string): Promise<string> {
-  const sid = await signIn(google.person());
-  expect((await importCourse(sid, draftCourse(slug))).status).toBe(201);
-  return sid;
-}
-
-const html = async (path: string, cookie: string) => (await get(path, cookie)).text();
+const creatorWith = async (slug: string) => importAs(await signIn(google.person()), slug);
 
 async function refusalShown(res: Response, cookie: string): Promise<string[]> {
   expect(res.status).toBe(303);
@@ -33,8 +27,6 @@ async function refusalShown(res: Response, cookie: string): Promise<string[]> {
   expect((await scan(await html(back, cookie), '[role="alert"].refusal')).length, 'shown once').toBe(0);
   return shown;
 }
-const lessonStates = async (sid: string, slug: string) =>
-  Object.fromEntries((await scan(await html(`/create/${slug}/`, sid), '.review-lessons li', ['data-lesson-slug', 'data-state'])).map((r) => [r.attrs['data-lesson-slug'], r.attrs['data-state']]));
 const rows = async (sid: string, slug: string, lesson: string) =>
   scan(await html(lessonPath(slug, lesson), sid), '.frow', ['data-claim', 'data-status']);
 const statusOf = async (sid: string, slug: string, lesson: string) =>
@@ -273,14 +265,7 @@ describe('publishing', () => {
 });
 
 describe('a new version of a published course', () => {
-  async function publishedCourse(slug: string): Promise<string> {
-    const sid = await creatorWith(slug);
-    await check(sid, slug, 'one');
-    await check(sid, slug, 'two');
-    await accept(sid, slug, 'two', 'note#s0', 'Background fact.');
-    expect((await publish(sid, slug)).status).toBe(303);
-    return sid;
-  }
+  const publishedCourse = async (slug: string) => publishCourse(await signIn(google.person()), slug);
   const lessonIdOn = async (path: string) => (await attr((await page(path)).html, 'main[data-lesson-id]', 'data-lesson-id'))[0]!;
 
   it("keeps a learner's progress and the old version's rows when the creator publishes again", async () => {
