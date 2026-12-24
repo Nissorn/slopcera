@@ -1,15 +1,13 @@
 ---
-import type { ComponentProps } from 'astro/types';
-import { Code } from 'astro:components';
 import type { BlockView } from '~/reader';
 import Cites from './Cites.astro';
-
-type Lang = NonNullable<ComponentProps<typeof Code>['lang']>;
+import type PlainCode from './PlainCode.astro';
 
 interface Props {
   blocks: readonly BlockView[];
+  highlight: typeof PlainCode;
 }
-const { blocks } = Astro.props;
+const { blocks, highlight: Code } = Astro.props;
 ---
 <div class="blocks">
 {blocks.map((b) => (
@@ -33,6 +31,7 @@ const { blocks } = Astro.props;
           <span class="chip pill" data-status={b.chip.status}>{b.chip.label}</span>
           <Cites cites={b.cites} />
         </p>
+        {b.acceptedReason && <small class="accepted-note">Accepted by the creator: {b.acceptedReason}</small>}
       </div>
     )}
     {b.kind === 'code' && (
@@ -42,7 +41,7 @@ const { blocks } = Astro.props;
           <Cites cites={b.cites} />
           <button class="copy" type="button">Copy</button>
         </div>
-        <Code code={b.code} lang={b.lang as Lang} theme="github-dark" />
+        <Code code={b.code} lang={b.lang} />
       </div>
     )}
   </section>

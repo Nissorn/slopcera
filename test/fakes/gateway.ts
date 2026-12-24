@@ -47,3 +47,54 @@ export function fakeGateway(replies: readonly Reply[]) {
   };
   return { fetch, requests };
 }
+
+export interface SentDecisions {
+  url: string;
+  apiKey: string | null;
+  authorization: string | null;
+  cacheKey: string | null;
+  body: {
+    model: string;
+    input: string;
+    questions: Record<string, { type: string; instructions: string; criteria: Record<string, string> }>;
+  };
+}
+
+export type DecisionsAnswers = Record<string, { choice: string; probabilities: Record<string, number> }>;
+
+export type DecisionsReply =
+  | { status: 200; answers: DecisionsAnswers | ((sent: SentDecisions) => DecisionsAnswers); usage?: { input: number; output: number } }
+  | { status: 429 }
+  | { status: 500 };
+
+export function pick(question: SentDecisions['body']['questions'][string], choice: string, p = 0.95): DecisionsAnswers[string] {
+  const keys = Object.keys(question.criteria).sort();
+  const others = keys.filter((k) => k !== choice);
+  return { choice, probabilities: Object.fromEntries(keys.map((k) => [k, k === choice ? p : (1 - p) / others.length])) };
+}
+
+export function fakeDecisionsGateway(replies: readonly DecisionsReply[]) {
+  const queue = [...replies];
+  const requests: SentDecisions[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const headers = new Headers(init?.headers);
+    const sent: SentDecisions = {
+      url: String(input),
+      apiKey: headers.get('x-goog-api-key'),
+      authorization: headers.get('authorization'),
+      cacheKey: headers.get('cf-aig-cache-key'),
+      body: JSON.parse(String(init?.body)),
+    };
+    requests.push(sent);
+    const reply = queue.shift();
+    if (!reply) throw new Error(`unscripted gateway request #${requests.length} to ${String(input)}`);
+    if (reply.status !== 200) return new Response('', { status: reply.status });
+    const answers = typeof reply.answers === 'function' ? reply.answers(sent) : reply.answers;
+    const total = reply.usage ? reply.usage.input + reply.usage.output : 0;
+    return Response.json({
+      answers: Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, { type: 'choice', confidence: 1, ...a }])),
+      usage: { total_input_tokens: reply.usage?.input ?? 0, total_output_tokens: reply.usage?.output ?? 0, total_tokens: total },
+    });
+  };
+  return { fetch, requests };
+}

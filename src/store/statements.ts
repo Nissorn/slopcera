@@ -10,11 +10,11 @@ export function stmt(sql: string, ...params: (string | number | null)[]): Stmt {
 /** Below D1 Free's 50 queries per invocation, with room for the caller's own queries. */
 const MAX_STATEMENTS = 40;
 
-export async function runStatements(db: D1Database, stmts: readonly Stmt[]): Promise<void> {
+export async function runStatements(db: D1Database, stmts: readonly Stmt[]): Promise<D1Result[]> {
   if (stmts.length > MAX_STATEMENTS) {
     throw new Error(`${stmts.length} statements exceed ${MAX_STATEMENTS}: a write must batch per table, not per row`);
   }
-  await db.batch(stmts.map((s) => db.prepare(s.sql).bind(...s.params)));
+  return db.batch(stmts.map((s) => db.prepare(s.sql).bind(...s.params)));
 }
 
 function literal(v: string | number | null): string {

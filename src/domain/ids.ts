@@ -32,10 +32,14 @@ export const QuizItemId = z.string().regex(/^[a-z0-9-]{1,40}$/).brand<'QuizItemI
 export type QuizItemId = z.infer<typeof QuizItemId>;
 
 export type ClaimId = string & { readonly __brand: 'ClaimId' };
-export const ClaimId = z.string().regex(/^[a-z0-9-]+#s\d+$/).transform((s) => s as ClaimId);
+export const ClaimId = z.string().regex(/^[a-z0-9-]+#(?:s\d+|eq)$/).transform((s) => s as ClaimId);
 
 export function claimId(block: BlockId, sentenceIndex: number): ClaimId {
   return `${block}#s${sentenceIndex}` as ClaimId;
+}
+
+export function equationClaimId(block: BlockId): ClaimId {
+  return `${block}#eq` as ClaimId;
 }
 
 export function qualifiedClaimId(lesson: LessonSlug, claim: ClaimId): string {

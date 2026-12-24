@@ -48,6 +48,7 @@ export interface JudgeOutput {
   quizzes: { quizItemId: QuizItemId; answer: OptionId | null }[];
 }
 export interface Judge {
+  promptVersion: string;
   judgeLesson(input: JudgeInput): Promise<AiOutcome<JudgeOutput>>;
 }
 

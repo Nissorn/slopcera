@@ -1,21 +1,36 @@
 import type {
   BlockId,
+  Chunk,
   ChunkId,
   CourseId,
   CourseSlug,
+  Lesson,
   LessonRowId,
   LessonSlug,
+  LessonVerification,
   OptionId,
   QuizItemId,
   SentenceStatus,
+  SourceDoc,
   VerificationCounts,
   VerifiedCourse,
 } from '~/domain';
 import { chunkIndex, lessonRowId, sentenceStatus, splitSentences, summarize } from '~/domain';
 import { blockHtml, inlineHtml } from './inline-md';
 
+export interface LessonViewInput {
+  course: { id: CourseId; slug: CourseSlug; title: string; summary: string; version: number; counts: VerificationCounts };
+  outline: readonly { slug: LessonSlug; title: string }[];
+  lesson: Lesson;
+  verification: LessonVerification;
+  chunks: ReadonlyMap<ChunkId, { chunk: Pick<Chunk, 'page' | 'md'>; doc: Pick<SourceDoc, 'title' | 'url'> }>;
+  macros: Readonly<Record<string, string>>;
+  lessonHref?: (lesson: LessonSlug) => string;
+}
+
 export interface LessonView {
   lessonId: LessonRowId;
+  youtubeId: string | null;
   course: { slug: CourseSlug; title: string; summary: string; counts: VerificationCounts };
   lesson: { slug: LessonSlug; title: string; position: number; total: number; readingMinutes: number };
   modules: readonly { slug: LessonSlug; title: string; href: string; current: boolean }[];
@@ -50,6 +65,7 @@ export type BlockView =
       anchor: string;
       latex: string;
       chip: { status: 'verbatim' | 'unverified' | 'mismatch'; label: string };
+      acceptedReason: string | null;
       cites: readonly CiteRef[];
     }
   | { kind: 'code'; id: BlockId; anchor: string; lang: string; code: string; cites: readonly CiteRef[] };
@@ -97,22 +113,36 @@ function plainLabel(md: string): string {
   return text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
 }
 
-function readingMinutes(blocks: VerifiedCourse['lessons'][number]['blocks']): number {
+function readingMinutes(blocks: Lesson['blocks']): number {
   const words = blocks.reduce((n, b) => n + (b.kind === 'prose' ? b.md.split(/\s+/).length : 0), 0);
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
-export function lessonView(course: VerifiedCourse, slug: LessonSlug, stored: { id: CourseId; version: number }): LessonView {
+export function seedLessonInput(course: VerifiedCourse, slug: LessonSlug, stored: { id: CourseId; version: number }): LessonViewInput {
   const index = course.lessons.findIndex((l) => l.slug === slug);
   const lesson = course.lessons[index];
-  const verdicts = course.verification.lessons[index];
-  if (!lesson || !verdicts) throw new Error(`course ${course.meta.slug} has no lesson ${slug}`);
+  const verification = course.verification.lessons[index];
+  if (!lesson || !verification) throw new Error(`course ${course.meta.slug} has no lesson ${slug}`);
+  return {
+    course: { ...stored, slug: course.meta.slug, title: course.meta.title, summary: course.meta.summary, counts: summarize(course.verification.lessons) },
+    outline: course.lessons.map((l) => ({ slug: l.slug, title: l.title })),
+    lesson,
+    verification,
+    chunks: chunkIndex(course),
+    macros: Object.assign({}, ...course.sources.map((d) => d.macros)) as Record<string, string>,
+  };
+}
 
-  const chunks = chunkIndex(course);
+export function lessonView(input: LessonViewInput): LessonView {
+  const { course, lesson, verification: verdicts, chunks } = input;
+  const slug = lesson.slug;
+  const index = input.outline.findIndex((l) => l.slug === slug);
+  const lessonHref = input.lessonHref ?? ((l: LessonSlug) => href(course.slug, l));
+
   const cited = new Map<ChunkId, SourceChunkView>();
   const cite = (id: ChunkId): CiteRef => {
     const hit = chunks.get(id);
-    if (!hit) throw new Error(`cite ${id} is not a chunk of course ${course.meta.slug}`);
+    if (!hit) throw new Error(`cite ${id} is not a chunk of course ${course.slug}`);
     const ref: CiteRef = { chunkId: id, page: hit.chunk.page, popoverId: `src-${id}` };
     if (!cited.has(id)) {
       cited.set(id, { ...ref, docTitle: hit.doc.title, docUrl: hit.doc.url, html: blockHtml(hit.chunk.md) });
@@ -163,7 +193,15 @@ export function lessonView(course: VerifiedCourse, slug: LessonSlug, stored: { i
               : b.origin === 'derived'
                 ? 'Derived · unverified'
                 : 'Unverified';
-        return { kind: 'equation', id: b.id, anchor, latex: b.latex, chip: { status: verdict.status, label }, cites };
+        return {
+          kind: 'equation',
+          id: b.id,
+          anchor,
+          latex: b.latex,
+          chip: { status: verdict.status, label },
+          acceptedReason: verdict.accepted?.reason ?? null,
+          cites,
+        };
       }
       case 'code':
         return { kind: 'code', id: b.id, anchor, lang: b.lang, code: b.code, cites };
@@ -196,7 +234,6 @@ export function lessonView(course: VerifiedCourse, slug: LessonSlug, stored: { i
   });
 
   const sources = [...cited.values()];
-  const macros = Object.assign({}, ...course.sources.map((d) => d.macros)) as Record<string, string>;
   const html = [
     ...blocks.flatMap((b) => (b.kind === 'prose' ? b.paragraphs.flat().map((s) => s.html) : [])),
     ...quiz.flatMap((q) => [q.stemHtml, ...q.options.flatMap((o) => [o.html, JSON.stringify(o.feedback)])]),
@@ -204,20 +241,21 @@ export function lessonView(course: VerifiedCourse, slug: LessonSlug, stored: { i
   ];
 
   const at = (i: number) => {
-    const l = course.lessons[i];
-    return l ? { title: l.title, href: href(course.meta.slug, l.slug) } : null;
+    const l = input.outline[i];
+    return l ? { title: l.title, href: lessonHref(l.slug) } : null;
   };
-  const lessonBySlug = new Map(course.lessons.map((l) => [l.slug, l]));
+  const titleOf = new Map(input.outline.map((l) => [l.slug, l.title]));
 
   return {
-    lessonId: lessonRowId(stored.id, stored.version, slug),
-    course: { slug: course.meta.slug, title: course.meta.title, summary: course.meta.summary, counts: summarize(course.verification.lessons) },
-    lesson: { slug, title: lesson.title, position: index + 1, total: course.lessons.length, readingMinutes: readingMinutes(lesson.blocks) },
-    modules: course.lessons.map((l) => ({ slug: l.slug, title: l.title, href: href(course.meta.slug, l.slug), current: l.slug === slug })),
+    lessonId: lessonRowId(course.id, course.version, slug),
+    youtubeId: lesson.youtubeId,
+    course: { slug: course.slug, title: course.title, summary: course.summary, counts: course.counts },
+    lesson: { slug, title: lesson.title, position: index + 1, total: input.outline.length, readingMinutes: readingMinutes(lesson.blocks) },
+    modules: input.outline.map((l) => ({ slug: l.slug, title: l.title, href: lessonHref(l.slug), current: l.slug === slug })),
     prerequisites: lesson.prerequisites.map((p) => ({
       slug: p,
-      title: lessonBySlug.get(p)?.title ?? p,
-      href: href(course.meta.slug, p),
+      title: titleOf.get(p) ?? p,
+      href: lessonHref(p),
     })),
     prev: at(index - 1),
     next: at(index + 1),
@@ -226,6 +264,6 @@ export function lessonView(course: VerifiedCourse, slug: LessonSlug, stored: { i
     sources,
     lessonCounts: summarize([verdicts]),
     hasMath: blocks.some((b) => b.kind === 'equation') || html.some((h) => h.includes('data-tex')),
-    macros,
+    macros: input.macros,
   };
 }

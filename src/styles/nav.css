@@ -234,3 +234,22 @@
   border-radius: 999px;
   padding: 6px 12px;
 }
+
+@media (max-width: 480px) {
+  .brand-name {
+    display: none;
+  }
+  .links a {
+    padding: 7px;
+  }
+  .nav[data-state='pill'] .nav-in {
+    gap: 4px;
+  }
+  .nav[data-state='pill'] .links a {
+    padding: 6px 8px;
+  }
+  .signin,
+  .nav[data-state='pill'] .signin {
+    padding: 6px 8px;
+  }
+}

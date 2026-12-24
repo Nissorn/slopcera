@@ -32,6 +32,7 @@ export function scriptedJudge(script: {
 }): Judge & Recorded {
   const c = counter();
   return {
+    promptVersion: 'scripted',
     get calls() {
       return c.calls;
     },

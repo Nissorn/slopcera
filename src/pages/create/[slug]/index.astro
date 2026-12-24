@@ -1,0 +1,136 @@
+---
+import { env } from 'cloudflare:workers';
+import { currentUser, signInPath } from '~/auth';
+import { appEnv } from '~/env';
+import Base from '~/layouts/Base.astro';
+import { STATE_LABEL, STAT_TILES, blockerText, gateChips } from '~/reader/creator-view';
+import { courseReview } from '~/store';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+import '~/styles/creator.css';
+
+export const prerender = false;
+
+const slug = Astro.params.slug!;
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath(`/create/${slug}/`), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const review = await courseReview(app.db, user.id, slug);
+if (!review) Astro.response.status = 404;
+const blockers = review?.blockers ?? [];
+const chips = gateChips(blockers);
+const open = review?.gate.open === true && review.draft;
+const toCheck = review?.lessons.filter((l) => l.state !== 'fresh').map((l) => l.slug) ?? [];
+---
+<Base title={`${review?.meta.title ?? 'Not found'} · Creator studio`} user={user}>
+  <main class="learn studio">
+    {!review ? (
+      <p>No course of yours has the slug {slug}. <a class="link" href="/create/">Back to your courses</a></p>
+    ) : (
+      <>
+        <div class="rh">
+          <div>
+            <nav class="crumb" aria-label="Breadcrumb"><a href="/create/">Creator studio</a></nav>
+            <h1 class="page-title">{review.meta.title}</h1>
+            <p class="muted">
+              {review.draft ? `Draft version ${review.version}` : `Published version ${review.version}, no draft`}
+              {review.publishedVersion !== null && review.draft && ` · version ${review.publishedVersion} is live`}
+              {review.publishedVersion !== null && <> · <a class="link" href={`/courses/${review.slug}/`}>View live course</a></>}
+            </p>
+          </div>
+          <form class="publish pubw" method="post" action={`/create/${review.slug}/publish`}>
+            <input type="hidden" name="rev" value={String(review.rev)} />
+            <span class="pubwrap">
+              <button id="pub" class={`btn primary${open ? ' ready' : ''}`} type="submit" disabled={!open}>Publish</button>
+            </span>
+            <small class={blockers.length > 0 ? 'blk-r' : ''}>
+              {!review.draft
+                ? 'Edit a lesson to open a new draft.'
+                : open
+                  ? 'All blocking checks pass. Accepted sentences are flagged for learners.'
+                  : `${blockers.length} ${blockers.length === 1 ? 'item blocks' : 'items block'} publishing.`}
+            </small>
+          </form>
+        </div>
+
+        <div class="stat-tiles">
+          {STAT_TILES.map((t) => (
+            <div class="tile" data-count={t.key} style={`--c:${t.color}`}>
+              <div class="l">{t.label}</div>
+              <div class="n">{review.freshCounts[t.key]}</div>
+              <div class="h">{t.hint}</div>
+            </div>
+          ))}
+        </div>
+
+        <div class="gates" aria-label="Hard gates">
+          <b>Hard gates</b>
+          {chips.map((c, i) => (
+            <span class="gate" data-gate={c.key} data-passed={String(c.passed)} style={`--i:${i}`}>
+              <span class="gi" aria-hidden="true">{c.passed ? '✓' : '×'}</span>{c.label}
+            </span>
+          ))}
+        </div>
+
+        {blockers.length > 0 && (
+          <section class="card pad blockers" aria-labelledby="blockers-h">
+            <h2 id="blockers-h">What blocks publishing</h2>
+            <ul>{blockers.map((b) => (
+              <li data-blocker={b.kind}><a class="link" href={`/create/${review.slug}/${b.lesson}/`}>{b.lessonTitle}</a> · {blockerText(b)}</li>
+            ))}</ul>
+          </section>
+        )}
+
+        <section class="card" aria-labelledby="lessons-h">
+          <div class="card-head"><h2 id="lessons-h">Lessons</h2><span class="muted check-status" aria-live="polite"></span></div>
+          <div class="check-progress" hidden><span></span></div>
+          <ol class="review-lessons">
+            {review.lessons.map((l, i) => (
+              <li data-lesson-slug={l.slug} data-state={l.state}>
+                <span class="n">{i + 1}</span>
+                <a class="title" href={`/create/${review.slug}/${l.slug}/`}>{l.title}</a>
+                <span class="pill state" data-status={l.state === 'fresh' ? 'supported' : 'unverified'}>{STATE_LABEL[l.state]}</span>
+                {l.counts && (
+                  <span class="counts muted">
+                    {l.counts.supported} supported · {l.counts.unsupported} unsupported · {l.counts.contradicted} contradicted ·{' '}
+                    {l.counts.unverifiedEquations} unverified equations · {l.counts.quizDisagreements} quiz disagreements
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <script type="application/json" id="to-check" set:html={JSON.stringify({ course: review.slug, lessons: toCheck })} />
+      </>
+    )}
+  </main>
+  <script>
+    const data = document.getElementById('to-check');
+    if (data) {
+      const { course, lessons } = JSON.parse(data.textContent ?? '{}') as { course: string; lessons: string[] };
+      const status = document.querySelector<HTMLElement>('.check-status')!;
+      const progress = document.querySelector<HTMLElement>('.check-progress')!;
+      const fill = progress.querySelector<HTMLElement>('span')!;
+      const advance = (done: number) => fill.style.setProperty('transform', `scaleX(${done / lessons.length})`);
+      if (lessons.length > 0) progress.hidden = false;
+      void (async () => {
+        for (const [i, lesson] of lessons.entries()) {
+          const row = document.querySelector<HTMLElement>(`[data-lesson-slug="${lesson}"]`);
+          row?.setAttribute('data-state', 'checking');
+          status.textContent = `Checking lesson ${i + 1} of ${lessons.length}…`;
+          advance(i + 0.5);
+          const res = await fetch(`/create/${course}/${lesson}/check`, { method: 'POST', headers: { accept: 'application/json' } });
+          if (!res.ok) {
+            status.textContent = (await res.text().catch(() => '')) || `Check failed with HTTP ${res.status}.`;
+            row?.setAttribute('data-state', 'stale');
+            progress.hidden = true;
+            return;
+          }
+          advance(i + 1);
+        }
+        if (lessons.length > 0) location.reload();
+      })();
+    }
+  </script>
+</Base>

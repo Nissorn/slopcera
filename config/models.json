@@ -6,6 +6,7 @@
   },
   "providers": {
     "gemini": { "gatewayProvider": "google-ai-studio", "adapter": "compat", "keySecret": "GEMINI_API_KEY" },
+    "gemini-decisions": { "gatewayProvider": "google-ai-studio", "adapter": "decisions", "keySecret": "GEMINI_API_KEY" },
     "gemini-pdf": { "gatewayProvider": "google-ai-studio", "adapter": "gemini-native", "keySecret": "GEMINI_API_KEY" },
     "openrouter": { "gatewayProvider": "openrouter", "adapter": "compat", "keySecret": "OPENROUTER_API_KEY" }
   },
@@ -14,7 +15,7 @@
     "outline": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
     "lesson": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
     "quiz": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
-    "judge": { "provider": "gemini", "model": "gemini-decision-2", "onRateLimit": "fail" },
+    "judge": { "provider": "gemini-decisions", "model": "gemini-decision-2", "onRateLimit": "fail" },
     "explainer": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
     "fallback": { "provider": "openrouter", "model": "z-ai/glm-5.3:free", "onRateLimit": "fail" }
   },

@@ -16,6 +16,7 @@ const here = Astro.url.pathname;
 const items = [
   { label: 'Explore', href: '/', current: here === '/' },
   { label: 'My learning', href: '/learning', current: here.startsWith('/learning') },
+  { label: 'Creator', href: '/create/', current: here.startsWith('/create') },
 ];
 const initial = user ? initialOf(user.displayName) : '';
 ---

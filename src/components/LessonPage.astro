@@ -1,0 +1,123 @@
+---
+import type { LessonView } from '~/reader';
+import Base from '~/layouts/Base.astro';
+import LessonBody from './LessonBody.astro';
+import type PlainCode from './PlainCode.astro';
+import Quiz from './Quiz.astro';
+import ProgressRing from './ProgressRing.astro';
+import LearnerRail from './LearnerRail.astro';
+import Sources from './Sources.astro';
+import SlopCounts from './SlopCounts.astro';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+
+interface Props {
+  view: LessonView;
+  highlight: typeof PlainCode;
+  user?: { displayName: string } | null;
+  preview?: { back: string; course: string };
+}
+const { view, highlight, user, preview } = Astro.props;
+const checked = view.lessonCounts.supported;
+const here = `/courses/${view.course.slug}/${view.lesson.slug}/`;
+const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
+---
+<Base title={`${view.lesson.title} · ${view.course.title}`} user={user}>
+  {preview && (
+    <p class="preview-bar" role="status">
+      Preview of your draft. Learners do not see this until you publish. <a href={preview.back}>Back to the slop check report</a>
+    </p>
+  )}
+  <main class="learn" data-learner={preview ? undefined : ''} data-state="out" data-course={view.course.slug} data-lesson={view.lesson.slug} data-lesson-id={view.lessonId}>
+    <div class="three">
+      <aside class="modules" id="modules" aria-label="Lessons in this course">
+        <button class="close" type="button" aria-label="Close the module list">×</button>
+        <div class="mh">
+          <p>Course</p>
+          <a class="course-link" href={courseHref}>{view.course.title}</a>
+          <p class="mprogress" data-when="enrolled">
+            <ProgressRing percent={0} />
+            <span data-fill="progressLabel"></span>
+          </p>
+        </div>
+        <ol>
+          {view.modules.map((m) => (
+            <li data-lesson-slug={m.slug}>
+              <a href={m.href} aria-current={m.current ? 'page' : undefined}>{m.title}<span class="mstate"></span></a>
+            </li>
+          ))}
+        </ol>
+      </aside>
+
+      <article class="lesson">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Explore</a><span aria-hidden="true">›</span>
+          <a href={courseHref}>{view.course.title}</a>
+        </nav>
+        <h1 class="page-title">{view.lesson.title}</h1>
+        <p class="lmeta">
+          <span class="lesson-position">Lesson {view.lesson.position} of {view.lesson.total}</span>
+          <span>{view.lesson.readingMinutes} min</span>
+          <span>{checked} checked {checked === 1 ? 'sentence' : 'sentences'}</span>
+        </p>
+        {view.prerequisites.length > 0 && (
+          <p class="prereqs">
+            {view.prerequisites.map((p) => (
+              <a class="prereq" href={p.href}>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>
+                Prerequisite: {p.title}
+              </a>
+            ))}
+          </p>
+        )}
+        <div class="lacts">
+          <button class="btn modules-btn" type="button" aria-controls="modules" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            Modules
+          </button>
+          {view.quiz.length > 0 && (
+            <a class="btn" href="#quiz">
+              Go to quiz
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+            </a>
+          )}
+        </div>
+
+        {view.youtubeId && (
+          <div class="video">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${view.youtubeId}`}
+              title={`Video for ${view.lesson.title}`}
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="encrypted-media; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+        )}
+        <LessonBody blocks={view.blocks} highlight={highlight} />
+        <Quiz items={view.quiz} />
+        <Sources chunks={view.sources} />
+        <nav class="pager" aria-label="Previous and next lesson">
+          {view.prev && <a rel="prev" href={view.prev.href}>← {view.prev.title}</a>}
+          {view.next && <a rel="next" href={view.next.href}>{view.next.title} →</a>}
+        </nav>
+      </article>
+
+      <aside class="rail" aria-label="Your pace and the slop check for this lesson">
+        {!preview && <LearnerRail course={view.course.slug} next={here} />}
+        <section class="box slop-check">
+          <h2 class="eyebrow">Slop check</h2>
+          <SlopCounts counts={view.lessonCounts} layout="rows" />
+          <p class="hint">Citation buttons show the source passage and its page. A dotted amber underline marks a sentence the source does not back.</p>
+        </section>
+      </aside>
+    </div>
+    <div class="scrim" aria-hidden="true"></div>
+  </main>
+  {view.hasMath && <script type="application/json" id="tex-macros" set:html={JSON.stringify(view.macros)} />}
+  <script>
+    import '~/client/lesson';
+    import '~/client/progress';
+  </script>
+</Base>
