@@ -52,13 +52,7 @@ export type OptionId = z.infer<typeof OptionId>;
 export const Background = z.enum(['cs', 'physics', 'finance', 'biology', 'high-school']);
 export type Background = z.infer<typeof Background>;
 
-export const BACKGROUND_LABELS: Record<Background, string> = {
-  cs: 'Computer science',
-  physics: 'Physics',
-  finance: 'Finance',
-  biology: 'Biology',
-  'high-school': 'High school',
-};
+export { BACKGROUND_LABELS } from './plain';
 
 export const CourseId = z.string().min(1).brand<'CourseId'>();
 export type CourseId = z.infer<typeof CourseId>;

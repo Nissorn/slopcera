@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Lesson } from './course';
 import { Background, BlockId, ChunkId, QuizItemId } from './ids';
+import { MAX_SELECTION } from './plain';
 
 /** Lesson row id on the wire: `${course}/v${n}/${lesson}`. */
 export const LessonRef = z
@@ -16,17 +17,7 @@ export const SelectionAnchor = z.discriminatedUnion('kind', [
 ]);
 export type SelectionAnchor = z.infer<typeof SelectionAnchor>;
 
-/** Longest normalized selection. Longer text is refused, not truncated. */
-export const MAX_SELECTION = 300;
-
-/**
- * The one normalization of selected text. The explainer's cache key is built from its output, so the
- * browser, the server, and the demo seed script must all call this and never their own.
- */
-export function normalizeSelection(text: string): string | null {
-  const t = text.normalize('NFC').replace(/\s+/g, ' ').trim();
-  return t.length === 0 || t.length > MAX_SELECTION ? null : t;
-}
+export { MAX_SELECTION, normalizeSelection } from './plain';
 
 const TOKEN = /\\[a-z]+|[\p{L}\p{N}]+/gu;
 const tokens = (s: string): string[] => s.toLowerCase().match(TOKEN) ?? [];
