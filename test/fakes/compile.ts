@@ -95,7 +95,7 @@ export function fakeCompile() {
     quiz(call) {
       const cites = listAfter('Chunk ids you may cite', call.text).slice(0, 1);
       const block = listAfter('Block ids you may name in a misconception', call.text)[0] ?? 'intro';
-      const stem = `Which way does ${/Lesson: ([^\n]*)/.exec(call.text)?.[1] ?? 'it'} step?`;
+      const stem = `Which way does ${/Lesson: <note>([^\n]*)<\/note>/.exec(call.text)?.[1] ?? 'it'} step?`;
       const wrong = (text: string) => ({ text, misconception: { note: `${text} is not against the gradient.`, block } });
       return {
         items: [
@@ -181,7 +181,7 @@ export function fakeCompile() {
             : (() => {
                 throw new Error(`unrecognized model request to ${url}`);
               })();
-    const title = /Lesson: ([^\n]*?)(?: \(slug ([a-z0-9-]+)\))?\n/.exec(text);
+    const title = /Lesson: <note>([^\n]*?)<\/note>(?: \(slug ([a-z0-9-]+)\))?\n/.exec(text);
     if (step === 'lesson' && title?.[2]) titles.set(title[1]!, title[2]);
     // The quiz prompt names its lesson by title only, so it maps back through the lesson prompt that came first.
     const key = step === 'lesson' ? (title?.[2] ?? '') : step === 'quiz' ? (titles.get(title?.[1] ?? '') ?? '') : step === 'ocr' ? uploading : '';

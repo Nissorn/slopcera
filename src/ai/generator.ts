@@ -178,7 +178,7 @@ function lessonPrompt(input: Parameters<Generator['lesson']>[0]): Prompt {
     user: [
       text(
         [
-          `Lesson: ${outline.title} (slug ${outline.slug})`,
+          `Lesson: ${quoted('note', outline.title)} (slug ${outline.slug})`,
           `Learner background: ${BACKGROUND_LABELS[background]}.`,
           `Prerequisite lessons already taught: ${outline.prerequisites.length > 0 ? ids(outline.prerequisites) : 'none'}.`,
           `Chunk ids you may cite: ${ids(chunks.map((c) => c.id))}.`,
@@ -267,7 +267,7 @@ function quizPrompt(input: Parameters<Generator['quiz']>[0]): Prompt {
   return {
     system: QUIZ_SYSTEM,
     user: [
-      text(`Lesson: ${lesson.title}\nChunk ids you may cite: ${ids(chunks.map((c) => c.id))}.\nBlock ids you may name in a misconception: ${ids(lesson.blocks.map((b) => b.id))}.`),
+      text(`Lesson: ${quoted('note', lesson.title)}\nChunk ids you may cite: ${ids(chunks.map((c) => c.id))}.\nBlock ids you may name in a misconception: ${ids(lesson.blocks.map((b) => b.id))}.`),
       text(`Lesson blocks:\n${lessonView(lesson.blocks)}`),
       text(`Source chunks:\n${passages(chunks)}`),
     ],
