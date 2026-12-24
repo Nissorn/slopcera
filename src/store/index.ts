@@ -4,6 +4,20 @@ export { CatalogQuery, CourseCard, listCourses, toFtsMatch } from './catalog';
 export { type CachedResponse, cacheGet, cachePut } from './ai-cache';
 export * from './learner-store';
 export {
+  type CompileJob,
+  type StartCompileJob,
+  attachCompileCourse,
+  failCompileJob,
+  finishCompileJob,
+  loadCompileJob,
+  pauseCompileJob,
+  readCompileJob,
+  recordCompileCall,
+  remainingCompiles,
+  setCompileStep,
+  startCompileJob,
+} from './compiles';
+export {
   type CheckResult,
   type CourseReview,
   type DescribedBlocker,
