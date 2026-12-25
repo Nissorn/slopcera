@@ -115,6 +115,22 @@ describe('creating a token', () => {
 });
 
 describe('revoking a token', () => {
+  it('refuses a post from another site and revokes nothing', async () => {
+    const person = google.person();
+    const sid = await signIn(person);
+    const secret = await mint(sid, 'laptop');
+    const [id] = await rowIds(sid);
+    const before = await stored(person.sub);
+    const res = await app('/account/tokens/revoke', {
+      method: 'POST',
+      headers: { origin: 'http://evil.example', cookie: sid, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ id: id! }),
+    });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await stored(person.sub)).toEqual(before);
+    expect((await checkToken(env.DB, secret, millis(Date.now()))).kind).toBe('valid');
+  });
+
   it('removes it from the list and stops the secret working', async () => {
     const person = google.person();
     const sid = await signIn(person);

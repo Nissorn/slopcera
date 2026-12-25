@@ -3,11 +3,12 @@ import { env } from 'cloudflare:workers';
 import { currentUser, revokeToken, signInPath } from '~/auth';
 import { millis } from '~/domain';
 import { appEnv } from '~/env';
-import { failure, field, readForm, redirect } from '~/http';
+import { failure, field, readForm, redirect, sameOrigin } from '~/http';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
+  if (!sameOrigin(request)) return new Response('Send this form from Slopsera.', { status: 400 });
   const app = appEnv(env);
   const user = await currentUser(app.db, request);
   if (!user) return redirect(signInPath('/account#tokens'), 303);

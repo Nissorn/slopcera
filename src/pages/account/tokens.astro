@@ -1,6 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
-import { TokenLabel, createToken, currentUser, signInPath } from '~/auth';
+import { MAX_ACTIVE_TOKENS, TokenLabel, createToken, currentUser, signInPath } from '~/auth';
 import { millis } from '~/domain';
 import { appEnv } from '~/env';
 import { field, readForm, sameOrigin } from '~/http';
@@ -24,7 +24,7 @@ const made = label.success ? await createToken(app.db, user.id, label.data, mill
 const secret = made?.kind === 'created' ? made.secret : null;
 if (!label.success) Astro.response.status = 400;
 else if (made?.kind === 'limit') Astro.response.status = 409;
-const problem = !label.success ? 'Give the token a label of 1 to 60 characters.' : made?.kind === 'limit' ? 'You already have 10 active tokens. Revoke one to create another.' : null;
+const problem = !label.success ? 'Give the token a label of 1 to 60 characters.' : made?.kind === 'limit' ? `You already have ${MAX_ACTIVE_TOKENS} active tokens. Revoke one to create another.` : null;
 const command = secret && `claude mcp add --transport http slopsera ${Astro.url.origin}/mcp --header "Authorization: Bearer ${secret}"`;
 ---
 <Base title={secret ? 'Your new token · Slopsera' : 'Token not created · Slopsera'} user={user}>
