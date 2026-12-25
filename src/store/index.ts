@@ -56,6 +56,7 @@ export {
   publishedContent,
   publishedCourse,
   publishedLesson,
+  publishedVersion,
   searchChunks,
 } from './published';
 export { addPersonalItem, deletePersonalItem, personalItems, resolveSuggestion, setSuggested, type SuggestionView } from './personal';

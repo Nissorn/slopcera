@@ -168,6 +168,15 @@ export async function publishedCourse(db: D1Database, slug: string): Promise<Pub
   return c && toPublishedCourse(c, await db.batch(courseQueries(db, c)));
 }
 
+/** The current published version of a course, or null. One cheap row, so an export can answer a conditional request before loading the course. */
+export async function publishedVersion(db: D1Database, slug: string): Promise<number | null> {
+  const row = await db
+    .prepare(`SELECT current_version AS version FROM course WHERE id = ?1 AND status = 'published'`)
+    .bind(slug)
+    .first<{ version: number }>();
+  return row?.version ?? null;
+}
+
 export interface CourseContent {
   course: PublishedCourse;
   lessons: ReaderLesson[];
