@@ -24,6 +24,8 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "agents": "^0.38.1",
     "astro": "^7.5.3",
     "katex": "^0.19.1",
     "pdfjs-dist": "^6.5.438",

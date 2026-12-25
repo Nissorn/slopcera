@@ -1,12 +1,14 @@
 ---
 import { signInPath } from '~/auth';
 import EnrollForm from './EnrollForm.astro';
+import UseWithAi from './UseWithAi.astro';
 
 interface Props {
   course: string;
+  title: string;
   next: string;
 }
-const { course, next } = Astro.props;
+const { course, title, next } = Astro.props;
 ---
 <section class="box" data-when="out">
   <h2 class="eyebrow">Your progress</h2>
@@ -26,4 +28,9 @@ const { course, next } = Astro.props;
   <h2 class="eyebrow">This lesson</h2>
   <ul class="checks"><li data-check data-done="false">Read the lesson</li></ul>
   <button class="btn primary" type="button" data-complete>Mark lesson complete</button>
+</section>
+<section class="box">
+  <h2 class="eyebrow">Study with your AI</h2>
+  <p class="hint">Take this course to Claude, ChatGPT, or Cursor with its citations and slop check status.</p>
+  <UseWithAi slug={course} title={title} />
 </section>

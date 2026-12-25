@@ -30,7 +30,6 @@ export {
   type LessonReport,
   type LessonSummary,
   type MyCourse,
-  type PublishResult,
   acceptClaim,
   checkDraftLesson,
   courseReview,
@@ -39,7 +38,6 @@ export {
   importDraft,
   lessonReport,
   myCourses,
-  publishDraft,
   reopenLesson,
   replaceDraftLesson,
   setYoutube,
@@ -47,13 +45,19 @@ export {
 } from './drafts';
 export { type Passage } from './lesson-rows';
 export {
+  type ChunkHit,
+  type ChunkSearch,
+  type CourseContent,
   type ExplainContext,
   type PublishedCourse,
-  type PublishedLookup,
   type ReaderLesson,
+  currentLesson,
   explainContext,
+  publishedContent,
   publishedCourse,
   publishedLesson,
+  publishedVersion,
+  searchChunks,
 } from './published';
 export { addPersonalItem, deletePersonalItem, personalItems, resolveSuggestion, setSuggested, type SuggestionView } from './personal';
 export {

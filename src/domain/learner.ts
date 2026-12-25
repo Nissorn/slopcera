@@ -51,6 +51,8 @@ export type PaceStatus =
   | { kind: 'ahead' | 'on_track' | 'behind'; finishBy: IsoDate }
   | { kind: 'finished'; on: IsoDate };
 
+export type ActivitySource = 'web' | 'mcp';
+
 export const ProgressWrite = z.object({
   lesson: z
     .string()

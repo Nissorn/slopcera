@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type Lesson, blockText } from './course';
 import { Background, BlockId, ChunkId, QuizItemId } from './ids';
+import type { ActivitySource } from './learner';
 import { MAX_SELECTION } from './plain';
 
 /** Lesson row id on the wire: `${course}/v${n}/${lesson}`. */
@@ -91,6 +92,8 @@ export const NewPersonalItem = z.discriminatedUnion('kind', [
 ]);
 export type NewPersonalItem = z.infer<typeof NewPersonalItem>;
 
+export type PersonalWrite = NewPersonalItem | { kind: 'agent_addition'; lesson: LessonRef; block: BlockId; md: string };
+
 export const SuggestRequest = z.strictObject({ suggest: z.boolean() });
 export type SuggestRequest = z.infer<typeof SuggestRequest>;
 
@@ -100,7 +103,7 @@ export type SuggestionState = 'none' | 'open' | 'used' | 'dismissed';
 export interface PersonalItem {
   id: string;
   kind: 'note' | 'saved_explanation' | 'agent_addition';
-  source: 'web' | 'mcp';
+  source: ActivitySource;
   block: BlockId;
   /** The anchor block is missing from the lesson version being read. */
   orphan: boolean;

@@ -1,0 +1,66 @@
+---
+import { env } from 'cloudflare:workers';
+import { MAX_ACTIVE_TOKENS, TokenLabel, createToken, currentUser, signInPath } from '~/auth';
+import { millis } from '~/domain';
+import { appEnv } from '~/env';
+import { field, readForm, sameOrigin } from '~/http';
+import Base from '~/layouts/Base.astro';
+import '~/styles/lesson.css';
+import '~/styles/learning.css';
+
+export const prerender = false;
+
+const back = '/account#tokens';
+if (Astro.request.method !== 'POST') return Astro.redirect(back, 303);
+if (!sameOrigin(Astro.request)) return new Response('Send this form from Slopsera.', { status: 400 });
+const app = appEnv(env);
+const user = await currentUser(app.db, Astro.request);
+if (!user) return Astro.redirect(signInPath('/account'), 303);
+Astro.response.headers.set('cache-control', 'private, no-store');
+
+const form = await readForm(Astro.request);
+const label = TokenLabel.safeParse(form && field(form, 'label'));
+const made = label.success ? await createToken(app.db, user.id, label.data, millis(Date.now())) : null;
+const secret = made?.kind === 'created' ? made.secret : null;
+if (!label.success) Astro.response.status = 400;
+else if (made?.kind === 'limit') Astro.response.status = 409;
+const problem = !label.success ? 'Give the token a label of 1 to 60 characters.' : made?.kind === 'limit' ? `You already have ${MAX_ACTIVE_TOKENS} active tokens. Revoke one to create another.` : null;
+const command = secret && `claude mcp add --transport http slopsera ${Astro.url.origin}/mcp --header "Authorization: Bearer ${secret}"`;
+---
+<Base title={secret ? 'Your new token · Slopsera' : 'Token not created · Slopsera'} user={user}>
+  <main class="learn account">
+    {secret ? (
+      <>
+        <h1 class="page-title">Your new token</h1>
+        <section class="card pad" aria-labelledby="new-h">
+          <h2 id="new-h">{label.success && label.data}</h2>
+          <p><strong>Copy it now. It will not be shown again.</strong> If you lose it, revoke it and create a new one.</p>
+          <div class="secret-row">
+            <input id="secret" type="text" readonly value={secret} aria-label="Token" />
+            <button class="btn" type="button" data-copy="#secret">Copy</button>
+          </div>
+          <p>In Claude Code, add Slopsera with one command:</p>
+          <code class="token-cmd" id="cmd">{command}</code>
+          <button class="btn" type="button" data-copy="#cmd">Copy command</button>
+        </section>
+      </>
+    ) : (
+      <>
+        <h1 class="page-title">Token not created</h1>
+        <p role="alert">{problem}</p>
+      </>
+    )}
+    <p><a class="btn" href={back}>Back to your account</a></p>
+  </main>
+  <script>
+    document.addEventListener('click', async (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button[data-copy]');
+      const source = button && document.querySelector<HTMLInputElement | HTMLElement>(button.dataset.copy!);
+      if (!button || !source) return;
+      await navigator.clipboard.writeText(source instanceof HTMLInputElement ? source.value : (source.textContent ?? ''));
+      const label = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(() => (button.textContent = label), 1500);
+    });
+  </script>
+</Base>

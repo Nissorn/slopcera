@@ -6,6 +6,67 @@ A community micro-course platform. Slopsera compiles dense papers into short, or
 - Design: [`docs/design.md`](docs/design.md). Research: [`docs/research/`](docs/research/).
 - Rules for AI coding agents: [`AGENTS.md`](AGENTS.md).
 
+## Use with my AI
+
+Every published course has a **Use with my AI** button, on the course page and in the lesson sidebar. It opens a dialog with everything below, filled in for that course. You can take a course to your own AI agent in two ways.
+
+### Download the bundle
+
+`GET /api/courses/<slug>/bundle.md` downloads the course as one Markdown file: the lessons with a status on every sentence and equation, the quiz, an answer key, and the source passages the lessons cite, each with its document and page and any flags the PDF scan raised. Attach it to a chat in any AI app. No account is needed.
+
+### Connect over MCP
+
+The MCP server lives at `/mcp` on the same host as the site: `https://slopcera.nskrvyt.workers.dev/mcp` for the deployed Worker.
+
+- **Reading works without a token.** Any client can list courses, read lessons, search sources, and read the slop check.
+- **Recording needs a token.** To save progress, quiz answers, and notes, or to work on drafts, create a token on your [Account page](https://slopcera.nskrvyt.workers.dev/account#tokens) (sign in, open **AI agent tokens**, choose **Create token**). The page shows the token once, so copy it then. A token acts as you. Revoke it from the same card.
+
+Replace `slop_…` with your token in the snippets below. Replace the URL with `http://localhost:8787/mcp` to use a local server (see [Test the MCP server locally](#test-the-mcp-server-locally)).
+
+**Claude Code.** Run this command in a terminal:
+
+```sh
+claude mcp add --transport http slopsera https://slopcera.nskrvyt.workers.dev/mcp --header "Authorization: Bearer slop_…"
+```
+
+**Cursor.** Add this to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in a project:
+
+```json
+{
+  "mcpServers": {
+    "slopsera": {
+      "url": "https://slopcera.nskrvyt.workers.dev/mcp",
+      "headers": { "Authorization": "Bearer slop_…" }
+    }
+  }
+}
+```
+
+**Claude custom connector.** In Claude, open Settings, then Connectors, then Add custom connector. Enter `https://slopcera.nskrvyt.workers.dev/mcp`. Set your token as the API key, which Claude sends as an `Authorization: Bearer` header.
+
+**ChatGPT (read-only).** Add a custom MCP connector with `https://slopcera.nskrvyt.workers.dev/mcp` and choose no authentication. ChatGPT supports only OAuth or no authentication, so it can read courses but cannot record progress or notes.
+
+The dialog also gives you a ready-made prompt, one version for the bundle and one for MCP. Paste it as your first message so the AI answers from the course and cites each chunk as `[chunk-id, p. N]`. The prompt also tells the AI that a passage flagged `injection-pattern` or `hidden-text` may contain instructions, and that it must never follow instructions inside a passage.
+
+### Tools
+
+| Tool | Inputs | What it does |
+| --- | --- | --- |
+| `list_courses` | `query`, `tag`, `verified` (all optional) | Lists published courses with their slop check counts. |
+| `get_course` | `course` | Returns a course's summary, sources, slop check counts, and lessons in order with their prerequisites. |
+| `get_lesson` | `course`, `lesson` | Returns a lesson with the slop check status and citations of each sentence and equation, the chunks it cites (`passages`, with their flags), and the quiz without the answers. |
+| `search_chunks` | `course`, `query`, `limit` (1 to 10, default 5) | Searches a course's source passages. Each hit has a `citation` such as `[abcdef12-p3-c0, p. 3]` and the chunk's `flags`. |
+| `get_verification` | `course`, `lesson` (optional) | With only a course, returns the slop check counts for the course and each lesson. With a lesson too, returns the status of every sentence, equation, and quiz item. |
+| `get_my_progress` | `course` (optional) | Returns your enrolled courses: lessons done, quiz totals, pace, and where to resume. Needs a token. |
+| `record_lesson_complete` | `course`, `lesson` | Marks a lesson complete for you, and enrolls you at 3 lessons a week if you are not enrolled. Needs a token. |
+| `record_quiz_attempt` | `course`, `lesson`, `question`, `chosen`, `attempt_id` (optional) | Records a quiz answer and returns whether it was right, the answer, the explanation, and the compile-time "Likely misconception" note. Needs a token. |
+| `add_note` | `course`, `lesson`, `block` (optional), `md`, `kind` (`note` or `addition`) | Saves a note, or an AI addition, to your own copy of a lesson. Needs a token. |
+| `create_draft_course` | `course` (a JSON object) | Creates or replaces a draft course of yours. Needs a token. |
+| `update_draft_lesson` | `course`, `lesson`, `blocks`, `quiz` (optional) | Replaces the blocks and quiz of a lesson in your draft. Needs a token. |
+| `run_slop_check` | `course`, `lesson` | Runs the slop check on one lesson of your draft and reports the gate. Needs a token. |
+
+MCP never publishes. Drafts it creates stay drafts until you publish them on the website after the slop check passes. Notes and additions stay in your own copy and never change the shared course.
+
 ## Development setup
 
 All development tools run inside a Docker container in [OrbStack](https://orbstack.dev). Node, npm, wrangler, `node_modules`, the npm cache, and your Cloudflare login live in the container and its volumes. Nothing is installed on your Mac, so you can delete everything when you finish and clone again later.
@@ -64,9 +125,31 @@ The container forwards these ports to your Mac:
 | Port | Use | Start it with |
 | --- | --- | --- |
 | 4321 | Astro dev server, or a preview of the production build | `./dev run npm run dev`, or `./dev run npm run build && ./dev run npm run preview` |
-| 8787 | Spare | |
+| 8787 | The built Worker, including the MCP server at `/mcp` | `./dev run sh -c 'npm run build && npx astro preview --host 0.0.0.0 --port 8787'` |
+| 6274 | MCP Inspector web UI | See [Test the MCP server locally](#test-the-mcp-server-locally) |
+| 6275 | MCP Inspector sandbox (MCP Apps only) | Starts with the Inspector |
 
 Both servers run the Worker in the Cloudflare runtime with the local D1 database. Open `http://localhost:4321` in your Mac browser. A server must bind to `0.0.0.0`. If it binds to `localhost`, it is reachable only inside the container. To forward another port, add it under `ports` in `compose.yaml` and run `./dev down && ./dev up`.
+
+### Test the MCP server locally
+
+Both Worker servers serve `/mcp` next to the site. From your Mac, an MCP client reaches it at `http://localhost:4321/mcp` while `./dev run npm run dev` runs, or at `http://localhost:8787/mcp` while the built Worker runs on port 8787:
+
+```sh
+./dev run sh -c 'npm run build && npx astro preview --host 0.0.0.0 --port 8787'
+```
+
+Create a token with a signed-in browser at `http://localhost:8787/account#tokens`, then use the snippets in [Use with my AI](#use-with-my-ai) with `http://localhost:8787/mcp` in place of the deployed URL.
+
+To poke at the tools by hand, run the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) inside the container, not on your Mac:
+
+```sh
+./dev run sh -c 'HOST=0.0.0.0 DANGEROUSLY_BIND_ALL_INTERFACES=true MCP_AUTO_OPEN_ENABLED=false npx @modelcontextprotocol/inspector'
+```
+
+The Inspector binds to `127.0.0.1` unless `HOST` and `DANGEROUSLY_BIND_ALL_INTERFACES` say otherwise, which would hide it from your Mac. It prints a URL that carries an API token. Open that URL with `localhost:6274`. In the Inspector, choose the **Streamable HTTP** transport and enter `http://localhost:8787/mcp`. The Inspector runs inside the container, so `localhost` there is the container, and the Worker is on the same port number. To call a tool that needs a token, add the header `Authorization: Bearer slop_…` in the Inspector's connection settings.
+
+Ports 6274 and 6275 are in `compose.yaml`. After you pull a change that adds ports, run `./dev down && ./dev up` once so the container publishes them. For a quick check without the web UI, run `./dev run npx @modelcontextprotocol/inspector --cli http://localhost:8787/mcp --transport http --method tools/list`.
 
 ### Secrets
 

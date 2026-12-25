@@ -69,3 +69,11 @@ Ticket #5 added these routes and the compile Workflow. They also need a deploy a
   - `check:{slug}`: KaTeX over the lesson's math spans and sentence splitting, as in `POST /create/:course/:lesson/check`.
   - `replace`: one lesson's rows in one batch.
   - `ready`: one D1 update.
+
+Ticket #7 added these routes. They also need a deploy and a `wrangler tail` run. What should dominate each:
+
+- `POST /mcp`: the bearer lookup (one SHA-256 and one D1 read), building the `McpServer` with 12 tool schemas on every request, then each tool's D1 work. `tools/list` also converts 12 zod schemas to JSON Schema. `run_slop_check` runs the same lesson check as `POST /create/:course/:lesson/check`, including KaTeX.
+- `GET /api/courses/:slug/bundle.md`: one D1 read for the version, and a 304 on a matching ETag. Otherwise one batch for the whole course, then string building that grows with course size.
+- `POST /account/tokens`: one SHA-256 and one guarded insert.
+- `POST /account/tokens/revoke`: one small D1 write.
+- `/account`: one more D1 read, for the token list.
