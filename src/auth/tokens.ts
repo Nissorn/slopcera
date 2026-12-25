@@ -11,7 +11,6 @@ const TOUCH_EVERY_MS = 60_000;
 
 export const TokenLabel = z.string().trim().min(1).max(60);
 
-/** The plaintext exists only in the `createToken` result. The database holds `hashToken(secret)`. */
 export type TokenSecret = string & { readonly __brand: 'TokenSecret' };
 
 export interface TokenListing {
@@ -42,7 +41,6 @@ export async function createToken(
   return meta.changes > 0 ? { kind: 'created', id, secret } : { kind: 'limit' };
 }
 
-/** Active tokens, newest first. */
 export async function listTokens(db: D1Database, user: UserId): Promise<TokenListing[]> {
   const { results } = await db
     .prepare(
@@ -59,7 +57,6 @@ export async function listTokens(db: D1Database, user: UserId): Promise<TokenLis
   }));
 }
 
-/** Idempotent and owner-scoped: revoking twice, or another user's id, changes nothing. */
 export async function revokeToken(db: D1Database, user: UserId, id: string, now: Millis): Promise<void> {
   await db.prepare(`UPDATE mcp_token SET revoked_at = COALESCE(revoked_at, ?3) WHERE id = ?1 AND user_id = ?2`).bind(id, user, now).run();
 }

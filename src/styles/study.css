@@ -537,7 +537,6 @@
   }
 }
 
-/* "Use with my AI": the button carries the aurora on its border only, as docs/design.md asks. */
 .btn.ai {
   border: 1.5px solid transparent;
   background:

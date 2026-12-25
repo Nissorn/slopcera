@@ -13,7 +13,6 @@ const CACHE = 'public, max-age=300';
 const matches = (header: string | null, etag: string) =>
   header !== null && header.split(',').some((t) => t.trim() === '*' || t.trim().replace(/^W\//, '') === etag);
 
-/** A published version never changes, so slug and version name the exact bytes. */
 export const GET: APIRoute = async ({ request, params }) => {
   const slug = CourseSlug.safeParse(params.slug);
   if (!slug.success) return failure(404, 'No such course.');

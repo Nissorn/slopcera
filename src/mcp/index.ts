@@ -10,7 +10,6 @@ export const MCP_PATH = '/mcp';
 
 const SERVER = { name: 'slopsera', version: '1.0.0' };
 
-/** Never reads cookies. A presented token that cannot act is a 401 for the whole request, read tools included. */
 export async function serveMcp(request: Request, env: unknown): Promise<Response> {
   const app = appEnv(env);
   const now = millis(Date.now());
@@ -32,7 +31,6 @@ export async function serveMcp(request: Request, env: unknown): Promise<Response
       register(server, TOOLS, ctx);
       return server;
     },
-    // Origin checks defend a cookie-authenticated or localhost server. This one takes bearer tokens only, so browser clients such as the MCP Inspector may call it.
     { route: MCP_PATH, allowedOriginHostnames: '*' },
   );
   return handler.fetch(request);

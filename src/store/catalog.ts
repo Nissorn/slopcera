@@ -27,10 +27,7 @@ export const CourseCard = z.object({
 });
 export type CourseCard = z.infer<typeof CourseCard>;
 
-/**
- * FTS5 treats `-` and `"` as syntax, so every token is quoted. The default ANDs prefix terms for the catalog's
- * type-ahead; `any` ORs whole words, so a natural-language question matches on the words that do appear.
- */
+/** FTS5 treats `-` and `"` as syntax, so every token is quoted. */
 export function toFtsMatch(q: string, opts: { any?: boolean } = {}): string | null {
   const tokens = q
     .normalize('NFKC')

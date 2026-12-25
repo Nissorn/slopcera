@@ -131,7 +131,6 @@ const getMyProgress = tokenTool({
 type Enrolled = 'now' | 'already';
 type Recorded = { kind: 'ok'; enrolled: Enrolled } | { kind: 'not_found' };
 
-/** A learner write through MCP enrolls on first use, so the activity shows on the dashboard. Enrolling happens only once the write is known to target a real lesson and question. */
 async function recordEnrolling(app: AppEnv, user: UserId, now: Millis, write: Parameters<typeof recordProgress>[2]): Promise<Recorded> {
   const first = await recordProgress(app.db, user, write, now, 'mcp');
   if (first === 'ok') return { kind: 'ok', enrolled: 'already' };

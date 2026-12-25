@@ -5,7 +5,6 @@ import { attr } from './page';
 export interface ToolResult {
   isError?: boolean;
   content: { type: 'text'; text: string }[];
-  // Each tool answers with its own shape, and each test names the fields it expects.
   structuredContent?: any;
 }
 
@@ -57,7 +56,6 @@ export async function mcpList(token?: string): Promise<{ status: number; tools: 
   return { status: res.status, tools: ((body?.result as { tools?: never[] } | undefined)?.tools ?? []) as never };
 }
 
-/** The structured data of a call that must have succeeded. */
 export async function mcpOk(name: string, args: Record<string, unknown> = {}, token?: string) {
   const r = await mcp(name, args, token);
   expect(r.status, `${name} status`).toBe(200);
@@ -65,7 +63,6 @@ export async function mcpOk(name: string, args: Record<string, unknown> = {}, to
   return r.result!.structuredContent;
 }
 
-/** Creates a token through the real account page and returns the secret it shows once. */
 export async function mintToken(cookie: string, label = 'agent'): Promise<string> {
   const res = await form('/account/tokens', cookie, { label });
   expect(res.status).toBe(200);
@@ -73,7 +70,6 @@ export async function mintToken(cookie: string, label = 'agent'): Promise<string
   return secret!;
 }
 
-/** Revokes every active token of the signed-in user through the real revoke form. */
 export async function revokeAllTokens(cookie: string): Promise<void> {
   const account = await (await app('/account', { headers: { cookie } })).text();
   for (const id of await attr(account, '.token-row input[name=id]', 'value')) {

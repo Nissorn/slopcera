@@ -19,7 +19,6 @@ function countsLine(c: VerificationCounts): string {
 
 const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ' ');
 
-/** A fence one backtick longer than any run inside the code, so the code cannot close it. */
 function fence(code: string, lang: string): string {
   const longest = Math.max(2, ...[...code.matchAll(/`+/g)].map((m) => m[0].length));
   const ticks = '`'.repeat(longest + 1);

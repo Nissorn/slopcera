@@ -90,7 +90,6 @@ export async function enroll(db: D1Database, user: UserId, course: CourseSlug, p
   return published ? 'enrolled' : 'no_such_course';
 }
 
-/** Never changes an existing pace, unlike `enroll`. A new enrollment gets the enroll form's default: 3 lessons a week. */
 export async function ensureEnrolled(db: D1Database, user: UserId, course: CourseSlug, now: Millis): Promise<'already' | 'now' | 'no_such_course'> {
   const pace: Pace = { kind: 'per-week', lessons: 3, setAt: now };
   const { meta } = await db
@@ -114,7 +113,6 @@ export interface AttemptFeedback {
   likelyMisconception: string | null;
 }
 
-/** Reads the stored attempt, so a replayed attempt id returns the first answer's feedback. No model call. */
 export async function attemptFeedback(db: D1Database, user: UserId, attemptId: string): Promise<AttemptFeedback | null> {
   const row = await db
     .prepare(

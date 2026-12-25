@@ -92,7 +92,6 @@ export const NewPersonalItem = z.discriminatedUnion('kind', [
 ]);
 export type NewPersonalItem = z.infer<typeof NewPersonalItem>;
 
-/** What an agent adds through MCP. Web routes parse `NewPersonalItem` only. */
 export type PersonalWrite = NewPersonalItem | { kind: 'agent_addition'; lesson: LessonRef; block: BlockId; md: string };
 
 export const SuggestRequest = z.strictObject({ suggest: z.boolean() });

@@ -16,7 +16,6 @@ export interface TokenCtx extends PublicCtx {
 
 export type ToolOutcome = { ok: true; data: Record<string, unknown> } | { ok: false; message: string; data?: Record<string, unknown> };
 export const done = (data: Record<string, unknown>): ToolOutcome => ({ ok: true, data });
-/** `data` rides along as structuredContent, for errors an agent should read as fields. */
 export const refuse = (message: string, data?: Record<string, unknown>): ToolOutcome => ({ ok: false, message, ...(data ? { data } : {}) });
 
 export const NEEDS_TOKEN = (origin: string) => `This tool needs a personal MCP token. Create one at ${origin}/account#tokens and send it as "Authorization: Bearer <token>".`;
@@ -37,7 +36,6 @@ interface ToolSpec<S extends z.ZodRawShape, C> {
   run(input: z.infer<z.ZodObject<S>>, ctx: C): Promise<ToolOutcome>;
 }
 
-/** What `register` needs. The context a tool receives is fixed by how it was built: `publicTool` or `tokenTool`. */
 export interface ToolDef {
   name: string;
   describe(origin: string): string;
@@ -46,12 +44,10 @@ export interface ToolDef {
   run(args: unknown, ctx: PublicCtx): Promise<ToolOutcome>;
 }
 
-// The SDK validates arguments against `schema` before calling `run`, so the cast restates what it already checked.
 export function publicTool<S extends z.ZodRawShape>(spec: ToolSpec<S, PublicCtx>): ToolDef {
   return fromSpec(spec, (args, ctx) => spec.run(args, ctx));
 }
 
-/** The gate lives here: a handler written with `tokenTool` is never reached without a user, and receives one by type. */
 export function tokenTool<S extends z.ZodRawShape>(spec: ToolSpec<S, TokenCtx>): ToolDef {
   return {
     ...fromSpec(spec, (args, ctx) =>

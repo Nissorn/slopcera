@@ -51,7 +51,6 @@ export type PaceStatus =
   | { kind: 'ahead' | 'on_track' | 'behind'; finishBy: IsoDate }
   | { kind: 'finished'; on: IsoDate };
 
-/** Where a learner write came from. `quiz_attempt.source` and `personal_item.source` store it. */
 export type ActivitySource = 'web' | 'mcp';
 
 export const ProgressWrite = z.object({

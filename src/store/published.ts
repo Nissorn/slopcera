@@ -39,7 +39,6 @@ export interface ReaderLesson {
   macros: Record<string, string>;
 }
 
-/** Seed courses have no doc_ids_json, so their docs come from course_source. */
 const DOC_IDS = `COALESCE(v.doc_ids_json, (SELECT json_group_array(doc_id) FROM (SELECT doc_id FROM course_source WHERE course_id = c.id ORDER BY position)))`;
 
 interface PublishedRow extends CountColumns {
@@ -116,7 +115,6 @@ interface LessonSummaryRow extends CountColumns {
 const lessonClaims = (label: string) =>
   `(SELECT count(*) FROM json_each(rep.body, '$.claims') k WHERE json_extract(k.value, '$.label') = '${label}')`;
 
-/** Per-lesson counts mirror `summarize`, computed in SQL so the report JSON is not parsed in the Worker. */
 function courseQueries(db: D1Database, c: PublishedRow): D1PreparedStatement[] {
   return [
     db
@@ -168,7 +166,6 @@ export async function publishedCourse(db: D1Database, slug: string): Promise<Pub
   return c && toPublishedCourse(c, await db.batch(courseQueries(db, c)));
 }
 
-/** The current published version of a course, or null. One cheap row, so an export can answer a conditional request before loading the course. */
 export async function publishedVersion(db: D1Database, slug: string): Promise<number | null> {
   const row = await db
     .prepare(`SELECT current_version AS version FROM course WHERE id = ?1 AND status = 'published'`)
@@ -183,7 +180,6 @@ export interface CourseContent {
   checkedAt: string;
 }
 
-/** The whole published course in one batch of seven statements, so an export costs the same for any lesson count. */
 export async function publishedContent(db: D1Database, slug: string): Promise<CourseContent | null> {
   const c = await publishedRow(db, slug);
   if (!c) return null;
@@ -231,7 +227,6 @@ export async function publishedContent(db: D1Database, slug: string): Promise<Co
   return { course, lessons, checkedAt: report.checkedAt };
 }
 
-/** Row id of a lesson in the course's current published version, seed courses included. */
 export async function currentLesson(db: D1Database, course: CourseSlug, lesson: LessonSlug): Promise<LessonRowId | null> {
   const row = await db
     .prepare(
@@ -264,7 +259,6 @@ interface HitRow {
   snippet: string;
 }
 
-/** Searches every chunk of the course's source documents, not only the chunks its lessons cite. Draft and hidden courses are invisible. */
 export async function searchChunks(db: D1Database, course: CourseSlug, query: string, limit: number): Promise<ChunkSearch> {
   const match = toFtsMatch(query, { any: true });
   if (!match) return { kind: 'no_terms' };

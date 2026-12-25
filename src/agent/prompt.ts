@@ -1,6 +1,5 @@
 const CITE_FORMAT = '[chunk-id, p. N]';
 
-/** The text a learner pastes first, so their AI answers from the course and not from memory. */
 export function starterPrompt(course: { slug: string; title: string }, via: 'bundle' | 'mcp'): string {
   const source =
     via === 'bundle'
@@ -22,7 +21,6 @@ export interface ClientSetup {
   client: 'Claude Code' | 'Cursor' | 'Claude custom connector' | 'ChatGPT';
   steps: string;
   snippet: string;
-  /** False when the client cannot send a token, so it can read courses but not record progress. */
   writes: boolean;
 }
 

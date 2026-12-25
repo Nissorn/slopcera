@@ -20,7 +20,6 @@ export interface SentenceMark {
   text: string;
   status: SentenceStatus;
   cites: ChunkId[];
-  /** The creator's reason for an accepted sentence, or the judge's reason for an unsupported one. */
   reason: string | null;
 }
 
@@ -42,7 +41,6 @@ export type AgentBlock =
 export interface AgentQuiz {
   id: QuizItemId;
   stem: string;
-  /** `likelyMisconception` is present only with answers: a note exists for every wrong option, so it would give the answer away. */
   options: { id: OptionId; text: string; likelyMisconception?: string | null }[];
   answer?: OptionId;
   explanation?: string;
@@ -58,7 +56,6 @@ export interface AgentLesson {
   position: number;
   blocks: AgentBlock[];
   quiz: AgentQuiz[];
-  /** Only the chunks the lesson cites, in document order. */
   passages: { chunkId: ChunkId; doc: string; page: number; md: string }[];
   counts: VerificationCounts;
 }

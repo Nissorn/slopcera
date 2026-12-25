@@ -3,7 +3,6 @@ import type { Millis, User } from '~/domain';
 
 export type Caller = { kind: 'anonymous' } | { kind: 'user'; user: User; tokenId: string };
 
-/** A presented credential that cannot act. Never downgraded to anonymous, so a client with a dead token fails loudly. */
 export interface Rejection {
   kind: 'rejected';
   description: 'Unknown token.' | 'This token was revoked.' | 'Use Authorization: Bearer <token>.';
