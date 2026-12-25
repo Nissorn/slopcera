@@ -22,20 +22,19 @@ const assets = (env as unknown as { ASSETS: Fetcher }).ASSETS;
 
 const course = lesson ? null : await publishedCourse(env.DB, slug);
 const page = lesson ? await publishedLesson(env.DB, slug, lesson) : null;
-const found = course ?? page!;
-if (found.kind === 'seed') return assets.fetch(Astro.request);
-if (found.kind === 'missing') return notFound();
+const seed = course ? course.seed : page?.course.seed;
+if (seed === undefined) return notFound();
+if (seed) return assets.fetch(Astro.request);
 
-const view =
-  page?.kind === 'found'
-    ? lessonView({
-        course: { ...page.value.course, id: CourseId.parse(page.value.course.id), slug },
-        outline: page.value.outline,
-        lesson: page.value.lesson,
-        verification: page.value.verification,
-        chunks: page.value.passages,
-        macros: page.value.macros,
-      })
-    : null;
+const view = page
+  ? lessonView({
+      course: { ...page.course, id: CourseId.parse(page.course.id), slug },
+      outline: page.outline,
+      lesson: page.lesson,
+      verification: page.verification,
+      chunks: page.passages,
+      macros: page.macros,
+    })
+  : null;
 ---
-{view ? <LessonPage view={view} highlight={PlainCode} /> : course?.kind === 'found' && <CourseOverview course={course.value} />}
+{view ? <LessonPage view={view} highlight={PlainCode} /> : course && <CourseOverview course={course} />}
