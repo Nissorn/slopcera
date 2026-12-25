@@ -2,7 +2,8 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { scriptedJudge } from '~/ai';
 import { type Block, BlockId, ChunkId, ClaimId, DraftCourse, LessonSlug, type QuizItem, QuizItemId, millis } from '~/domain';
-import { checkDraftLesson, courseReview, draftLessonContext, importDraft, lessonReport, publishDraft, replaceDraftLesson, upsertGoogleUser } from '~/store';
+import { checkDraftLesson, courseReview, draftLessonContext, importDraft, lessonReport, replaceDraftLesson, upsertGoogleUser } from '~/store';
+import { publishDraft } from '~/store/drafts';
 import { rawCourse } from '../domain/raw-course';
 
 const P1 = 'abcdef12-p1-c0';

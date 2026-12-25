@@ -1,4 +1,5 @@
 import {
+  type ActivitySource,
   Background,
   BlockId,
   CourseId,
@@ -7,6 +8,7 @@ import {
   type GoogleIdentity,
   LessonSlug,
   type Millis,
+  OptionId,
   Pace,
   type ProgressRow,
   type ProgressWrite,
@@ -16,14 +18,14 @@ import {
   millis,
 } from '~/domain';
 
-interface UserRow {
+export interface UserRow {
   id: string;
   display_name: string;
   email: string;
   background: string | null;
 }
 
-function toUser(r: UserRow): User {
+export function toUser(r: UserRow): User {
   return {
     id: UserId.parse(r.id),
     displayName: r.display_name,
@@ -88,11 +90,57 @@ export async function enroll(db: D1Database, user: UserId, course: CourseSlug, p
   return published ? 'enrolled' : 'no_such_course';
 }
 
+/** Never changes an existing pace, unlike `enroll`. A new enrollment gets the enroll form's default: 3 lessons a week. */
+export async function ensureEnrolled(db: D1Database, user: UserId, course: CourseSlug, now: Millis): Promise<'already' | 'now' | 'no_such_course'> {
+  const pace: Pace = { kind: 'per-week', lessons: 3, setAt: now };
+  const { meta } = await db
+    .prepare(
+      `INSERT INTO enrollment (user_id, course_id, pace_json, started_at)
+       SELECT ?1, c.id, ?3, ?4 FROM course c WHERE c.slug = ?2 AND c.status = 'published'
+       ON CONFLICT(user_id, course_id) DO NOTHING`,
+    )
+    .bind(user, course, JSON.stringify(pace), now)
+    .run();
+  if (meta.changes > 0) return 'now';
+  const published = await db.prepare(`SELECT 1 FROM course WHERE slug = ?1 AND status = 'published'`).bind(course).first();
+  return published ? 'already' : 'no_such_course';
+}
+
+export interface AttemptFeedback {
+  correct: boolean;
+  chosen: OptionId;
+  answer: OptionId;
+  explanation: string;
+  likelyMisconception: string | null;
+}
+
+/** Reads the stored attempt, so a replayed attempt id returns the first answer's feedback. No model call. */
+export async function attemptFeedback(db: D1Database, user: UserId, attemptId: string): Promise<AttemptFeedback | null> {
+  const row = await db
+    .prepare(
+      `SELECT a.chosen, a.correct, q.correct AS answer, q.explanation, q.options_json
+         FROM quiz_attempt a JOIN quiz_item q ON q.id = a.quiz_item_id
+        WHERE a.id = ?1 || ':' || ?2`,
+    )
+    .bind(user, attemptId)
+    .first<{ chosen: string; correct: number; answer: string; explanation: string; options_json: string }>();
+  if (!row) return null;
+  const chosen = OptionId.parse(row.chosen);
+  const options = JSON.parse(row.options_json) as { id: string; misconception: { note: string } | null }[];
+  return {
+    correct: row.correct === 1,
+    chosen,
+    answer: OptionId.parse(row.answer),
+    explanation: row.explanation,
+    likelyMisconception: row.correct === 1 ? null : (options.find((o) => o.id === chosen)?.misconception?.note ?? null),
+  };
+}
+
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
 const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
 const ENROLLED_LESSON = `FROM lesson l ${PUBLISHED} JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1`;
 
-function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now: Millis): D1PreparedStatement {
+function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now: Millis, source: ActivitySource): D1PreparedStatement {
   const { event } = write;
   switch (event.kind) {
     case 'read':
@@ -117,11 +165,11 @@ function recordStatement(db: D1Database, user: UserId, write: ProgressWrite, now
       return db
         .prepare(
           `INSERT OR IGNORE INTO quiz_attempt (id, user_id, quiz_item_id, chosen, correct, source, created_at)
-           SELECT ?1 || ':' || ?5, ?1, q.id, ?4, q.correct = ?4, 'web', ?6
+           SELECT ?1 || ':' || ?5, ?1, q.id, ?4, q.correct = ?4, ?7, ?6
              FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id ${PUBLISHED} JOIN enrollment e ON e.course_id = l.course_id AND e.user_id = ?1
             WHERE q.lesson_id = ?2 AND q.id = ?2 || '#' || ?3`,
         )
-        .bind(user, write.lesson, event.item, event.chosen, event.attemptId, now);
+        .bind(user, write.lesson, event.item, event.chosen, event.attemptId, now, source);
   }
 }
 
@@ -132,8 +180,9 @@ export async function recordProgress(
   user: UserId,
   write: ProgressWrite,
   now: Millis,
+  source: ActivitySource,
 ): Promise<ProgressOutcome> {
-  const { meta } = await recordStatement(db, user, write, now).run();
+  const { meta } = await recordStatement(db, user, write, now, source).run();
   return meta.changes > 0 ? 'ok' : whyNoRowChanged(db, user, write);
 }
 

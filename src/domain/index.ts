@@ -56,6 +56,7 @@ export {
   millis,
   paceFromChoice,
   paceStatus,
+  type ActivitySource,
   type CourseProgress,
   type GoogleIdentity,
   type LessonProgress,
