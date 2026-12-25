@@ -1,4 +1,4 @@
-import { type BlockId, type ChunkId, type LessonRef, type NewPersonalItem, type PersonalItem, type SuggestionState, parseLessonRef } from '~/domain';
+import { type ActivitySource, type BlockId, type ChunkId, type LessonRef, type PersonalItem, type PersonalWrite, type SuggestionState, parseLessonRef } from '~/domain';
 
 const hasBlock = (param: number) => `EXISTS (SELECT 1 FROM json_each(l.blocks_json) WHERE json_extract(value, '$.id') = ?${param})`;
 const PUBLISHED = `JOIN course_version cv ON cv.course_id = l.course_id AND cv.version = l.version AND cv.published_at IS NOT NULL`;
@@ -40,18 +40,19 @@ const toItem = (r: ItemRow): PersonalItem => ({
 export async function addPersonalItem(
   db: D1Database,
   userId: string,
-  item: NewPersonalItem,
+  item: PersonalWrite,
   now: number,
+  source: ActivitySource,
 ): Promise<{ kind: 'ok'; item: PersonalItem } | { kind: 'not-found' }> {
   const id = crypto.randomUUID();
   const saved = item.kind === 'saved_explanation';
   const { meta } = await db
     .prepare(
       `INSERT INTO personal_item (id, user_id, lesson_id, anchor_block_id, kind, md, source, created_at, quote, cites_json)
-       SELECT ?1, ?2, l.id, ?4, ?5, ?6, 'web', ?7, ?8, ?9 FROM lesson l ${PUBLISHED}
+       SELECT ?1, ?2, l.id, ?4, ?5, ?6, ?10, ?7, ?8, ?9 FROM lesson l ${PUBLISHED}
         WHERE l.id = ?3 AND ${hasBlock(4)}`,
     )
-    .bind(id, userId, item.lesson, item.block, item.kind, item.md, now, saved ? item.quote : null, JSON.stringify(saved ? item.cites : []))
+    .bind(id, userId, item.lesson, item.block, item.kind, item.md, now, saved ? item.quote : null, JSON.stringify(saved ? item.cites : []), source)
     .run();
   if (meta.changes === 0) return { kind: 'not-found' };
   return {
@@ -59,7 +60,7 @@ export async function addPersonalItem(
     item: {
       id,
       kind: item.kind,
-      source: 'web',
+      source,
       block: item.block,
       orphan: false,
       md: item.md,
