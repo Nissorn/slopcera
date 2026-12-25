@@ -71,7 +71,7 @@ const getLesson = publicTool({
 const searchChunksTool = publicTool({
   name: 'search_chunks',
   description:
-    "Search the verified source passages of a course. Ask in your own words; the best matches come first. When you use a passage, cite it exactly as its `citation` field reads, for example 'Primer, p. 3 [abcdef12-p3-c0]'.",
+    "Search the verified source passages of a course. Ask in your own words; the best matches come first. When you use a passage, cite it exactly as its `citation` field reads, for example '[abcdef12-p3-c0, p. 3]'.",
   input: {
     course: CourseSlug,
     query: z.string().min(1).max(300),

@@ -1,5 +1,6 @@
 import {
   type BlockId,
+  type Chunk,
   type ChunkId,
   type ClaimId,
   type ClaimLabel,
@@ -56,7 +57,7 @@ export interface AgentLesson {
   position: number;
   blocks: AgentBlock[];
   quiz: AgentQuiz[];
-  passages: { chunkId: ChunkId; doc: string; page: number; md: string }[];
+  passages: { chunkId: ChunkId; doc: string; page: number; md: string; flags: Chunk['flags'] }[];
   counts: VerificationCounts;
 }
 
@@ -132,7 +133,7 @@ export function agentLesson(reader: ReaderLesson, opts: { answers: boolean }): A
     quiz,
     passages: [...reader.passages.values()]
       .filter((p) => cited.has(p.chunk.id))
-      .map((p) => ({ chunkId: p.chunk.id, doc: p.doc.title, page: p.chunk.page, md: p.chunk.md })),
+      .map((p) => ({ chunkId: p.chunk.id, doc: p.doc.title, page: p.chunk.page, md: p.chunk.md, flags: p.chunk.flags })),
     counts: summarize([verification]),
   };
 }

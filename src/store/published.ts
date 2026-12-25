@@ -245,6 +245,7 @@ export interface ChunkHit {
   doc: string;
   md: string;
   snippet: string;
+  flags: Chunk['flags'];
   citation: string;
 }
 
@@ -257,6 +258,7 @@ interface HitRow {
   md: string;
   doc_title: string;
   snippet: string;
+  flags_json: string;
 }
 
 export async function searchChunks(db: D1Database, course: CourseSlug, query: string, limit: number): Promise<ChunkSearch> {
@@ -269,7 +271,7 @@ export async function searchChunks(db: D1Database, course: CourseSlug, query: st
            JOIN course_version v ON v.course_id = c.id AND v.version = c.current_version AND v.published_at IS NOT NULL
            JOIN json_each(${DOC_IDS}) j
           WHERE c.id = ?1 AND c.status = 'published')
-       SELECT ch.id, ch.page, ch.kind, ch.md, d.title AS doc_title, snippet(chunk_fts, 0, '«', '»', ' … ', 24) AS snippet
+       SELECT ch.id, ch.page, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, snippet(chunk_fts, 0, '«', '»', ' … ', 24) AS snippet
          FROM chunk_fts
          JOIN source_chunk ch ON ch.rid = chunk_fts.rowid
          JOIN source_doc d ON d.id = ch.doc_id
@@ -291,7 +293,8 @@ export async function searchChunks(db: D1Database, course: CourseSlug, query: st
       doc: r.doc_title,
       md: r.md,
       snippet: r.snippet,
-      citation: `${r.doc_title}, p. ${r.page} [${r.id}]`,
+      flags: JSON.parse(r.flags_json),
+      citation: `[${r.id}, p. ${r.page}]`,
     })),
   };
 }

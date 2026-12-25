@@ -84,7 +84,9 @@ describe('search_chunks', () => {
     for (const p of passages) {
       expect(chunkIds.has(p.chunkId), p.chunkId).toBe(true);
       expect(p.page).toBeGreaterThan(0);
-      expect(p.citation).toBe(`${course.sources[0]!.title}, p. ${p.page} [${p.chunkId}]`);
+      expect(p.citation).toBe(`[${p.chunkId}, p. ${p.page}]`);
+      expect(p.doc).toBe(course.sources[0]!.title);
+      expect(p.flags).toEqual([]);
     }
     expect(passages[0].md).toContain('Momentum');
   });

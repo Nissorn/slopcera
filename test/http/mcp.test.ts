@@ -59,6 +59,7 @@ describe('the tool list', () => {
   it('describes search_chunks as returning citations the agent must cite, with limit 5 by default and 10 at most', async () => {
     const tool = (await mcpList()).tools.find((t) => t.name === 'search_chunks')!;
     expect(tool.description).toContain('citation');
+    expect(tool.description).toContain('[abcdef12-p3-c0, p. 3]');
     expect(tool.inputSchema.properties!.limit).toMatchObject({ default: 5, maximum: 10 });
   });
 

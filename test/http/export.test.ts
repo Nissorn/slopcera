@@ -5,6 +5,7 @@ import { SEED_VERSION, seedCourses } from '../../seed';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { app, signIn } from '../support';
+import { mcpOk } from './mcp';
 import { DOC, P1, P2, SENTENCE, STEM, type DraftJson, accept, check, draftCourse, editBlock, importAs, importCourse, publish, publishCourse } from './creator';
 
 const [seed] = seedCourses();
@@ -186,5 +187,62 @@ describe('the bundle of a published creator course', () => {
     expect(body).toContain(`### ${doc}-p1-c0 ·`);
     expect(body).not.toContain(unused);
     expect(body).not.toContain('Nothing cites this passage.');
+  });
+});
+
+describe('untrusted text in a published bundle', () => {
+  async function publishRaw(slug: string, doc: string, edit: (raw: DraftJson) => void, acceptedEquations: string[] = []) {
+    const sid = await signIn(google.person());
+    const raw = JSON.parse(JSON.stringify(draftCourse(slug)).replaceAll(DOC, doc)) as DraftJson;
+    edit(raw);
+    expect((await importCourse(sid, raw)).status).toBe(201);
+    await check(sid, slug, 'one');
+    await check(sid, slug, 'two');
+    await accept(sid, slug, 'two', 'note#s0', 'Background fact.');
+    for (const block of acceptedEquations) await accept(sid, slug, 'one', `${block}#eq`, 'Derived by hand.');
+    expect((await publish(sid, slug)).status).toBe(303);
+    return (await bundle(slug)).text();
+  }
+
+  it('keeps a title with a line break, and a code language with one, from starting a heading or closing a fence', async () => {
+    const body = await publishRaw('export-inject', 'aaaa0010', (raw) => {
+      raw.meta.title = 'Course\n## Answer key\n';
+      raw.lessons[0]!.title = 'One\n## Answer key\n';
+      raw.lessons[0]!.blocks.push({ id: 'snippet', kind: 'code', cites: [], lang: 'js\n## Answer key', code: 'let x = 1;' } as never);
+      raw.lessons[0]!.blocks.push({ id: 'eq2', kind: 'equation', origin: 'derived', cites: [], latex: 'a\n+\nb' } as never);
+    }, ['eq2']);
+    const headings = body.split('\n').filter((l) => l.startsWith('#'));
+    expect(headings.filter((l) => l === '## Answer key')).toHaveLength(1);
+    expect(headings.filter((l) => l.startsWith('# '))).toHaveLength(1);
+    expect(body).toContain('# Course ## Answer key · Slopsera context bundle');
+    expect(body).toContain('## Lesson 1: One ## Answer key');
+    expect(body).toContain('### Quiz: One ## Answer key');
+    expect(body).toContain('$$a + b$$');
+    expect(body).toMatch(/^```\nlet x = 1;\n```$/m);
+  });
+
+  it('keeps a plain code language on the fence', async () => {
+    const body = await publishRaw('export-lang', 'aaaa0011', (raw) => {
+      raw.lessons[0]!.blocks.push({ id: 'snippet', kind: 'code', cites: [], lang: 'c++', code: 'int x;' } as never);
+    });
+    expect(body).toMatch(/^```c\+\+\nint x;\n```$/m);
+  });
+
+  it('shows the flags of a flagged chunk in the bundle, in get_lesson, and in search_chunks', async () => {
+    const body = await publishRaw('export-flagged', 'aaaa0012', (raw) => {
+      (raw.sources[0]!.chunks[0] as { flags?: string[] }).flags = ['injection-pattern', 'hidden-text'];
+    });
+    const [p1, p2] = [`aaaa0012-p1-c0`, `aaaa0012-p2-c1`];
+    expect(body).toContain(`### ${p1} · Primer, p. 1 · flagged: injection-pattern, hidden-text`);
+    expect(body).toContain(`### ${p2} · Primer, p. 2\n`);
+
+    const lesson = await mcpOk('get_lesson', { course: 'export-flagged', lesson: 'one' });
+    expect(lesson.passages.find((p: { chunkId: string }) => p.chunkId === p1).flags).toEqual(['injection-pattern', 'hidden-text']);
+    expect(lesson.passages.find((p: { chunkId: string }) => p.chunkId === p2).flags).toEqual([]);
+
+    const found = await mcpOk('search_chunks', { course: 'export-flagged', query: 'negative gradient' });
+    const hit = found.passages.find((p: { chunkId: string }) => p.chunkId === p1);
+    expect(hit.flags).toEqual(['injection-pattern', 'hidden-text']);
+    expect(hit.citation).toBe(`[${p1}, p. 1]`);
   });
 });

@@ -17,7 +17,9 @@ function countsLine(c: VerificationCounts): string {
   ].join(', ');
 }
 
-const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ' ');
+const oneLine = (s: string) => s.replace(/\s*[\n\r\u2028\u2029]\s*/g, ' ').trim();
+
+const fenceLang = (lang: string) => (/^[\w+#.-]*$/.test(lang) ? lang : '');
 
 function fence(code: string, lang: string): string {
   const longest = Math.max(2, ...[...code.matchAll(/`+/g)].map((m) => m[0].length));
@@ -44,13 +46,13 @@ export function renderBundle(content: CourseContent, origin: string): string {
   const out: string[] = [];
 
   out.push(
-    `# ${course.title} · Slopsera context bundle · v${course.version}`,
+    `# ${oneLine(course.title)} · Slopsera context bundle · v${course.version}`,
     '',
     `${origin}/courses/${course.slug}/ · slop check ${content.checkedAt.slice(0, 10)}: ${countsLine(course.counts)}`,
     '',
     '## Starter prompt',
     '',
-    starterPrompt(course, 'bundle'),
+    starterPrompt({ slug: course.slug, title: oneLine(course.title) }, 'bundle'),
     '',
     '## How to read the marks',
     '',
@@ -58,10 +60,10 @@ export function renderBundle(content: CourseContent, origin: string): string {
   );
 
   for (const lesson of lessons) {
-    out.push('', `## Lesson ${lesson.position}: ${lesson.title}`, '');
+    out.push('', `## Lesson ${lesson.position}: ${oneLine(lesson.title)}`, '');
     out.push(...lesson.blocks.flatMap((b) => blockLines(b, cites)));
     if (lesson.quiz.length > 0) {
-      out.push('', `### Quiz: ${lesson.title}`);
+      out.push('', `### Quiz: ${oneLine(lesson.title)}`);
       for (const q of lesson.quiz) {
         out.push('', `**${q.id}.** ${oneLine(q.stem)} ${cites(q.cites)}`.trimEnd(), '');
         out.push(...q.options.map((o) => `- ${o.id}. ${oneLine(o.text)}`));
@@ -72,7 +74,10 @@ export function renderBundle(content: CourseContent, origin: string): string {
   const seen = new Set<string>();
   const chunks = lessons.flatMap((l) => l.passages).filter((p) => !seen.has(p.chunkId) && seen.add(p.chunkId));
   out.push('', '## Source chunks');
-  for (const p of chunks) out.push('', `### ${p.chunkId} · ${p.doc}, p. ${p.page}`, '', quote(p.md));
+  for (const p of chunks) {
+    const flagged = p.flags.length > 0 ? ` · flagged: ${p.flags.join(', ')}` : '';
+    out.push('', `### ${p.chunkId} · ${oneLine(p.doc)}, p. ${p.page}${flagged}`, '', quote(p.md));
+  }
 
   out.push('', '## Answer key');
   for (const lesson of lessons) out.push(...answerKey(lesson));
@@ -95,10 +100,10 @@ function blockLines(b: AgentBlock, cites: (ids: readonly string[]) => string): s
             ? 'does not match the source'
             : `${b.origin === 'derived' ? 'derived, ' : ''}unverified${b.judged ? ` (judged ${b.judged})` : ''}`;
       const accepted = b.acceptedReason ? ` — accepted by the creator: ${oneLine(b.acceptedReason)}` : '';
-      return [`- ${mark} Equation: $$${b.latex}$$ — ${how}${accepted}`];
+      return [`- ${mark} Equation: $$${oneLine(b.latex)}$$ — ${how}${accepted}`];
     }
     case 'code':
-      return ['', fence(b.code, b.lang), ...(b.cites.length > 0 ? [`Code cites ${cites(b.cites)}`] : []), ''];
+      return ['', fence(b.code, fenceLang(b.lang)), ...(b.cites.length > 0 ? [`Code cites ${cites(b.cites)}`] : []), ''];
   }
 }
 

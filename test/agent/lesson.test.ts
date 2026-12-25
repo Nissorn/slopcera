@@ -52,7 +52,7 @@ describe('a lesson as an agent reads it', () => {
       expect(new Set(agent.passages.map((p) => p.chunkId))).toEqual(expected);
       for (const p of agent.passages) {
         const hit = chunks.get(p.chunkId)!;
-        expect(p).toEqual({ chunkId: p.chunkId, doc: hit.doc.title, page: hit.chunk.page, md: hit.chunk.md });
+        expect(p).toEqual({ chunkId: p.chunkId, doc: hit.doc.title, page: hit.chunk.page, md: hit.chunk.md, flags: hit.chunk.flags });
       }
     }
   });

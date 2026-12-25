@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 
 describe('searching the chunks of a published course', () => {
-  it('finds a phrase from a chunk and cites it with the document title and page', async () => {
+  it('finds a phrase from a chunk and cites it with the chunk id and page', async () => {
     const target = chunk('learning rate');
     const [top] = await hitsOf(SEED, 'step size or learning rate');
     expect(top).toMatchObject({
@@ -35,7 +35,8 @@ describe('searching the chunks of a published course', () => {
       kind: target.kind,
       doc: doc.title,
       md: target.md,
-      citation: `${doc.title}, p. ${target.page} [${target.id}]`,
+      flags: [],
+      citation: `[${target.id}, p. ${target.page}]`,
     });
     expect(top!.snippet).toContain('«');
   });
