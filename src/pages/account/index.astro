@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
-import { currentUser, signInPath } from '~/auth';
-import { BACKGROUND_LABELS, Background } from '~/domain';
+import { MAX_ACTIVE_TOKENS, currentUser, listTokens, signInPath } from '~/auth';
+import { BACKGROUND_LABELS, Background, isoDay } from '~/domain';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import '~/styles/lesson.css';
@@ -12,6 +12,7 @@ export const prerender = false;
 const user = await currentUser(appEnv(env).db, Astro.request);
 if (!user) return Astro.redirect(signInPath('/account'), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
+const tokens = await listTokens(appEnv(env).db, user.id);
 ---
 <Base title="Account · Slopsera" user={user}>
   <main class="learn account">
@@ -30,6 +31,35 @@ Astro.response.headers.set('cache-control', 'private, no-store');
         </fieldset>
         <button class="btn primary" type="submit">Save background</button>
       </form>
+    </section>
+
+    <section class="card pad" id="tokens" aria-labelledby="tok-h">
+      <h2 id="tok-h">AI agent tokens</h2>
+      <p class="muted">A token lets an AI agent record your progress, notes, and draft edits. It can never publish.</p>
+      {tokens.length > 0 && (
+        <ul class="token-list">
+          {tokens.map((t) => (
+            <li class="token-row">
+              <span class="token-main">
+                <strong>{t.label}</strong>
+                <span class="muted">Created {isoDay(t.createdAt)} · Last used {t.lastUsedAt === null ? 'Never' : isoDay(t.lastUsedAt)}</span>
+              </span>
+              <form method="post" action="/account/tokens/revoke">
+                <input type="hidden" name="id" value={t.id} />
+                <button class="btn sm" type="submit" aria-label={`Revoke ${t.label}`}>Revoke</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tokens.length >= MAX_ACTIVE_TOKENS ? (
+        <p class="muted">You have {MAX_ACTIVE_TOKENS} active tokens. Revoke one to create another.</p>
+      ) : (
+        <form method="post" action="/account/tokens">
+          <label class="confirm">Label <input type="text" name="label" maxlength="60" autocomplete="off" placeholder="Claude Code on my laptop" required /></label>
+          <button class="btn primary" type="submit">Create token</button>
+        </form>
+      )}
     </section>
 
     <section class="card pad" aria-labelledby="out-h">

@@ -410,6 +410,67 @@ main.account {
   margin-bottom: 14px;
 }
 
+.token-list {
+  display: grid;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.token-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.token-row + .token-row {
+  border-top: 1px solid var(--border);
+}
+
+.token-main {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.token-main strong {
+  overflow-wrap: anywhere;
+}
+
+.secret-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.secret-row input,
+.token-cmd {
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.secret-row input {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.token-cmd {
+  display: block;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .btn.danger {
   color: var(--bad);
   border-color: var(--badb);
