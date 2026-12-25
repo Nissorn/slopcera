@@ -19,6 +19,6 @@ export const POST: APIRoute = async ({ request }) => {
   if (who instanceof Response) return who;
   const item = NewPersonalItem.safeParse(who.body);
   if (!item.success) return failure(400, 'Not a note or a saved explanation.');
-  const result = await addPersonalItem(who.app.db, who.user.id, item.data, Date.now());
+  const result = await addPersonalItem(who.app.db, who.user.id, item.data, Date.now(), 'web');
   return result.kind === 'ok' ? jsonResponse(201, { item: result.item }) : failure(404, 'No such published lesson or block.');
 };
