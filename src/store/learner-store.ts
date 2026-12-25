@@ -18,14 +18,14 @@ import {
   millis,
 } from '~/domain';
 
-interface UserRow {
+export interface UserRow {
   id: string;
   display_name: string;
   email: string;
   background: string | null;
 }
 
-function toUser(r: UserRow): User {
+export function toUser(r: UserRow): User {
   return {
     id: UserId.parse(r.id),
     displayName: r.display_name,
