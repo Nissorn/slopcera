@@ -21,7 +21,7 @@ export interface QuizRow {
   cites_json: string;
 }
 
-interface ChunkRow {
+export interface ChunkRow {
   id: string;
   doc_id: string;
   page: number;
@@ -66,12 +66,14 @@ export function toLesson(row: LessonRow, quiz: readonly QuizRow[]): Lesson {
   } as Lesson;
 }
 
-function toPassage(r: ChunkRow): Passage {
+export function toPassage(r: ChunkRow): Passage {
   return {
     chunk: { id: r.id as ChunkId, page: r.page, ordinal: r.ordinal, kind: r.kind, md: r.md, flags: JSON.parse(r.flags_json) },
     doc: { id: r.doc_id, title: r.doc_title, url: r.doc_url, ingest: r.doc_ingest },
   };
 }
+
+export const CHUNK_COLUMNS = `ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url, d.ingest AS doc_ingest`;
 
 const CITED = `(SELECT value FROM lesson l, json_each(l.allowed_cites_json) WHERE l.id = ?1
                 UNION SELECT c.value FROM lesson l, json_each(l.blocks_json) b, json_each(b.value, '$.cites') c WHERE l.id = ?1
@@ -90,7 +92,7 @@ export function lessonContentQueries(db: D1Database, lessonId: string, docIdsJso
     db.prepare(`SELECT * FROM quiz_item WHERE lesson_id = ?1 ORDER BY position`).bind(lessonId),
     db
       .prepare(
-        `SELECT ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url, d.ingest AS doc_ingest
+        `SELECT ${CHUNK_COLUMNS}
            FROM source_chunk ch JOIN source_doc d ON d.id = ch.doc_id
           WHERE ch.doc_id IN (SELECT value FROM json_each(?2)) AND ch.id IN ${CITED}
           ORDER BY ch.doc_id, ch.page, ch.ordinal`,

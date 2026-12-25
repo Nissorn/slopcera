@@ -47,7 +47,6 @@ export { type Passage } from './lesson-rows';
 export {
   type ExplainContext,
   type PublishedCourse,
-  type PublishedLookup,
   type ReaderLesson,
   explainContext,
   publishedCourse,
