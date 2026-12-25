@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { agentLesson } from '~/agent/lesson';
-import { CourseSlug, LessonSlug } from '~/domain';
-import { listCourses, publishedCourse, publishedLesson, searchChunks } from '~/store';
-import { type ToolDef, done, publicTool, refuse } from './tool';
+import { BlockId, CourseSlug, LessonRef, LessonSlug, OptionId, QuizItemId, type Millis, type UserId } from '~/domain';
+import type { AppEnv } from '~/env';
+import { addPersonalItem, attemptFeedback, currentLesson, ensureEnrolled, learnerCourses, listCourses, publishedCourse, publishedLesson, recordProgress, searchChunks } from '~/store';
+import { type ToolDef, done, publicTool, refuse, tokenTool } from './tool';
 
 const READ_ONLY = { readOnlyHint: true } as const;
 
@@ -98,10 +99,107 @@ const getVerification = publicTool({
   },
 });
 
+const getMyProgress = tokenTool({
+  name: 'get_my_progress',
+  description: "Read the signed-in learner's enrolled courses: lessons done, quiz totals, pace, and where to resume. Never enrolls anyone.",
+  input: { course: CourseSlug.optional() },
+  annotations: READ_ONLY,
+  async run({ course }, { app, user, now }) {
+    return done({ courses: await learnerCourses(app.db, user.id, now, course) });
+  },
+});
+
+type Enrolled = 'now' | 'already';
+type Recorded = { kind: 'ok'; enrolled: Enrolled } | { kind: 'not_found' };
+
+/** A learner write through MCP enrolls on first use, so the activity shows on the dashboard. Enrolling happens only once the write is known to target a real lesson and question. */
+async function recordEnrolling(app: AppEnv, user: UserId, now: Millis, write: Parameters<typeof recordProgress>[2]): Promise<Recorded> {
+  const first = await recordProgress(app.db, user, write, now, 'mcp');
+  if (first === 'ok') return { kind: 'ok', enrolled: 'already' };
+  if (first === 'not_found') return { kind: 'not_found' };
+  const course = write.lesson.slice(0, write.lesson.indexOf('/'));
+  if ((await ensureEnrolled(app.db, user, CourseSlug.parse(course), now)) === 'no_such_course') return { kind: 'not_found' };
+  return (await recordProgress(app.db, user, write, now, 'mcp')) === 'ok' ? { kind: 'ok', enrolled: 'now' } : { kind: 'not_found' };
+}
+
+const recordLessonComplete = tokenTool({
+  name: 'record_lesson_complete',
+  description: 'Mark a lesson complete for the learner. Repeating it changes nothing. Enrolls the learner at 3 lessons a week if they are not enrolled yet.',
+  input: { course: CourseSlug, lesson: LessonSlug },
+  annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
+  async run({ course, lesson }, { app, user, now }) {
+    const ref = await currentLesson(app.db, course, lesson);
+    if (!ref) return noLesson(course, lesson);
+    const recorded = await recordEnrolling(app, user.id, now, { lesson: ref, event: { kind: 'complete' } });
+    return recorded.kind === 'ok' ? done({ course, lesson, complete: true, enrolled: recorded.enrolled }) : noLesson(course, lesson);
+  },
+});
+
+const recordQuizAttempt = tokenTool({
+  name: 'record_quiz_attempt',
+  description:
+    "Record the learner's answer to a quiz question and get feedback: whether it was right, the correct option, the explanation, and a likely misconception behind a wrong answer. Send the same attempt_id when you retry a call, so the attempt counts once; without one a new id is made and returned. Enrolls the learner at 3 lessons a week if they are not enrolled yet.",
+  input: {
+    course: CourseSlug,
+    lesson: LessonSlug,
+    question: QuizItemId,
+    chosen: OptionId,
+    attempt_id: z.uuid().optional(),
+  },
+  annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+  async run({ course, lesson, question, chosen, attempt_id }, { app, user, now }) {
+    const ref = await currentLesson(app.db, course, lesson);
+    if (!ref) return noLesson(course, lesson);
+    const attemptId = attempt_id ?? crypto.randomUUID();
+    const recorded = await recordEnrolling(app, user.id, now, { lesson: ref, event: { kind: 'attempt', attemptId, item: question, chosen } });
+    if (recorded.kind === 'not_found') return refuse(`No quiz question "${question}" in lesson "${lesson}". Use get_lesson to see its questions.`);
+    const feedback = await attemptFeedback(app.db, user.id, attemptId);
+    if (!feedback) return refuse('The attempt could not be read back. Try again with the same attempt_id.');
+    return done({
+      attempt_id: attemptId,
+      correct: feedback.correct,
+      chosen: feedback.chosen,
+      answer: feedback.answer,
+      explanation: feedback.explanation,
+      likelyMisconception: feedback.likelyMisconception,
+      enrolled: recorded.enrolled,
+    });
+  },
+});
+
+const addNote = tokenTool({
+  name: 'add_note',
+  description:
+    "Add a note to the learner's own copy of a lesson, anchored to a block (the first block if you omit it). kind 'addition' marks it as written by an AI agent. The shared course never changes.",
+  input: {
+    course: CourseSlug,
+    lesson: LessonSlug,
+    block: BlockId.optional(),
+    md: z.string().min(1).max(4000),
+    kind: z.enum(['note', 'addition']).default('note'),
+  },
+  annotations: { readOnlyHint: false, idempotentHint: false, destructiveHint: false },
+  async run({ course, lesson, block, md, kind }, { app, user, now }) {
+    const ref = await currentLesson(app.db, course, lesson);
+    if (!ref) return noLesson(course, lesson);
+    const anchor = block ?? (await publishedLesson(app.db, course, lesson))?.lesson.blocks[0]?.id;
+    if (!anchor) return noLesson(course, lesson);
+    const lessonRef = LessonRef.parse(ref);
+    const saved = await addPersonalItem(app.db, user.id, kind === 'addition' ? { kind: 'agent_addition', lesson: lessonRef, block: anchor, md } : { kind: 'note', lesson: lessonRef, block: anchor, md }, now, 'mcp');
+    return saved.kind === 'ok'
+      ? done({ id: saved.item.id, kind: saved.item.kind, course, lesson, block: anchor })
+      : refuse(`Lesson "${lesson}" has no block "${anchor}". Use get_lesson to see its block ids.`);
+  },
+});
+
 export const TOOLS: readonly ToolDef[] = [
   listCoursesTool,
   getCourse,
   getLesson,
   searchChunksTool,
   getVerification,
+  getMyProgress,
+  recordLessonComplete,
+  recordQuizAttempt,
+  addNote,
 ];
