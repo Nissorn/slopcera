@@ -5,6 +5,7 @@ import Base from '~/layouts/Base.astro';
 import EnrollForm from './EnrollForm.astro';
 import ProgressRing from './ProgressRing.astro';
 import SlopCounts from './SlopCounts.astro';
+import UseWithAi from './UseWithAi.astro';
 import '~/styles/lesson.css';
 import '~/styles/learning.css';
 import '~/styles/study.css';
@@ -50,6 +51,7 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
       </p>
       <a class="btn primary" data-resume href={here}>Resume</a>
     </section>
+    <p class="ai-row"><UseWithAi slug={course.slug} title={course.title} /></p>
 
     <section aria-labelledby="sources-h">
       <h2 id="sources-h" class="section-title">Sources</h2>
@@ -88,5 +90,6 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
   <script>
     import '~/client/progress';
     import '~/client/study/course-flags';
+    import '~/client/study/ai-button';
   </script>
 </Base>

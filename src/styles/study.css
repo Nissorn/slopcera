@@ -536,3 +536,149 @@
     padding: 10px 12px;
   }
 }
+
+/* "Use with my AI": the button carries the aurora on its border only, as docs/design.md asks. */
+.btn.ai {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(90deg, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
+  background-size:
+    100% 100%,
+    200% 100%;
+  animation: ai-border 6s linear infinite;
+}
+
+.btn.ai:hover {
+  background:
+    linear-gradient(var(--hover), var(--hover)) padding-box,
+    linear-gradient(90deg, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
+  background-size:
+    100% 100%,
+    200% 100%;
+}
+
+@keyframes ai-border {
+  to {
+    background-position:
+      0 0,
+      200% 0;
+  }
+}
+
+.ai-row {
+  margin: 0 0 24px;
+}
+
+.ai-dialog {
+  width: min(640px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ai-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-head h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.ai-head p {
+  margin: 0;
+}
+
+.ai-sec {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.ai-sec h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.ai-sec .study-hint {
+  margin: 0 0 10px;
+}
+
+.ai-copyrow {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ai-url,
+.ai-prompt {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.ai-url {
+  flex: 1;
+}
+
+.ai-prompt {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.ai-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ai-toggle .btn[aria-pressed='true'] {
+  background: var(--hover);
+  border-color: var(--ink);
+}
+
+.ai-client {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+
+.ai-client summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ai-client .study-hint {
+  margin-top: 8px;
+}
+
+.ai-snippet {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #1f1f22;
+  color: #e6e6e3;
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

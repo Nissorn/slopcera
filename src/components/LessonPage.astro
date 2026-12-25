@@ -107,7 +107,7 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
       </article>
 
       <aside class="rail" aria-label="Your pace and the slop check for this lesson">
-        {!preview && <LearnerRail course={view.course.slug} next={here} />}
+        {!preview && <LearnerRail course={view.course.slug} title={view.course.title} next={here} />}
         <section class="box slop-check">
           <h2 class="eyebrow">Slop check</h2>
           <SlopCounts counts={view.lessonCounts} layout="rows" />
@@ -122,5 +122,6 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
     import '~/client/lesson';
     import '~/client/progress';
     import '~/client/study/study';
+    import '~/client/study/ai-button';
   </script>
 </Base>
