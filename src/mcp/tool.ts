@@ -63,12 +63,13 @@ function fromSpec<S extends z.ZodRawShape, C>(
   spec: ToolSpec<S, C>,
   run: (args: z.infer<z.ZodObject<S>>, ctx: PublicCtx) => Promise<ToolOutcome>,
 ): ToolDef {
+  const schema = z.object(spec.input);
   return {
     name: spec.name,
     describe: (origin) => describe(spec.description, origin),
-    schema: z.object(spec.input),
+    schema,
     annotations: spec.annotations,
-    run: (args, ctx) => run(args as z.infer<z.ZodObject<S>>, ctx),
+    run: (args, ctx) => run(schema.parse(args), ctx),
   };
 }
 

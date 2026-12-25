@@ -29,7 +29,7 @@ export const GET: APIRoute = async ({ request, params }) => {
     headers: {
       'content-type': 'text/markdown; charset=utf-8',
       'content-disposition': `attachment; filename="${bundleFilename(content)}"`,
-      etag: `"${content.course.slug}-v${content.course.version}"`,
+      etag,
       'cache-control': CACHE,
     },
   });

@@ -1,5 +1,6 @@
 import astro from '@astrojs/cloudflare/entrypoints/server';
-import { MCP_PATH, serveMcp } from './mcp';
+import { MCP_PATH } from '~/agent/prompt';
+import { serveMcp } from './mcp';
 
 export default {
   ...astro,

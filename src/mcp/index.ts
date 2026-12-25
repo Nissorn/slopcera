@@ -1,12 +1,13 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { createMcpHandler } from 'agents/mcp/server';
 import { millis } from '~/domain';
+import { MCP_PATH } from '~/agent/prompt';
 import { appEnv } from '~/env';
 import { resolveCaller } from './auth';
 import { TOOLS } from './tools';
 import { register } from './tool';
 
-export const MCP_PATH = '/mcp';
+const BEARER_ONLY_ANY_ORIGIN = { allowedOriginHostnames: '*' } as const;
 
 const SERVER = { name: 'slopsera', version: '1.0.0' };
 
@@ -31,7 +32,7 @@ export async function serveMcp(request: Request, env: unknown): Promise<Response
       register(server, TOOLS, ctx);
       return server;
     },
-    { route: MCP_PATH, allowedOriginHostnames: '*' },
+    { route: MCP_PATH, ...BEARER_ONLY_ANY_ORIGIN },
   );
   return handler.fetch(request);
 }

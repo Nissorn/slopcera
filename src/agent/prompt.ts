@@ -1,3 +1,5 @@
+export const MCP_PATH = '/mcp';
+
 const CITE_FORMAT = '[chunk-id, p. N]';
 
 export function starterPrompt(course: { slug: string; title: string }, via: 'bundle' | 'mcp'): string {
