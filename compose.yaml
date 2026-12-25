@@ -13,7 +13,9 @@ services:
       - wrangler_config:/root/.config/.wrangler
     ports:
       - "4321:4321" # astro dev --host
-      - "8787:8787" # wrangler dev --ip 0.0.0.0
+      - "8787:8787" # astro preview --host 0.0.0.0 --port 8787 (the built Worker, with /mcp)
+      - "6274:6274" # MCP Inspector web UI (HOST=0.0.0.0)
+      - "6275:6275" # MCP Inspector sandbox
 volumes:
   node_modules:
   wrangler_state:
