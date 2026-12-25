@@ -102,6 +102,10 @@ export function lessonContentQueries(db: D1Database, lessonId: string, docIdsJso
   ];
 }
 
+export const CITED_BY_COURSE = `(SELECT j.value FROM lesson l, json_each(l.allowed_cites_json) j WHERE l.course_id = ?1 AND l.version = ?2
+                UNION SELECT c.value FROM lesson l, json_each(l.blocks_json) b, json_each(b.value, '$.cites') c WHERE l.course_id = ?1 AND l.version = ?2
+                UNION SELECT c.value FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id, json_each(q.cites_json) c WHERE l.course_id = ?1 AND l.version = ?2)`;
+
 export function lessonContent([lesson, quiz, chunks, docs]: readonly D1Result[]): LessonContent | null {
   const row = first<LessonRow>(lesson!);
   if (!row) return null;

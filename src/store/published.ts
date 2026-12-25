@@ -1,5 +1,34 @@
-import { type Background, type Chunk, type ChunkId, type CourseMeta, type Lesson, type LessonRef, type LessonSlug, type LessonVerification, type VerificationCounts, lessonRowId } from '~/domain';
-import { type CountColumns, type Passage, all, countsOf, first, lessonContent, lessonContentQueries, toLesson } from './lesson-rows';
+import {
+  type Background,
+  type Chunk,
+  type ChunkId,
+  type CourseMeta,
+  type CourseSlug,
+  type Lesson,
+  type LessonRef,
+  type LessonRowId,
+  type LessonSlug,
+  type LessonVerification,
+  type VerificationCounts,
+  lessonRowId,
+} from '~/domain';
+import { toFtsMatch } from './catalog';
+import {
+  CHUNK_COLUMNS,
+  CITED_BY_COURSE,
+  type ChunkRow,
+  type CountColumns,
+  type LessonRow,
+  type Passage,
+  type QuizRow,
+  all,
+  countsOf,
+  first,
+  lessonContent,
+  lessonContentQueries,
+  toLesson,
+  toPassage,
+} from './lesson-rows';
 
 export interface ReaderLesson {
   course: { id: string; slug: string; title: string; summary: string; version: number; counts: VerificationCounts; seed: boolean };
@@ -137,6 +166,131 @@ function toPublishedCourse(c: PublishedRow, [sources, lessons]: readonly D1Resul
 export async function publishedCourse(db: D1Database, slug: string): Promise<PublishedCourse | null> {
   const c = await publishedRow(db, slug);
   return c && toPublishedCourse(c, await db.batch(courseQueries(db, c)));
+}
+
+export interface CourseContent {
+  course: PublishedCourse;
+  lessons: ReaderLesson[];
+  checkedAt: string;
+}
+
+/** The whole published course in one batch of seven statements, so an export costs the same for any lesson count. */
+export async function publishedContent(db: D1Database, slug: string): Promise<CourseContent | null> {
+  const c = await publishedRow(db, slug);
+  if (!c) return null;
+  const results = await db.batch([
+    ...courseQueries(db, c),
+    db.prepare(`SELECT * FROM lesson WHERE course_id = ?1 AND version = ?2 ORDER BY position`).bind(c.id, c.version),
+    db
+      .prepare(`SELECT q.* FROM quiz_item q JOIN lesson l ON l.id = q.lesson_id WHERE l.course_id = ?1 AND l.version = ?2 ORDER BY l.position, q.position`)
+      .bind(c.id, c.version),
+    db
+      .prepare(
+        `SELECT ${CHUNK_COLUMNS} FROM source_chunk ch JOIN source_doc d ON d.id = ch.doc_id
+          WHERE ch.doc_id IN (SELECT value FROM json_each(?3)) AND ch.id IN ${CITED_BY_COURSE}
+          ORDER BY ch.doc_id, ch.page, ch.ordinal`,
+      )
+      .bind(c.id, c.version, c.doc_ids_json),
+    db.prepare(`SELECT d.macros_json FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`).bind(c.doc_ids_json),
+    db.prepare(`SELECT report_json FROM course_version WHERE course_id = ?1 AND version = ?2`).bind(c.id, c.version),
+  ]);
+  const course = toPublishedCourse(c, results);
+  const rows = all<LessonRow>(results[2]!);
+  const quiz = all<QuizRow>(results[3]!);
+  const passages = new Map(all<ChunkRow>(results[4]!).map((r) => [r.id as ChunkId, toPassage(r)]));
+  const macros = Object.assign({}, ...all<{ macros_json: string }>(results[5]!).map((d) => JSON.parse(d.macros_json))) as Record<string, string>;
+  const report = JSON.parse(first<{ report_json: string }>(results[6]!)!.report_json) as { checkedAt: string; lessons: LessonVerification[] };
+  const outline = rows.map((r) => ({ slug: r.slug as LessonSlug, title: r.title }));
+
+  const lessons = rows.map((row): ReaderLesson => {
+    const lesson = toLesson(
+      row,
+      quiz.filter((q) => q.lesson_id === row.id),
+    );
+    const verification = report.lessons.find((l) => l.lesson === lesson.slug);
+    if (!verification) throw new Error(`published course ${c.id} v${c.version} has no report for lesson ${lesson.slug}`);
+    const cited = new Set<ChunkId>([...lesson.allowedCites, ...lesson.blocks.flatMap((b) => b.cites), ...lesson.quiz.flatMap((q) => q.cites)]);
+    return {
+      course: { id: c.id, slug: c.id, title: c.title, summary: c.summary, version: c.version, counts: course.counts, seed: course.seed },
+      outline,
+      lesson,
+      verification,
+      passages: new Map([...passages].filter(([id]) => cited.has(id))),
+      macros,
+    };
+  });
+  return { course, lessons, checkedAt: report.checkedAt };
+}
+
+/** Row id of a lesson in the course's current published version, seed courses included. */
+export async function currentLesson(db: D1Database, course: CourseSlug, lesson: LessonSlug): Promise<LessonRowId | null> {
+  const row = await db
+    .prepare(
+      `SELECT l.id FROM course c JOIN lesson l ON l.course_id = c.id AND l.version = c.current_version
+        WHERE c.id = ?1 AND c.status = 'published' AND l.slug = ?2`,
+    )
+    .bind(course, lesson)
+    .first<{ id: LessonRowId }>();
+  return row?.id ?? null;
+}
+
+export interface ChunkHit {
+  chunkId: ChunkId;
+  page: number;
+  kind: Chunk['kind'];
+  doc: string;
+  md: string;
+  snippet: string;
+  citation: string;
+}
+
+export type ChunkSearch = { kind: 'hits'; hits: ChunkHit[] } | { kind: 'no_such_course' } | { kind: 'no_terms' };
+
+interface HitRow {
+  id: ChunkId;
+  page: number;
+  kind: Chunk['kind'];
+  md: string;
+  doc_title: string;
+  snippet: string;
+}
+
+/** Searches every chunk of the course's source documents, not only the chunks its lessons cite. Draft and hidden courses are invisible. */
+export async function searchChunks(db: D1Database, course: CourseSlug, query: string, limit: number): Promise<ChunkSearch> {
+  const match = toFtsMatch(query, { any: true });
+  if (!match) return { kind: 'no_terms' };
+  const { results } = await db
+    .prepare(
+      `WITH docs AS (
+         SELECT j.value AS doc_id FROM course c
+           JOIN course_version v ON v.course_id = c.id AND v.version = c.current_version AND v.published_at IS NOT NULL
+           JOIN json_each(${DOC_IDS}) j
+          WHERE c.id = ?1 AND c.status = 'published')
+       SELECT ch.id, ch.page, ch.kind, ch.md, d.title AS doc_title, snippet(chunk_fts, 0, '«', '»', ' … ', 24) AS snippet
+         FROM chunk_fts
+         JOIN source_chunk ch ON ch.rid = chunk_fts.rowid
+         JOIN source_doc d ON d.id = ch.doc_id
+        WHERE chunk_fts MATCH ?2 AND ch.doc_id IN (SELECT doc_id FROM docs)
+        ORDER BY bm25(chunk_fts), ch.doc_id, ch.page, ch.ordinal
+        LIMIT ?3`,
+    )
+    .bind(course, match, Math.trunc(limit))
+    .all<HitRow>();
+  if (results.length === 0 && !(await db.prepare(`SELECT 1 AS ok FROM course WHERE id = ?1 AND status = 'published'`).bind(course).first())) {
+    return { kind: 'no_such_course' };
+  }
+  return {
+    kind: 'hits',
+    hits: results.map((r) => ({
+      chunkId: r.id,
+      page: r.page,
+      kind: r.kind,
+      doc: r.doc_title,
+      md: r.md,
+      snippet: r.snippet,
+      citation: `${r.doc_title}, p. ${r.page} [${r.id}]`,
+    })),
+  };
 }
 
 export interface ExplainContext {

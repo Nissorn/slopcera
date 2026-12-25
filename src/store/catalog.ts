@@ -27,15 +27,19 @@ export const CourseCard = z.object({
 });
 export type CourseCard = z.infer<typeof CourseCard>;
 
-/** FTS5 treats `-` and `"` as syntax, so every token is quoted. */
-export function toFtsMatch(q: string): string | null {
+/**
+ * FTS5 treats `-` and `"` as syntax, so every token is quoted. The default ANDs prefix terms for the catalog's
+ * type-ahead; `any` ORs whole words, so a natural-language question matches on the words that do appear.
+ */
+export function toFtsMatch(q: string, opts: { any?: boolean } = {}): string | null {
   const tokens = q
     .normalize('NFKC')
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
-    .slice(0, 8);
-  return tokens.length === 0 ? null : tokens.map((t) => `"${t}"*`).join(' AND ');
+    .slice(0, opts.any ? 12 : 8);
+  if (tokens.length === 0) return null;
+  return opts.any ? tokens.map((t) => `"${t}"`).join(' OR ') : tokens.map((t) => `"${t}"*`).join(' AND ');
 }
 
 interface CardRow {
