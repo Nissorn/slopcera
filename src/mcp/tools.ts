@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createAiClient, createJudge } from '~/ai';
 import { agentLesson } from '~/agent/lesson';
-import { Block, BlockId, CourseSlug, LessonRef, LessonSlug, OptionId, QuizItem, QuizItemId, type Millis, type UserId } from '~/domain';
+import { Block, BlockId, CourseSlug, LessonRef, LessonSlug, OptionId, QuizItem, QuizItemId, type Millis, type ProgressWrite, type UserId } from '~/domain';
 import type { AppEnv } from '~/env';
 import {
   addPersonalItem,
@@ -131,12 +131,11 @@ const getMyProgress = tokenTool({
 type Enrolled = 'now' | 'already';
 type Recorded = { kind: 'ok'; enrolled: Enrolled } | { kind: 'not_found' };
 
-async function recordEnrolling(app: AppEnv, user: UserId, now: Millis, write: Parameters<typeof recordProgress>[2]): Promise<Recorded> {
+async function recordEnrolling(app: AppEnv, user: UserId, now: Millis, course: CourseSlug, write: ProgressWrite): Promise<Recorded> {
   const first = await recordProgress(app.db, user, write, now, 'mcp');
   if (first === 'ok') return { kind: 'ok', enrolled: 'already' };
   if (first === 'not_found') return { kind: 'not_found' };
-  const course = write.lesson.slice(0, write.lesson.indexOf('/'));
-  if ((await ensureEnrolled(app.db, user, CourseSlug.parse(course), now)) === 'no_such_course') return { kind: 'not_found' };
+  if ((await ensureEnrolled(app.db, user, course, now)) === 'no_such_course') return { kind: 'not_found' };
   return (await recordProgress(app.db, user, write, now, 'mcp')) === 'ok' ? { kind: 'ok', enrolled: 'now' } : { kind: 'not_found' };
 }
 
@@ -148,7 +147,7 @@ const recordLessonComplete = tokenTool({
   async run({ course, lesson }, { app, user, now }) {
     const ref = await currentLesson(app.db, course, lesson);
     if (!ref) return noLesson(course, lesson);
-    const recorded = await recordEnrolling(app, user.id, now, { lesson: ref, event: { kind: 'complete' } });
+    const recorded = await recordEnrolling(app, user.id, now, course, { lesson: ref, event: { kind: 'complete' } });
     return recorded.kind === 'ok' ? done({ course, lesson, complete: true, enrolled: recorded.enrolled }) : noLesson(course, lesson);
   },
 });
@@ -169,7 +168,7 @@ const recordQuizAttempt = tokenTool({
     const ref = await currentLesson(app.db, course, lesson);
     if (!ref) return noLesson(course, lesson);
     const attemptId = attempt_id ?? crypto.randomUUID();
-    const recorded = await recordEnrolling(app, user.id, now, { lesson: ref, event: { kind: 'attempt', attemptId, item: question, chosen } });
+    const recorded = await recordEnrolling(app, user.id, now, course, { lesson: ref, event: { kind: 'attempt', attemptId, item: question, chosen } });
     if (recorded.kind === 'not_found') return refuse(`No quiz question "${question}" in lesson "${lesson}". Use get_lesson to see its questions.`);
     const feedback = await attemptFeedback(app.db, user.id, attemptId);
     if (!feedback) return refuse('The attempt could not be read back. Try again with the same attempt_id.');
