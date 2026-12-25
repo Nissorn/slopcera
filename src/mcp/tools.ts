@@ -1,15 +1,34 @@
 import { z } from 'zod';
+import { createAiClient, createJudge } from '~/ai';
 import { agentLesson } from '~/agent/lesson';
-import { BlockId, CourseSlug, LessonRef, LessonSlug, OptionId, QuizItemId, type Millis, type UserId } from '~/domain';
+import { Block, BlockId, CourseSlug, LessonRef, LessonSlug, OptionId, QuizItem, QuizItemId, type Millis, type UserId } from '~/domain';
 import type { AppEnv } from '~/env';
-import { addPersonalItem, attemptFeedback, currentLesson, ensureEnrolled, learnerCourses, listCourses, publishedCourse, publishedLesson, recordProgress, searchChunks } from '~/store';
-import { type ToolDef, done, publicTool, refuse, tokenTool } from './tool';
+import {
+  addPersonalItem,
+  attemptFeedback,
+  checkDraftLesson,
+  courseReview,
+  currentLesson,
+  ensureEnrolled,
+  importDraft,
+  learnerCourses,
+  listCourses,
+  publishedCourse,
+  publishedLesson,
+  recordProgress,
+  replaceDraftLesson,
+  searchChunks,
+} from '~/store';
+import { parseDraftCourse, type SchemaError } from '~/verify';
+import { type ToolDef, type ToolOutcome, done, publicTool, refuse, tokenTool } from './tool';
 
 const READ_ONLY = { readOnlyHint: true } as const;
 
 const courseUrl = (origin: string, slug: string) => `${origin}/courses/${slug}/`;
+const reviewUrl = (origin: string, slug: string) => `${origin}/create/${slug}/`;
 const noCourse = (course: string) => refuse(`No published course "${course}". Use list_courses to see the courses.`);
 const noLesson = (course: string, lesson: string) => refuse(`No lesson "${lesson}" in the published course "${course}". Use get_course to see its lessons.`);
+const errorLines = (errors: readonly SchemaError[]) => errors.map((e) => `${e.path || '(root)'}: ${e.message}`).join('\n');
 
 const listCoursesTool = publicTool({
   name: 'list_courses',
@@ -192,6 +211,67 @@ const addNote = tokenTool({
   },
 });
 
+const invalid = (errors: SchemaError[]): ToolOutcome => refuse(`The course was not saved.\n${errorLines(errors)}`, { errors });
+
+const createDraftCourse = tokenTool({
+  name: 'create_draft_course',
+  description: (origin) =>
+    `Create or replace a draft course of your own. The course object must follow the JSON Schema at ${origin}/schema/course.v1.json. A draft is private until its creator publishes it in the web UI; this tool cannot publish.`,
+  input: { course: z.record(z.string(), z.unknown()) },
+  annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
+  async run({ course }, { app, user, origin }) {
+    const parsed = parseDraftCourse(course);
+    if (!parsed.ok) return invalid(parsed.errors);
+    const result = await importDraft(app.db, user.id, parsed.course, 'mcp');
+    if (result.kind === 'conflict') return invalid(result.errors);
+    return done({ slug: result.slug, result: result.kind, lessons: parsed.course.lessons.map((l) => l.slug), review: reviewUrl(origin, result.slug) });
+  },
+});
+
+const updateDraftLesson = tokenTool({
+  name: 'update_draft_lesson',
+  description:
+    'Replace the blocks and quiz of one lesson in a draft of yours. The lesson then needs run_slop_check again. Editing a published course starts a new draft and leaves the published version as it is.',
+  input: { course: CourseSlug, lesson: LessonSlug, blocks: z.array(Block).min(1), quiz: z.array(QuizItem).default([]) },
+  annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: true },
+  async run({ course, lesson, blocks, quiz }, { app, user, now, origin }) {
+    const result = await replaceDraftLesson(app.db, user.id, course, lesson, { blocks, quiz }, now);
+    switch (result.kind) {
+      case 'not-found':
+        return refuse(`You have no lesson "${lesson}" in a course "${course}".`);
+      case 'invalid':
+        return refuse(`The lesson was not saved. ${result.message}`);
+      case 'ok': {
+        const state = (await courseReview(app.db, user.id, course))?.lessons.find((l) => l.slug === lesson)?.state;
+        return done({ course, lesson, state, review: reviewUrl(origin, course) });
+      }
+    }
+  },
+});
+
+const runSlopCheck = tokenTool({
+  name: 'run_slop_check',
+  description:
+    'Run the slop check on one lesson of a draft of yours. It judges every sentence, equation, and quiz item against the cited chunks. Call it once per lesson, then read the gate: it is open when no lesson has a blocker. Publishing happens only in the web UI.',
+  input: { course: CourseSlug, lesson: LessonSlug },
+  annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
+  async run({ course, lesson }, { app, user, now, origin }) {
+    const result = await checkDraftLesson(app.db, createJudge(createAiClient(app)), user.id, course, lesson, now);
+    if (result.kind === 'not-found') return refuse(`You have no lesson "${lesson}" in a course "${course}".`);
+    if (result.kind === 'judge-unavailable') return refuse(result.message);
+    const review = await courseReview(app.db, user.id, course);
+    if (!review) return refuse(`You have no course "${course}".`);
+    const checked = review.lessons.find((l) => l.slug === lesson);
+    return done({
+      course,
+      lesson: { slug: lesson, state: checked?.state, counts: checked?.counts ?? null },
+      gate: { open: review.gate.open, blockers: review.blockers },
+      remaining: review.lessons.filter((l) => l.state !== 'fresh').map((l) => ({ slug: l.slug, state: l.state })),
+      publishing: `Publishing happens only in the web UI: ${reviewUrl(origin, course)}`,
+    });
+  },
+});
+
 export const TOOLS: readonly ToolDef[] = [
   listCoursesTool,
   getCourse,
@@ -202,4 +282,7 @@ export const TOOLS: readonly ToolDef[] = [
   recordLessonComplete,
   recordQuizAttempt,
   addNote,
+  createDraftCourse,
+  updateDraftLesson,
+  runSlopCheck,
 ];
