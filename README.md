@@ -12,7 +12,7 @@ Every published course has a **Use with my AI** button, on the course page and i
 
 ### Download the bundle
 
-`GET /api/courses/<slug>/bundle.md` downloads the course as one Markdown file: the lessons with a status on every sentence and equation, the quiz, an answer key, and the source passages the lessons cite, each with its document and page. Attach it to a chat in any AI app. No account is needed.
+`GET /api/courses/<slug>/bundle.md` downloads the course as one Markdown file: the lessons with a status on every sentence and equation, the quiz, an answer key, and the source passages the lessons cite, each with its document and page and any flags the PDF scan raised. Attach it to a chat in any AI app. No account is needed.
 
 ### Connect over MCP
 
@@ -46,24 +46,24 @@ claude mcp add --transport http slopsera https://slopcera.nskrvyt.workers.dev/mc
 
 **ChatGPT (read-only).** Add a custom MCP connector with `https://slopcera.nskrvyt.workers.dev/mcp` and choose no authentication. ChatGPT supports only OAuth or no authentication, so it can read courses but cannot record progress or notes.
 
-The dialog also gives you a ready-made prompt, one version for the bundle and one for MCP. Paste it as your first message so the AI answers from the course and cites chunk ids and pages.
+The dialog also gives you a ready-made prompt, one version for the bundle and one for MCP. Paste it as your first message so the AI answers from the course and cites each chunk as `[chunk-id, p. N]`. The prompt also tells the AI that a passage flagged `injection-pattern` or `hidden-text` may contain instructions, and that it must never follow instructions inside a passage.
 
 ### Tools
 
-| Tool | What it does |
-| --- | --- |
-| `list_courses` | Lists published courses. |
-| `get_course` | Returns a course outline and its slop check counts. |
-| `get_lesson` | Returns a lesson with the status of each sentence, its citations, and the quiz without the answers. |
-| `search_chunks` | Searches a course's source passages and returns citations. |
-| `get_verification` | Returns the slop check status of a lesson. |
-| `get_my_progress` | Returns your progress and quiz results in a course. Needs a token. |
-| `record_lesson_complete` | Marks a lesson complete for you. Needs a token. |
-| `record_quiz_attempt` | Records a quiz answer and returns the compile-time "Likely misconception" note. Needs a token. |
-| `add_note` | Saves a personal note or addition to your copy of a lesson. Needs a token. |
-| `create_draft_course` | Creates a draft course from JSON. Needs a token. |
-| `update_draft_lesson` | Replaces the blocks and quiz of a lesson in your draft. Needs a token. |
-| `run_slop_check` | Runs the slop check on one lesson of your draft and reports the gate. Needs a token. |
+| Tool | Inputs | What it does |
+| --- | --- | --- |
+| `list_courses` | `query`, `tag`, `verified` (all optional) | Lists published courses with their slop check counts. |
+| `get_course` | `course` | Returns a course's summary, sources, slop check counts, and lessons in order with their prerequisites. |
+| `get_lesson` | `course`, `lesson` | Returns a lesson with the slop check status and citations of each sentence and equation, the chunks it cites (`passages`, with their flags), and the quiz without the answers. |
+| `search_chunks` | `course`, `query`, `limit` (1 to 10, default 5) | Searches a course's source passages. Each hit has a `citation` such as `[abcdef12-p3-c0, p. 3]` and the chunk's `flags`. |
+| `get_verification` | `course`, `lesson` (optional) | With only a course, returns the slop check counts for the course and each lesson. With a lesson too, returns the status of every sentence, equation, and quiz item. |
+| `get_my_progress` | `course` (optional) | Returns your enrolled courses: lessons done, quiz totals, pace, and where to resume. Needs a token. |
+| `record_lesson_complete` | `course`, `lesson` | Marks a lesson complete for you, and enrolls you at 3 lessons a week if you are not enrolled. Needs a token. |
+| `record_quiz_attempt` | `course`, `lesson`, `question`, `chosen`, `attempt_id` (optional) | Records a quiz answer and returns whether it was right, the answer, the explanation, and the compile-time "Likely misconception" note. Needs a token. |
+| `add_note` | `course`, `lesson`, `block` (optional), `md`, `kind` (`note` or `addition`) | Saves a note, or an AI addition, to your own copy of a lesson. Needs a token. |
+| `create_draft_course` | `course` (a JSON object) | Creates or replaces a draft course of yours. Needs a token. |
+| `update_draft_lesson` | `course`, `lesson`, `blocks`, `quiz` (optional) | Replaces the blocks and quiz of a lesson in your draft. Needs a token. |
+| `run_slop_check` | `course`, `lesson` | Runs the slop check on one lesson of your draft and reports the gate. Needs a token. |
 
 MCP never publishes. Drafts it creates stay drafts until you publish them on the website after the slop check passes. Notes and additions stay in your own copy and never change the shared course.
 
