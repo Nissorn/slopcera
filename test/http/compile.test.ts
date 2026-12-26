@@ -9,6 +9,7 @@ import { broken, defaultOutline, fakeCompile, hold, limited, reply } from '../fa
 import { fakeGoogle } from '../fakes/google';
 import { app, form, signIn } from '../support';
 import { draftCourse, importCourse } from './creator';
+import { userIdOf } from './learner';
 import { scan } from './page';
 
 const ORIGIN = 'http://example.com';
@@ -396,5 +397,57 @@ describe('the source a web compile builds from', () => {
       gate.release();
     }
     expect((await importCourse(supplier, theirs)).status, 'the stored source still matches what its creator sent').toBe(200);
+  });
+});
+
+describe('compiling at the daily slop check cap', () => {
+  const cap = appEnv(env).registry.limits.judgeRequestsPerCreatorPerDay;
+
+  async function creatorWithOneCheckLeft() {
+    const person = google.person();
+    const sid = await signIn(person);
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?3) INSERT INTO judge_call (user_id, day) SELECT ?1, ?2 FROM n`,
+    )
+      .bind(await userIdOf(person.sub), Math.floor(Date.now() / 86_400_000), cap - 1)
+      .run();
+    return sid;
+  }
+
+  it('pauses, says when the check can run again, and asks the judge nothing more', async () => {
+    await using wf = await introspectWorkflow(env.COMPILE_WF);
+    await wf.modifyAll(async (m) => m.disableRetryDelays());
+    const sid = await creatorWithOneCheckLeft();
+
+    const id = await startCompile(sid, await upload(sid));
+    await vi.waitFor(async () => expect((await jobView(sid, id)).status).toBe('paused'), { timeout: 5000 });
+
+    const message = `You have used today's ${cap} slop checks. Try again after 00:00 UTC.`;
+    expect(await jobView(sid, id)).toMatchObject({ error: message, step: { phase: 'check', done: 1, total: 2 } });
+    const page = await (await app(`/create/compiles/${id}`, { headers: { cookie: sid } })).text();
+    expect((await scan(page, '[data-note]')).map((n) => n.text)).toEqual([message.replace("'", '&#39;')]);
+    expect(models.callsFor('judge')).toHaveLength(1);
+  });
+
+  it('resumes on its own once the day resets, and finishes the check', async () => {
+    // The day turns while the job sleeps: every counted request becomes yesterday's.
+    await env.DB.prepare(
+      `CREATE TRIGGER next_utc_day AFTER UPDATE OF status ON compile_job WHEN NEW.status = 'paused' BEGIN UPDATE judge_call SET day = day - 1; END`,
+    ).run();
+    try {
+      await using wf = await fastWorkflow();
+      const sid = await creatorWithOneCheckLeft();
+
+      const id = await startCompile(sid, await upload(sid));
+      await (await wf.get())[0]!.waitForStatus('complete');
+
+      const job = await jobView(sid, id);
+      expect(job, job.error ?? '').toMatchObject({ status: 'ready', error: null });
+      expect(await lessonStates(sid, job.course!.slug)).toEqual({ downhill: 'fresh', 'step-size': 'fresh' });
+      expect(Object.keys(await recordedCalls(id)), 'the second check ran on the retry').toContain('check:step-size#1');
+      expect(models.callsFor('judge')).toHaveLength(2);
+    } finally {
+      await env.DB.prepare(`DROP TRIGGER next_utc_day`).run();
+    }
   });
 });

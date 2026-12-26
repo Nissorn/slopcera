@@ -156,17 +156,17 @@ export async function setCompileStep(db: D1Database, id: string, step: CompileSt
 export async function recordCompileCall(db: D1Database, id: string, stepName: string, call: CallRecord, now: number): Promise<void> {
   if (/["\\]/.test(stepName)) throw new Error(`step name ${stepName} cannot be a JSON path key`);
   await db
-    .prepare(`UPDATE compile_job SET calls_json = json_set(calls_json, ?2, json(?3)), status = 'running', updated_at = ?4 WHERE id = ?1 AND ${LIVE}`)
+    .prepare(`UPDATE compile_job SET calls_json = json_set(calls_json, ?2, json(?3)), status = 'running', error = NULL, updated_at = ?4 WHERE id = ?1 AND ${LIVE}`)
     .bind(id, `$."${stepName}"`, JSON.stringify(call), now)
     .run();
 }
 
-export async function pauseCompileJob(db: D1Database, id: string, now: number): Promise<void> {
-  await db.prepare(`UPDATE compile_job SET status = 'paused', updated_at = ?2 WHERE id = ?1 AND ${LIVE}`).bind(id, now).run();
+export async function pauseCompileJob(db: D1Database, id: string, now: number, note: string | null = null): Promise<void> {
+  await db.prepare(`UPDATE compile_job SET status = 'paused', error = ?2, updated_at = ?3 WHERE id = ?1 AND ${LIVE}`).bind(id, note, now).run();
 }
 
 export async function resumeCompileJob(db: D1Database, id: string, now: number): Promise<void> {
-  await db.prepare(`UPDATE compile_job SET status = 'running', updated_at = ?2 WHERE id = ?1 AND status = 'paused'`).bind(id, now).run();
+  await db.prepare(`UPDATE compile_job SET status = 'running', error = NULL, updated_at = ?2 WHERE id = ?1 AND status = 'paused'`).bind(id, now).run();
 }
 
 export async function attachCompileCourse(db: D1Database, id: string, courseId: string, now: number): Promise<void> {

@@ -19,6 +19,7 @@ import {
   storedSourceBySha,
 } from '~/store';
 import { parseDraftCourse } from '~/verify';
+import { meteredJudge } from '~/verify/metered-judge';
 import { type Attempt, STEP_RETRIES, modelStep } from './model-step';
 
 export interface RunContext {
@@ -98,11 +99,12 @@ async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput[
 }
 
 async function checkStep(ctx: RunContext, job: CompileJob, slug: string, lesson: LessonSlug, step: CompileStep) {
-  return modelStep(modelCtx(ctx, job, step), `check:${lesson}`, async (ai): Promise<Attempt<{ checked: boolean }>> => {
+  const meter = meteredJudge(ctx.app, job.owner);
+  return modelStep({ ...modelCtx(ctx, job, step), ai: meter.ai }, `check:${lesson}`, async (ai): Promise<Attempt<{ checked: boolean }>> => {
     const result = await checkDraftLesson(ctx.app.db, createJudge(ai), job.owner, slug, lesson, Date.now());
     if (result.kind === 'not-found') throw new NonRetryableError(`check:${lesson}: the lesson is not in the draft ${slug}.`);
     if (result.kind === 'checked') return { kind: 'ok', value: { checked: true } };
-    if (result.reason === 'rate-limited') return { kind: 'rate-limited' };
+    if (result.reason === 'rate-limited') return { kind: 'rate-limited', note: meter.refusal() };
     console.warn(`check:${lesson} left unchecked: ${result.message}`);
     return { kind: 'ok', value: { checked: false } };
   });

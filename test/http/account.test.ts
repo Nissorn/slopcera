@@ -92,6 +92,7 @@ describe('deleting an account', () => {
         .bind(`n-${user}`, user, lessonId(0), now),
       env.DB.prepare(`INSERT INTO explain_call (user_id, at, day) VALUES (?1, ?2, 0)`).bind(user, now),
       env.DB.prepare(`INSERT INTO source_doc (id, title, sha256, page_count, license, ingest, supplied_by) VALUES (?1, 'Mine', ?1, 1, 'CC0-1.0', 'hand-written', ?2)`).bind(`d-${user}`, user),
+      env.DB.prepare(`INSERT INTO judge_call (user_id, day) VALUES (?1, 0)`).bind(user),
       env.DB.prepare(`INSERT INTO flag (id, lesson_id, kind, note, reporter_user_id, created_at) VALUES (?1, ?2, 'other', 'typo', ?3, ?4)`).bind(`f-${user}`, lessonId(0), user, now),
       env.DB
         .prepare(`INSERT INTO compile_job (id, owner_user_id, kind, input_json, status, step_json, created_at, updated_at) VALUES (?1, ?2, 'course', '{}', 'running', '{"phase":"outline"}', ?3, ?3)`)
@@ -106,7 +107,7 @@ describe('deleting an account', () => {
     const user = await fillEveryTableAbout(person.sub, sid);
     const fks = await userFks();
     expect(fks.map((f) => f.tbl).sort(), 'the schema this test walks').toEqual(
-      ['compile_job', 'course', 'enrollment', 'explain_call', 'flag', 'mcp_token', 'personal_item', 'progress', 'quiz_attempt', 'session', 'source_doc'].sort(),
+      ['compile_job', 'course', 'enrollment', 'explain_call', 'flag', 'judge_call', 'mcp_token', 'personal_item', 'progress', 'quiz_attempt', 'session', 'source_doc'].sort(),
     );
 
     const res = await form('/account/delete', sid, { confirm: 'delete' });
