@@ -3,13 +3,13 @@ import { OptionId, chunkIndex, lessonRowId } from '~/domain';
 import { href } from '~/reader';
 import { PROGRESS_API, LEARNER_API } from '~/client/api';
 import byoProviders from '../../config/byo-providers.json';
-import { SEED_VERSION, seedCourses } from '../../seed';
+import { SEED_VERSION, seedCourse } from '../../seed';
 import { attr, page, scan } from './page';
 
 // An XML namespace names the SVG elements the icons are built from. The browser never requests it.
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-const [fixture] = seedCourses();
+const fixture = seedCourse('gradient-descent-primer');
 const slug = fixture!.meta.slug;
 const [first, second, third] = fixture!.lessons;
 const firstUrl = href(slug, first!.slug);

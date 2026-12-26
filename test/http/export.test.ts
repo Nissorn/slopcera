@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { type ChunkId, chunkIndex } from '~/domain';
-import { SEED_VERSION, seedCourses } from '../../seed';
+import { SEED_VERSION, seedCourse } from '../../seed';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { app, signIn } from '../support';
 import { mcpOk } from './mcp';
 import { DOC, P1, P2, SENTENCE, STEM, type DraftJson, accept, check, draftCourse, editBlock, importAs, importCourse, publish, publishCourse } from './creator';
 
-const [seed] = seedCourses();
+const seed = seedCourse('gradient-descent-primer');
 const slug = seed!.meta.slug;
 const bundle = (course: string, headers?: HeadersInit) => app(`/api/courses/${course}/bundle.md`, { headers });
 const lineStarting = (body: string, prefix: string) => body.split('\n').find((l) => l.startsWith(prefix));

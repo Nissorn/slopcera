@@ -1,0 +1,120 @@
+{
+  "slug": "stock-prices-geometric-brownian-motion",
+  "nonce": "seed-gbm-2",
+  "background": "cs",
+  "prerequisitesNote": "Basic probability, including the normal distribution, and introductory calculus. No finance knowledge is assumed.",
+  "source": {
+    "title": "Modeling stock price dynamics on the Ghana Stock Exchange: A Geometric Brownian Motion approach (Quayesam, Lotsi & Mettle, 2024)",
+    "url": "https://arxiv.org/abs/2403.13192",
+    "license": "CC-BY-4.0"
+  },
+  "edits": [
+    {
+      "lesson": "solving-the-gbm-model-and-deriving-expectations",
+      "title": "Solving the GBM Model for Log Returns"
+    },
+    {
+      "lesson": "solving-the-gbm-model-and-deriving-expectations",
+      "block": "exp-eq",
+      "drop": true
+    },
+    {
+      "lesson": "solving-the-gbm-model-and-deriving-expectations",
+      "block": "var-prose",
+      "drop": true
+    },
+    {
+      "lesson": "solving-the-gbm-model-and-deriving-expectations",
+      "block": "var-eq",
+      "drop": true
+    },
+    {
+      "lesson": "stochastic-differential-equations-and-itos-lemma",
+      "quiz": "q1",
+      "stem": "What does the parameter $\\sigma$ represent in the stock price stochastic differential equation?",
+      "explanation": "The text states that $\\sigma$ denotes the volatility of the stock price.",
+      "notes": {
+        "B": "Confusing volatility with the expected rate of return, which is represented by $\\mu$."
+      }
+    },
+    {
+      "lesson": "stochastic-differential-equations-and-itos-lemma",
+      "quiz": "q2",
+      "explanation": "The stock price process is given by the stochastic differential equation $dp = \\mu p dt + \\sigma p ds$.",
+      "options": {
+        "A": "$dp = \\mu p dt + \\sigma p ds$",
+        "B": "$dp = \\sigma p dt + \\mu p ds$",
+        "C": "$dG = \\mu p dt + \\sigma p ds$",
+        "D": "$dp = \\mu dt + \\sigma ds$"
+      }
+    },
+    {
+      "lesson": "solving-the-gbm-model-and-deriving-expectations",
+      "quiz": "q1",
+      "explanation": "Applying Itô's lemma with $G = \\ln p$ gives $d(\\ln p) = \\left( \\mu - \\frac{\\sigma^2}{2} \\right) dt + \\sigma ds$.",
+      "options": {
+        "A": "$d(\\ln p) = \\left( \\mu - \\frac{\\sigma^2}{2} \\right) dt + \\sigma ds$",
+        "B": "$d(\\ln p) = \\mu dt + \\sigma ds$",
+        "C": "$d(\\ln p) = \\left( \\mu + \\frac{\\sigma^2}{2} \\right) dt + \\sigma ds$",
+        "D": "$d(\\ln p) = \\mu dt - \\frac{\\sigma^2}{2} ds$"
+      },
+      "notes": {
+        "B": "The learner forgot to subtract the Itô's lemma adjustment term $\\frac{\\sigma^2}{2}$."
+      }
+    },
+    {
+      "lesson": "solving-the-gbm-model-and-deriving-expectations",
+      "quiz": "q2",
+      "stem": "How is the integrated log return $\\ln \\frac{p_{t+1}}{p_t}$ evaluated after integrating from $t$ to $t+1$?",
+      "explanation": "Integrating the terms from $t$ to $t+1$ gives $\\ln \\frac{p_{t+1}}{p_t} = \\left( \\mu - \\frac{\\sigma^2}{2} \\right) (t + 1 - t) + \\sigma(s_{(t+1)} - s_t)$.",
+      "options": {
+        "A": "$\\ln \\frac{p_{t+1}}{p_t} = \\mu (t + 1 - t) + \\sigma(s_{(t+1)} - s_t)$",
+        "B": "$\\ln \\frac{p_{t+1}}{p_t} = \\left( \\mu - \\frac{\\sigma^2}{2} \\right) (t + 1 - t) + \\sigma(s_{(t+1)} - s_t)$",
+        "C": "$\\ln \\frac{p_{t+1}}{p_t} = \\left( \\mu - \\frac{\\sigma^2}{2} \\right) (t + 1) + \\sigma s_{t+1}$",
+        "D": "$\\ln \\frac{p_{t+1}}{p_t} = \\int_{t}^{t+1} \\mu dt$"
+      },
+      "notes": {
+        "A": "The learner omitted the $\\frac{\\sigma^2}{2}$ term from the drift integration."
+      }
+    },
+    {
+      "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+      "quiz": "q1",
+      "stem": "Which method is used to estimate the unknown parameters $\\theta = (\\mu, \\sigma)$ in the Geometric Brownian Motion process?",
+      "explanation": "The text states that the unknown parameters $\\theta = (\\mu, \\sigma)$ are estimated using the method of Maximum Likelihood Estimation."
+    },
+    {
+      "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+      "quiz": "q2",
+      "stem": "In the log-likelihood function $L(\\theta) = \\sum_{t=1}^{N} \\ln (f_\\theta(R_t))$, what does $f_\\theta(R_t)$ represent?",
+      "explanation": "The term $f_\\theta(R_t)$ is defined as the probability density function (pdf) of the random variable $R_t$ given the parameters $\\theta$.",
+      "options": {
+        "A": "The cumulative distribution function of the random variable $R_t$",
+        "B": "The probability density function of the random variable $R_t$ given the parameters $\\theta$",
+        "C": "The variance of the log returns over time step $\\Delta t$"
+      }
+    },
+    {
+      "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+      "block": "intro-mle",
+      "text": "The unknown parameters $\\theta = (\\mu, \\sigma)$ in the process of the GBM are estimated by the method of Maximum Likelihood Estimation (MLE). After the independence and normality assumption have been satisfied, the log likelihood function is stated as follows."
+    },
+    {
+      "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+      "block": "pdf-explanation",
+      "text": "Here $f_\\theta(R_t)$ represents the probability density function (pdf) of the random variable $R_t$ given the parameters $\\theta$."
+    },
+    {
+      "lesson": "statistical-testing-for-gbm-assumptions",
+      "quiz": "q1",
+      "notes": {
+        "B": "Thinking the p-values are above the 0.05 threshold, so a unit root remains."
+      }
+    }
+  ],
+  "accept": [],
+  "dropLessons": [
+    "introduction-to-stock-price-dynamics-and-gbm",
+    "forecasting-and-evaluating-model-accuracy"
+  ]
+}

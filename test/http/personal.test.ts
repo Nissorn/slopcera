@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type PersonalItem, type VerifiedCourse, lessonRowId } from '~/domain';
 import { courseStatements, runStatements } from '~/store';
-import { SEED_PUBLISHED_AT, seedCourses } from '../../seed';
+import { SEED_PUBLISHED_AT, seedCourse } from '../../seed';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { STEM, get, html, importAs, lessonStates, publishCourse } from './creator';
@@ -122,7 +122,7 @@ describe('personal items', () => {
 
 describe('items across versions', () => {
   const SLUG = 'personal-versions';
-  const [base] = seedCourses();
+  const base = seedCourse('gradient-descent-primer');
   const lesson = (slug: string) => base!.lessons.find((l) => l.slug === slug)!;
   const verdicts = (slug: string) => base!.verification.lessons.find((l) => l.lesson === slug)!;
 
@@ -251,7 +251,7 @@ describe('suggesting an item to the creator', () => {
 
   it('leaves the lesson text and the check state of the course unchanged', async () => {
     const { creator, learner, item } = await setup('suggest-readonly');
-    const rows = () => env.DB.prepare(`SELECT blocks_json FROM lesson WHERE course_id = 'suggest-readonly' ORDER BY id`).all();
+    const rows = () => env.DB.prepare(`SELECT blocks_json FROM lesson WHERE course_id = 'suggest-readonly' ORDER BY id`).all().then((r) => r.results);
     const before = await rows();
     await suggest(learner, item.id, { suggest: true });
     await decide(creator, 'suggest-readonly', item.id, 'used');

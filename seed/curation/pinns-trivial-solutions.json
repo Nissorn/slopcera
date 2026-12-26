@@ -1,0 +1,53 @@
+{
+  "slug": "pinns-trivial-solutions",
+  "nonce": "seed-pinns-1",
+  "background": "cs",
+  "prerequisitesNote": "Comfort with training a neural network by gradient descent. Introductory calculus and differential equations help.",
+  "source": {
+    "title": "How to Avoid Trivial Solutions in Physics-Informed Neural Networks (Leiteritz & Pflüger, 2021)",
+    "url": "https://arxiv.org/abs/2112.05620",
+    "license": "CC-BY-SA-4.0"
+  },
+  "edits": [
+    {
+      "lesson": "introduction-to-pinns",
+      "block": "total-loss-prose",
+      "text": "The physical loss term is added to the MSE loss function. The result is a physics-informed loss.",
+      "cites": ["9e11170f-p3-c0"]
+    },
+    {
+      "lesson": "introduction-to-pinns",
+      "quiz": "q2",
+      "stem": "In the formulation of a PINN, what is substituted by the neural network prediction $\\Phi(x; \\theta)$?",
+      "explanation": "PINNs substitute the solution $u$ with the network prediction $\\Phi(x; \\theta)$, then evaluate the differential operator on it using automatic differentiation."
+    },
+    {
+      "lesson": "penalizing-physical-loss-gradients",
+      "block": "total-loss-def",
+      "text": "This penalty term is added to the overall loss. We expect that penalizing spikes in the physical loss makes predictions much less likely to adopt the trivial solution. Adding the penalty term to the overall loss function gives the total loss in the equation below.",
+      "cites": ["9e11170f-p3-c6", "9e11170f-p4-c6", "9e11170f-p4-c7"]
+    },
+    {
+      "lesson": "penalizing-physical-loss-gradients",
+      "block": "training-improvement",
+      "text": "Training the model with this loss function and the same 32 collocation points gives a significant improvement. The physical loss is clearly smoothed out by penalizing the maximum of its gradient, so the prediction no longer degenerates and jumps to the trivial solution as it did before."
+    },
+    {
+      "lesson": "penalizing-physical-loss-gradients",
+      "quiz": "q2",
+      "explanation": "The gradient penalty is the maximum of the gradient of the physical loss, $\\ell_{pgrad} = \\max \\nabla \\ell_p (x; \\theta)$.",
+      "options": {
+        "A": "$\\ell_{pgrad} = \\max \\nabla \\ell_p (x; \\theta)$",
+        "B": "$\\ell_{pgrad} = \\sum \\nabla \\ell_p (x; \\theta)$",
+        "C": "$\\ell_{pgrad} = \\min \\nabla \\ell_p (x; \\theta)$",
+        "D": "$\\ell_{pgrad} = \\int \\nabla \\ell_p (x; \\theta) dx$"
+      }
+    },
+    {
+      "lesson": "regular-grid-sampling",
+      "block": "success-ratio",
+      "text": "We can define the portion $\\rho$ of successful runs as those with an MSE below 0.01, for both regular grid and random sampling. For regular grid sampling, the ratio reaches 1 much earlier than for the random sampling approach, which demonstrates the robustness of the prediction under limited computational resources."
+    }
+  ],
+  "accept": []
+}

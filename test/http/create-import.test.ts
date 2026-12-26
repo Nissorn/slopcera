@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 import { fakeGoogle } from '../fakes/google';
 import { app, signIn } from '../support';
 import { draftCourse, get, importCourse } from './creator';
@@ -77,7 +77,7 @@ describe('importing a course as JSON', () => {
   });
 
   it("refuses a seed course's slug and another creator's slug at meta.slug", async () => {
-    const seedSlug = seedCourses()[0]!.meta.slug;
+    const seedSlug = seedCourse('gradient-descent-primer').meta.slug;
     const seed = await importCourse(await creator(), draftCourse(seedSlug));
     expect(seed.status).toBe(409);
     expect((await seed.json<{ errors: { path: string }[] }>()).errors[0]!.path).toBe('meta.slug');
@@ -98,7 +98,7 @@ describe('importing a course as JSON', () => {
   });
 
   it('refuses a stored source doc whose chunks differ, at the chunk that differs', async () => {
-    const seedDoc = structuredClone(seedCourses()[0]!.sources[0]!);
+    const seedDoc = structuredClone(seedCourse('gradient-descent-primer').sources[0]!);
     seedDoc.chunks[1]!.md = 'A different passage.';
     const course = { ...draftCourse('changed-doc'), sources: [seedDoc] } as Record<string, any>;
     for (const l of course.lessons) {
@@ -116,7 +116,7 @@ describe('importing a course as JSON', () => {
     ['pageCount', (d: Record<string, any>) => (d.pageCount += 1)],
     ['macros', (d: Record<string, any>) => (d.macros = { ...d.macros, '\\RR': '\\mathbb{R}' })],
   ])('refuses a stored source doc whose %s differs, at that field', async (field, edit) => {
-    const seedDoc = structuredClone(seedCourses()[0]!.sources[0]!) as Record<string, any>;
+    const seedDoc = structuredClone(seedCourse('gradient-descent-primer').sources[0]!) as Record<string, any>;
     edit(seedDoc);
     const course = { ...draftCourse(`changed-${field.toLowerCase()}`), sources: [seedDoc] } as Record<string, any>;
     for (const l of course.lessons) {

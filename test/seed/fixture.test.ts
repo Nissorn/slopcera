@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { VerifiedCourse, chunkIndex, splitSentences, summarize } from '~/domain';
-import { seedCourses } from '../../seed';
+import { seedCourse, seedCourses } from '../../seed';
 
-const [fixture] = seedCourses();
+const fixture = seedCourse('gradient-descent-primer');
 
 describe('seed fixture', () => {
   it('parses as a verified course', () => {
-    expect(seedCourses()).toHaveLength(1);
+    expect(seedCourses().map((c) => c.meta.slug)).toContain('gradient-descent-primer');
     expect(fixture?.meta.slug).toBe('gradient-descent-primer');
   });
 

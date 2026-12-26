@@ -21,6 +21,12 @@ export function seedCourses(): readonly VerifiedCourse[] {
   return cache;
 }
 
+export function seedCourse(slug: string): VerifiedCourse {
+  const course = seedCourses().find((c) => c.meta.slug === slug);
+  if (!course) throw new Error(`no seed course ${slug}`);
+  return course;
+}
+
 export const SEED_VERSION = 1;
 export const SEED_PUBLISHED_AT = Date.UTC(2026, 11, 23);
 

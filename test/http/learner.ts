@@ -1,10 +1,10 @@
 import { env } from 'cloudflare:workers';
 import { lessonRowId } from '~/domain';
 import { type CourseView, type LearnerSnapshot, href } from '~/reader';
-import { SEED_VERSION, seedCourses } from '../../seed';
+import { SEED_VERSION, seedCourse } from '../../seed';
 import { app, form, json } from '../support';
 
-export const course = seedCourses()[0]!;
+export const course = seedCourse('gradient-descent-primer');
 export const slug = course.meta.slug;
 export const lessons = course.lessons;
 export const lessonUrl = (n: number, block?: string) => href(slug, lessons[n]!.slug, block as never);

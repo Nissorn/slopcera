@@ -1,11 +1,11 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 import { fakeGoogle } from '../fakes/google';
 import { app, form, setCookies, signIn } from '../support';
 import { page } from './page';
 
-const [fixture] = seedCourses();
+const fixture = seedCourse('gradient-descent-primer');
 const slug = fixture!.meta.slug;
 
 afterEach(() => vi.unstubAllGlobals());
