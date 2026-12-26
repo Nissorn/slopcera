@@ -28,12 +28,16 @@ const LabelsFile = z.object({ labels: z.record(z.string(), ClaimLabel) });
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
-const option = (name: string) => args[args.indexOf(`--${name}`) + 1];
+const option = (name: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
 const dir = option('dir') ?? 'eval';
 const size = Number(option('size') ?? SAMPLE_SIZE);
-const optionValues = new Set(['--dir', '--size'].flatMap((o) => (args.includes(o) ? [option(o.slice(2))] : [])));
+const optionValues = new Set(['--dir', '--size', '--labeller'].flatMap((o) => option(o.slice(2)) ?? []));
 const wanted = args.filter((a) => !a.startsWith('--') && !optionValues.has(a));
-const [sampleFile, labelsFile] = [`${dir}/sample.json`, `${dir}/labels.json`];
+// A model's labels live in their own files, so they can never pass for a person's.
+const labeller = args.includes('--labeller') ? option('labeller') : undefined;
+if (labeller && !flag('report')) die('--labeller only reports on labels-ai.json. Add --report');
+const [sampleFile, labelsFile] = [`${dir}/sample.json`, `${dir}/${labeller ? 'labels-ai' : 'labels'}.json`];
+const reportName = labeller ? 'ai-agreement' : 'label-agreement';
 
 const seeds = seedCourses();
 const real = seeds.filter((c) => c.meta.slug !== FIXTURE);
@@ -117,9 +121,9 @@ async function report(sample: SampleItem[], labels: Labels) {
   const judged = await decision2(sample);
   // The fallback model is a free one that is often rate-limited. It must not cost the Decision 2 number.
   const compared = await fallback(sample).catch((e: unknown) => ({ unavailable: e instanceof Error ? e.message : String(e) }));
-  const r = labelReport({ sample, labels, mutatedIds, models: { decision2: judged, fallback: compared } });
-  write(`${dir}/results/label-agreement.json`, r);
-  writeFileSync(`${dir}/results/label-agreement.md`, formatLabelReport(r));
+  const r = labelReport({ sample, labels, mutatedIds, labeller, models: { decision2: judged, fallback: compared } });
+  write(`${dir}/results/${reportName}.json`, r);
+  writeFileSync(`${dir}/results/${reportName}.md`, formatLabelReport(r));
   console.log(formatLabelReport(r));
 }
 

@@ -197,8 +197,12 @@ export interface Unavailable {
 export interface LabelReport {
   date: string;
   n: number;
+  /** Set when a model wrote the labels. Null means a person did. */
+  labeller: string | null;
   handCounts: Record<ClaimLabel, number>;
   mutatedClaims: number;
+  /** Altered claims the labeller accepted. Each one is a labelling miss. */
+  mutatedSupported: number;
   models: { decision2: Agreement; fallback: Agreement | Unavailable };
   /** Claims one model matched and the other did not. Null without fallback verdicts. */
   pairwise: { onlyDecision2: number; onlyFallback: number } | null;
@@ -209,6 +213,7 @@ export function labelReport(input: {
   labels: Labels;
   mutatedIds: ReadonlySet<string>;
   models: { decision2: ModelVerdicts; fallback: ModelVerdicts | Unavailable };
+  labeller?: string;
   date?: Date;
 }): LabelReport {
   const score = (verdicts: ModelVerdicts) => agreement({ sample: input.sample, labels: input.labels, mutatedIds: input.mutatedIds, verdicts });
@@ -221,8 +226,10 @@ export function labelReport(input: {
   return {
     date: (input.date ?? new Date()).toISOString(),
     n: input.sample.length,
+    labeller: input.labeller ?? null,
     handCounts,
     mutatedClaims: input.sample.filter((i) => input.mutatedIds.has(i.id)).length,
+    mutatedSupported: input.sample.filter((i) => input.mutatedIds.has(i.id) && input.labels[i.id] === 'supported').length,
     models: { decision2: d2, fallback: fb },
     pairwise:
       'unavailable' in fb
@@ -240,7 +247,7 @@ export function formatLabelReport(r: LabelReport): string {
   const row = (name: string, a: Agreement) =>
     `| ${name} | ${a.model} | ${a.agree}/${a.n} (${pct(a.rate)}) | ${pct(a.ci95[0])} to ${pct(a.ci95[1])} | ${a.flagAgree}/${a.n} | ${a.byOrigin.real.agree}/${a.byOrigin.real.n} | ${a.byOrigin.mutated.agree}/${a.byOrigin.mutated.n} |`;
   const matrix = (a: Agreement) => [
-    `Hand label (rows) against ${a.model} (columns):`,
+    `${r.labeller ? 'AI label' : 'Hand label'} (rows) against ${a.model} (columns):`,
     '',
     `| | ${LABELS.join(' | ')} |`,
     `| --- | ${LABELS.map(() => '---:').join(' | ')} |`,
@@ -249,26 +256,31 @@ export function formatLabelReport(r: LabelReport): string {
   const { decision2 } = r.models;
   const fallback = 'unavailable' in r.models.fallback ? null : r.models.fallback;
   const judges = fallback ? [decision2, fallback] : [decision2];
+  const ref = r.labeller ? 'AI label' : 'hand label';
+  const Ref = r.labeller ? 'AI label' : 'Hand label';
+  const caught = decision2.byOrigin.mutated.n - r.mutatedSupported;
   return [
-    '# Judge agreement with hand labels',
+    `# Judge agreement with ${ref}s`,
     '',
-    `Date: ${r.date}. ${r.n} claims, ${r.mutatedClaims} of them mutated. Hand labels: ${LABELS.map((l) => `${r.handCounts[l]} ${l}`).join(', ')}.`,
+    `Date: ${r.date}. ${r.n} claims, ${r.mutatedClaims} of them mutated. ${Ref}s: ${LABELS.map((l) => `${r.handCounts[l]} ${l}`).join(', ')}.`,
     '',
-    '| Judge | Model | Agrees with hand label | 95% interval | Agrees on flagged or not | Real claims | Mutated claims |',
+    `| Judge | Model | Agrees with ${ref} | 95% interval | Agrees on flagged or not | Real claims | Mutated claims |`,
     '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
     row('Decision 2 (judge step)', decision2),
     ...(fallback ? [row('Fallback step', fallback)] : []),
     '',
     'unavailable' in r.models.fallback
       ? `Fallback step: not measured. Reason: ${r.models.fallback.unavailable}`
-      : `Decision 2 matched the hand label where the fallback model did not on ${r.pairwise!.onlyDecision2} claims. The fallback model matched where Decision 2 did not on ${r.pairwise!.onlyFallback}.`,
+      : `Decision 2 matched the ${ref} where the fallback model did not on ${r.pairwise!.onlyDecision2} claims. The fallback model matched where Decision 2 did not on ${r.pairwise!.onlyFallback}.`,
     '',
     ...judges.flatMap((a) => [...matrix(a), '']),
-    'Disagreements with the hand label:',
+    `Disagreements with the ${ref}:`,
     '',
-    ...judges.flatMap((a) => a.disagreements.map((d) => `- ${a.model}: ${d.id}, hand ${d.hand}, model ${d.model}`)),
+    ...judges.flatMap((a) => a.disagreements.map((d) => `- ${a.model}: ${d.id}, ${r.labeller ? 'AI label' : 'hand'} ${d.hand}, model ${d.model}`)),
     '',
-    'Read with care. 30 claims make a wide interval, so a gap of a few claims between two models is not a difference. The labellers wrote the mutations, and the same people label the claims. Decision 2 is a Google model, so is the generator, and the mutated third of the sample is written by humans to break the claim, which makes it easier than errors a model makes on its own.',
+    r.labeller
+      ? `The labels come from ${r.labeller}, not from a person. ${r.labeller} rejected ${caught} of the ${decision2.byOrigin.mutated.n} altered claims. Agreement between two models shows that they read the passages alike, not that either is right. 30 claims make a wide interval. The altered claims were written to break the originals, which makes them easier than errors a model makes on its own.`
+      : 'Read with care. 30 claims make a wide interval, so a gap of a few claims between two models is not a difference. The labellers wrote the mutations, and the same people label the claims. Decision 2 is a Google model, so is the generator, and the mutated third of the sample is written by humans to break the claim, which makes it easier than errors a model makes on its own.',
     '',
   ].join('\n');
 }

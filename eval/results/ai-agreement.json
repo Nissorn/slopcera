@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-26T08:36:04.277Z",
+  "n": 30,
+  "labeller": "Claude Sonnet 5.5",
+  "handCounts": {
+    "supported": 20,
+    "unsupported": 0,
+    "contradicted": 10
+  },
+  "mutatedClaims": 10,
+  "mutatedSupported": 0,
+  "models": {
+    "decision2": {
+      "model": "google-ai-studio/gemini-decision-2",
+      "n": 30,
+      "agree": 30,
+      "rate": 1,
+      "ci95": [
+        0.8864829086095221,
+        1
+      ],
+      "flagAgree": 30,
+      "byOrigin": {
+        "real": {
+          "n": 20,
+          "agree": 20
+        },
+        "mutated": {
+          "n": 10,
+          "agree": 10
+        }
+      },
+      "confusion": {
+        "supported": {
+          "supported": 20,
+          "unsupported": 0,
+          "contradicted": 0
+        },
+        "unsupported": {
+          "supported": 0,
+          "unsupported": 0,
+          "contradicted": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "unsupported": 0,
+          "contradicted": 10
+        }
+      },
+      "disagreements": [],
+      "matched": [
+        "pinns-trivial-solutions/introduction-to-pinns/eq-total-loss#eq",
+        "pinns-trivial-solutions/the-trivial-solution-problem/harmonic-ode#eq",
+        "pinns-trivial-solutions/regular-grid-sampling/study-details#s0",
+        "pinns-trivial-solutions/introduction-to-pinns/mse-loss-prose#s0",
+        "pinns-trivial-solutions/the-trivial-solution-problem/instability-cause#s0",
+        "pinns-trivial-solutions/introduction-to-pinns/eq-composition#eq",
+        "stock-prices-geometric-brownian-motion/stochastic-differential-equations-and-itos-lemma/model-spec#s0",
+        "pinns-trivial-solutions/penalizing-physical-loss-gradients/total-loss-def#s0",
+        "pinns-trivial-solutions/regular-grid-sampling/success-ratio#s0",
+        "stock-prices-geometric-brownian-motion/stochastic-differential-equations-and-itos-lemma/model-spec#s2",
+        "stock-prices-geometric-brownian-motion/maximum-likelihood-estimation-for-gbm-parameters/parameters-meaning#s0",
+        "pinns-trivial-solutions/penalizing-physical-loss-gradients/training-improvement#s0",
+        "pinns-trivial-solutions/the-trivial-solution-problem/instability-cause#s2",
+        "pinns-trivial-solutions/regular-grid-sampling/conclusion-sampling#s0",
+        "pinns-trivial-solutions/penalizing-physical-loss-gradients/total-loss-def#s1",
+        "stock-prices-geometric-brownian-motion/statistical-testing-for-gbm-assumptions/intro-stationarity#s0",
+        "pinns-trivial-solutions/regular-grid-sampling/success-ratio#s1",
+        "pinns-trivial-solutions/introduction-to-pinns/intro-pinns#s0",
+        "pinns-trivial-solutions/introduction-to-pinns/pde-formulation#s0",
+        "pinns-trivial-solutions/the-trivial-solution-problem/trivial-intro#s1",
+        "pinns-trivial-solutions/regular-grid-sampling/study-details#s1",
+        "pinns-trivial-solutions/the-trivial-solution-problem/trivial-intro#s2",
+        "stock-prices-geometric-brownian-motion/log-returns-and-empirical-data-exploration/intro-methodology#s0",
+        "pinns-trivial-solutions/the-trivial-solution-problem/optimizer-behavior#s0",
+        "stock-prices-geometric-brownian-motion/maximum-likelihood-estimation-for-gbm-parameters/pdf-explanation#s0",
+        "pinns-trivial-solutions/regular-grid-sampling/conclusion-sampling#s1",
+        "stock-prices-geometric-brownian-motion/log-returns-and-empirical-data-exploration/independence-tests#s1",
+        "stock-prices-geometric-brownian-motion/statistical-testing-for-gbm-assumptions/independence-hurst#s0",
+        "stock-prices-geometric-brownian-motion/statistical-testing-for-gbm-assumptions/independence-hurst#s1",
+        "stock-prices-geometric-brownian-motion/statistical-testing-for-gbm-assumptions/normality-tests#s0"
+      ]
+    },
+    "fallback": {
+      "unavailable": "the fallback model returned rate-limited. The free model is often overloaded upstream, and OpenRouter free allows 50 requests a day. Answered batches are cached, so rerun with --report later"
+    }
+  },
+  "pairwise": null
+}
