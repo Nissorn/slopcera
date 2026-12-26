@@ -158,6 +158,25 @@ The dialog also gives you a ready-made prompt, one version for the bundle and on
 
 MCP never publishes. Drafts it creates stay drafts until you publish them on the website after the slop check passes. Notes and additions stay in your own copy and never change the shared course.
 
+## Make a lesson video
+
+The `slopsera-vid` skill in [`skills/slopsera-vid/`](skills/slopsera-vid/SKILL.md) lets your agent make a video for one published lesson. The narration and the screen use only supported sentences and passed equations. The video renders on your machine, and you upload it to your own YouTube channel.
+
+It runs on an Apple Silicon Mac with Node 22 or newer. Install it once:
+
+```sh
+brew install ffmpeg
+git clone https://github.com/Nissorn/slopcera.git
+cd slopcera/skills/slopsera-vid
+npm ci
+npx playwright-core install chromium-headless-shell
+node scripts/doctor.mjs
+```
+
+The last command says what is still missing. Then link the folder into your agent's skills folder, for Claude Code `ln -s "$PWD" ~/.claude/skills/slopsera-vid`, and ask: "Make a video for the lesson at `<lesson address>`."
+
+The renderer cannot draw every LaTeX command, for example `\left`, `\sqrt`, and `\mathcal`. It names each equation it leaves out.
+
 ## Development setup
 
 All development tools run inside a Docker container in [OrbStack](https://orbstack.dev). Node, npm, wrangler, `node_modules`, the npm cache, and your Cloudflare login live in the container and its volumes. Nothing is installed on your Mac, so you can delete everything when you finish and clone again later.
