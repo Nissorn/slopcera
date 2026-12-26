@@ -35,7 +35,7 @@ These rules hold across every ticket. The spec explains why.
 Node, npm, and wrangler run only inside the OrbStack container, never on the Mac. Edit files on the Mac as usual; the repo is mounted at `/app`. This container-only rule is for developing this repo: the skills under `skills/` run on the creator's own machine.
 
 - Run every Node command through `./dev run`, for example `./dev run npm install` or `./dev run npm test`. `./dev sh` opens a shell.
-- In a git worktree under `.worktrees/`, run `docker exec -w /app/.worktrees/<name> slopcera-dev-1 <command>`. `./dev` there remounts the one shared container onto the worktree.
+- In a git worktree, use that worktree's `./dev`. Keep worktrees under `.worktrees/`, where the one shared container can see them.
 - `npm run demo` serves a local site on port 8787 with no API keys, seeds it, and prints a `sid=` cookie that signs you in as a creator. Model calls answer from saved outputs, so a new slop check does not run.
 - `node_modules`, `.wrangler`, the npm cache, and the wrangler login live in Docker volumes. Do not install anything globally on the Mac.
 - Bind dev servers to all interfaces so the Mac browser can reach them: `astro dev --host 0.0.0.0 --port 4321`, `astro preview --host 0.0.0.0 --port 8787`. To expose a new port, add it to `compose.yaml`.
