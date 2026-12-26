@@ -15,6 +15,7 @@
     "cpu:latex": "vite-node -c scripts/vite.config.ts scripts/cpu-latex.ts",
     "fixtures:pdfs": "vite-node -c scripts/vite.config.ts scripts/make-fixture-pdfs.ts",
     "scan:pdf": "vite-node -c scripts/vite.config.ts scripts/scan-pdf.ts --",
+    "record:planted": "vite-node -c scripts/vite.config.ts scripts/record-planted.ts",
     "seed:sql": "mkdir -p .generated && vite-node -c scripts/vite.config.ts scripts/seed-sql.ts > .generated/seed.sql",
     "db:local": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 --local && cf d1 raw $npm_package_config_d1 --local --sql \"$(cat .generated/seed.sql)\" > /dev/null",
     "test": "astro build && vitest run",

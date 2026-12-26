@@ -1,0 +1,8 @@
+{
+  "course": "gradient-descent-primer",
+  "lesson": "momentum",
+  "edits": [
+    { "block": "idea", "text": "Momentum keeps a running velocity $v_k$ that accumulates past gradients. The point moves first, and then the velocity is updated. Steps along a steady direction grow, while steps that keep flipping sign partly cancel." },
+    { "block": "update", "text": "v_{k+1} = \\beta v_k - \\nabla f(x_k), \\qquad x_{k+1} = x_k + \\eta v_{k+1}" }
+  ]
+}
