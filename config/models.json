@@ -1,8 +1,8 @@
 {
   "gateway": {
     "baseUrl": "https://gateway.ai.cloudflare.com/v1",
-    "accountId": "replace-with-cloudflare-account-id",
-    "gatewayId": "slopsera"
+    "accountId": "5815c60076dc79b4ff0e96007d31a456",
+    "gatewayId": "slopcera"
   },
   "providers": {
     "gemini": { "gatewayProvider": "google-ai-studio", "adapter": "compat", "keySecret": "GEMINI_API_KEY" },
@@ -12,9 +12,9 @@
   },
   "steps": {
     "ocr": { "provider": "gemini-pdf", "model": "gemini-3.5-flash-lite", "onRateLimit": "fail" },
-    "outline": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
-    "lesson": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
-    "quiz": { "provider": "gemini", "model": "gemini-3.8-flash", "onRateLimit": "fallback" },
+    "outline": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
+    "lesson": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
+    "quiz": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
     "judge": { "provider": "gemini-decisions", "model": "gemini-decision-2", "onRateLimit": "fail" },
     "explainer": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
     "fallback": { "provider": "openrouter", "model": "z-ai/glm-5.3:free", "onRateLimit": "fail" }

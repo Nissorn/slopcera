@@ -120,6 +120,8 @@ export function nodeAi(recordFile: string, bucket: Pick<R2Bucket, 'get'> = { get
     DB: recordedDb(recordFile, touched),
     BUCKET: bucket,
     DEMO_MODE: 'false',
+    // These scripts call the providers directly, which must not receive the gateway token.
+    AI_GATEWAY_TOKEN: '',
     MODEL_REGISTRY: { ...models, steps, gateway: { baseUrl: GATEWAY, accountId: 'direct', gatewayId: 'direct' } },
   });
   return { ai: createAiClient(app, directFetch), app, touched };

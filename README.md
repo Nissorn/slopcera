@@ -27,7 +27,7 @@ One Cloudflare Worker serves an Astro app, its API, and the MCP server.
 
 `config/models.json` names the model for each step. Gemini generates and explains, Gemini Decision 2 is the judge, and OpenRouter `z-ai/glm-5.3:free` is the fallback when a Gemini call is rate-limited.
 
-**Before live AI works on a deployment,** create an AI Gateway in the Cloudflare dashboard and put your account ID and gateway ID in `config/models.json`. The committed account ID is a placeholder. The seeded courses and the demo do not need it.
+**Live AI needs an AI Gateway.** `config/models.json` holds the account ID and gateway ID of this project's deployment, so replace them in your own. A new gateway requires a token on every request: open the gateway's **Settings**, click **Create token for this gateway**, and set it as the `AI_GATEWAY_TOKEN` secret. The seeded courses and the demo need none of this.
 
 ## Seeded courses
 
@@ -253,6 +253,7 @@ GOOGLE_CLIENT_ID=...       # ticket #3
 GOOGLE_CLIENT_SECRET=...   # ticket #3
 GEMINI_API_KEY=...         # ticket #4
 OPENROUTER_API_KEY=...     # ticket #5
+AI_GATEWAY_TOKEN=...       # live AI through AI Gateway
 ```
 
 Deployed secrets go to Cloudflare with `./dev run npx wrangler secret put <NAME> --name slopcera`.
@@ -308,7 +309,7 @@ The demo build is made in Vite mode `demo`, so the Worker reads `.dev.vars.demo`
 
 `npm run test:e2e` runs these steps.
 
-**On the deployed site.** The deploy job builds with `DEMO_MODE=true`, so live compile and new explanations answer that they are not available. To turn live AI on, create the AI Gateway described in [Architecture](#architecture), then set the repository variable `DEMO_MODE` to `false`. By hand, run `./dev run sh -c 'DEMO_MODE=true npm run build'` before `npm run deploy`.
+**On the deployed site.** The deploy job builds with `DEMO_MODE=true` unless the repository variable `DEMO_MODE` is `false`. This repository sets it to `false`, so the deployed site compiles and explains with live models, and the seeded courses still answer from their saved outputs first. Live AI needs the gateway described in [Architecture](#architecture). By hand, run `./dev run sh -c 'DEMO_MODE=true npm run build'` before `npm run deploy`.
 
 To give yourself the planted-error draft on the deployed site, sign in there with Google once, then run this with your Cloudflare token in `.env`:
 
