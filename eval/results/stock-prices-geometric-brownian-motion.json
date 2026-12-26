@@ -1,0 +1,440 @@
+{
+  "course": "stock-prices-geometric-brownian-motion",
+  "date": "2026-12-26T06:54:50.286Z",
+  "verifierVersion": "verify-v1",
+  "judgePromptVersion": "judge-v1",
+  "judgeModels": [
+    "google-ai-studio/gemini-decision-2"
+  ],
+  "outcomes": [
+    {
+      "id": "eq-return-ratio-inverted",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "log-returns-and-empirical-data-exploration",
+        "block": "eq-log-return"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-sde-volatility-term",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "stochastic-differential-equations-and-itos-lemma",
+        "block": "sde-eq"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-drift-sign",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "solving-the-gbm-model-and-deriving-expectations",
+        "block": "log-eq"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-integral-limit",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "solving-the-gbm-model-and-deriving-expectations",
+        "block": "int-eq"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-solved-interval",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "solving-the-gbm-model-and-deriving-expectations",
+        "block": "solved-eq"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-likelihood-product",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+        "block": "log-likelihood-func"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-pdf-variance",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+        "block": "pdf-formula"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-equity-count",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "log-returns-and-empirical-data-exploration",
+        "block": "intro-methodology",
+        "claimId": "intro-methodology#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-time-multiplicative",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "log-returns-and-empirical-data-exploration",
+        "block": "intro-methodology",
+        "claimId": "intro-methodology#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-adf-swapped",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "log-returns-and-empirical-data-exploration",
+        "block": "data-exploration-steps",
+        "claimId": "data-exploration-steps#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-mu-sigma-swapped",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "stochastic-differential-equations-and-itos-lemma",
+        "block": "model-spec",
+        "claimId": "model-spec#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-mle-assumption",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+        "block": "intro-mle",
+        "claimId": "intro-mle#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-drift-plus-half",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+        "block": "parameters-meaning",
+        "claimId": "parameters-meaning#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-reject-accept",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "statistical-testing-for-gbm-assumptions",
+        "block": "intro-stationarity",
+        "claimId": "intro-stationarity#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-monthly-pvalue",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "statistical-testing-for-gbm-assumptions",
+        "block": "normality-tests",
+        "claimId": "normality-tests#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-hurst-below",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "statistical-testing-for-gbm-assumptions",
+        "block": "independence-hurst",
+        "claimId": "independence-hurst#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-log-returns-why",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "log-returns-and-empirical-data-exploration",
+        "quiz": "q1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-sde-equation",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "stochastic-differential-equations-and-itos-lemma",
+        "quiz": "q2"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-drift-plus",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "solving-the-gbm-model-and-deriving-expectations",
+        "quiz": "q1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-pdf-meaning",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+        "quiz": "q2"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered B"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-normality-swapped",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "statistical-testing-for-gbm-assumptions",
+        "quiz": "q2"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered B"
+      ],
+      "flaggedInBaseline": false
+    }
+  ],
+  "falseAlarms": [],
+  "baselineFlags": [],
+  "summary": {
+    "items": 42,
+    "planted": 21,
+    "caught": 21,
+    "missed": 0,
+    "catchRate": 1,
+    "falseAlarms": 0,
+    "falseAlarmsInBaseline": 0,
+    "falseAlarmRate": 0,
+    "baselineFlagged": 0,
+    "caughtAlreadyFlaggedInBaseline": 0,
+    "byType": {
+      "wrong-equation": {
+        "planted": 7,
+        "caught": 7,
+        "missed": 0,
+        "caughtByCode": 7,
+        "caughtByJudge": 7
+      },
+      "contradicted-sentence": {
+        "planted": 9,
+        "caught": 9,
+        "missed": 0,
+        "caughtByCode": 0,
+        "caughtByJudge": 9
+      },
+      "wrong-answer-key": {
+        "planted": 5,
+        "caught": 5,
+        "missed": 0,
+        "caughtByCode": 0,
+        "caughtByJudge": 5
+      }
+    },
+    "byDetector": {
+      "code": {
+        "caught": 7,
+        "caughtOnlyHere": 0,
+        "falseAlarms": 0
+      },
+      "judge": {
+        "caught": 21,
+        "caughtOnlyHere": 14,
+        "falseAlarms": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "course": "stock-prices-geometric-brownian-motion",
+  "mutations": [
+    {"id": "eq-return-ratio-inverted", "type": "wrong-equation", "lesson": "log-returns-and-empirical-data-exploration", "block": "eq-log-return", "find": "\\frac{p_t}{p_{t-1}}", "replace": "\\frac{p_{t-1}}{p_t}"},
+    {"id": "eq-sde-volatility-term", "type": "wrong-equation", "lesson": "stochastic-differential-equations-and-itos-lemma", "block": "sde-eq", "find": "+ \\sigma p ds", "replace": "+ \\sigma ds"},
+    {"id": "eq-drift-sign", "type": "wrong-equation", "lesson": "solving-the-gbm-model-and-deriving-expectations", "block": "log-eq", "find": "\\left( \\mu - \\frac{\\sigma^2}{2} \\right) dt", "replace": "\\left( \\mu + \\frac{\\sigma^2}{2} \\right) dt"},
+    {"id": "eq-integral-limit", "type": "wrong-equation", "lesson": "solving-the-gbm-model-and-deriving-expectations", "block": "int-eq", "find": "\\int_{t}^{t+1} \\sigma ds", "replace": "\\int_{t}^{t+2} \\sigma ds"},
+    {"id": "eq-solved-interval", "type": "wrong-equation", "lesson": "solving-the-gbm-model-and-deriving-expectations", "block": "solved-eq", "find": "(t + 1 - t)", "replace": "(t + 1 + t)"},
+    {"id": "eq-likelihood-product", "type": "wrong-equation", "lesson": "maximum-likelihood-estimation-for-gbm-parameters", "block": "log-likelihood-func", "find": "\\sum_{t=1}^{N}", "replace": "\\prod_{t=1}^{N}"},
+    {"id": "eq-pdf-variance", "type": "wrong-equation", "lesson": "maximum-likelihood-estimation-for-gbm-parameters", "block": "pdf-formula", "find": "2 \\sigma^2 \\Delta t", "replace": "2 \\sigma \\Delta t"},
+    {"id": "sent-equity-count", "type": "contradicted-sentence", "lesson": "log-returns-and-empirical-data-exploration", "block": "intro-methodology", "find": "14 randomly", "replace": "40 randomly"},
+    {"id": "sent-time-multiplicative", "type": "contradicted-sentence", "lesson": "log-returns-and-empirical-data-exploration", "block": "intro-methodology", "find": "time additive", "replace": "time multiplicative"},
+    {"id": "sent-adf-swapped", "type": "contradicted-sentence", "lesson": "log-returns-and-empirical-data-exploration", "block": "data-exploration-steps", "find": "Augmented Dickey Fuller test provides", "replace": "Ljung-Box test provides"},
+    {"id": "sent-mu-sigma-swapped", "type": "contradicted-sentence", "lesson": "stochastic-differential-equations-and-itos-lemma", "block": "model-spec", "find": "the expected rate of return and $\\sigma$ denotes the volatility", "replace": "the volatility and $\\sigma$ denotes the expected rate of return"},
+    {"id": "sent-mle-assumption", "type": "contradicted-sentence", "lesson": "maximum-likelihood-estimation-for-gbm-parameters", "block": "intro-mle", "find": "independence and normality assumption", "replace": "independence and stationarity assumption"},
+    {"id": "sent-drift-plus-half", "type": "contradicted-sentence", "lesson": "maximum-likelihood-estimation-for-gbm-parameters", "block": "parameters-meaning", "find": "minus half the variance", "replace": "plus half the variance"},
+    {"id": "sent-reject-accept", "type": "contradicted-sentence", "lesson": "statistical-testing-for-gbm-assumptions", "block": "intro-stationarity", "find": "leading us to reject", "replace": "leading us to accept"},
+    {"id": "sent-monthly-pvalue", "type": "contradicted-sentence", "lesson": "statistical-testing-for-gbm-assumptions", "block": "normality-tests", "find": "exceeds $0.05$, affirming", "replace": "is below $0.05$, affirming"},
+    {"id": "sent-hurst-below", "type": "contradicted-sentence", "lesson": "statistical-testing-for-gbm-assumptions", "block": "independence-hurst", "find": "for weekly returns exceeds $0.5$", "replace": "for weekly returns is below $0.5$"},
+    {"id": "key-log-returns-why", "type": "wrong-answer-key", "lesson": "log-returns-and-empirical-data-exploration", "quiz": "q1", "correct": "C"},
+    {"id": "key-sde-equation", "type": "wrong-answer-key", "lesson": "stochastic-differential-equations-and-itos-lemma", "quiz": "q2", "correct": "D"},
+    {"id": "key-drift-plus", "type": "wrong-answer-key", "lesson": "solving-the-gbm-model-and-deriving-expectations", "quiz": "q1", "correct": "C"},
+    {"id": "key-pdf-meaning", "type": "wrong-answer-key", "lesson": "maximum-likelihood-estimation-for-gbm-parameters", "quiz": "q2", "correct": "A"},
+    {"id": "key-normality-swapped", "type": "wrong-answer-key", "lesson": "statistical-testing-for-gbm-assumptions", "quiz": "q2", "correct": "C"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "course": "pinns-trivial-solutions",
+  "mutations": [
+    {"id": "eq-layer-bias-sign", "type": "wrong-equation", "lesson": "introduction-to-pinns", "block": "eq-layer", "find": "+ b", "replace": "- b"},
+    {"id": "eq-composition-order", "type": "wrong-equation", "lesson": "introduction-to-pinns", "block": "eq-composition", "find": "\\circ f_2 \\circ f_1", "replace": "\\circ f_1 \\circ f_2"},
+    {"id": "eq-mse-square-dropped", "type": "wrong-equation", "lesson": "introduction-to-pinns", "block": "eq-mse", "find": "\\theta))^2", "replace": "\\theta))"},
+    {"id": "eq-total-loss-sign", "type": "wrong-equation", "lesson": "introduction-to-pinns", "block": "eq-total-loss", "find": "^2 + \\ell_p", "replace": "^2 - \\ell_p"},
+    {"id": "eq-oscillator-sign", "type": "wrong-equation", "lesson": "the-trivial-solution-problem", "block": "harmonic-ode", "find": "= -ku", "replace": "= ku"},
+    {"id": "eq-initial-value", "type": "wrong-equation", "lesson": "the-trivial-solution-problem", "block": "loss-function", "find": "[ -2 - \\Phi(0; \\theta) ]", "replace": "[ 2 - \\Phi(0; \\theta) ]"},
+    {"id": "eq-gradient-penalty-min", "type": "wrong-equation", "lesson": "penalizing-physical-loss-gradients", "block": "eq-pgrad", "find": "\\max", "replace": "\\min"},
+    {"id": "sent-penalizes-rewards", "type": "contradicted-sentence", "lesson": "introduction-to-pinns", "block": "intro-pinns", "find": "that penalizes predictions not", "replace": "that rewards predictions not"},
+    {"id": "sent-composition-sum", "type": "contradicted-sentence", "lesson": "introduction-to-pinns", "block": "network-layer", "find": "composition of", "replace": "sum of"},
+    {"id": "sent-mean-absolute", "type": "contradicted-sentence", "lesson": "introduction-to-pinns", "block": "mse-loss-prose", "find": "mean squared error loss", "replace": "mean absolute error loss"},
+    {"id": "sent-physical-subtracted", "type": "contradicted-sentence", "lesson": "introduction-to-pinns", "block": "total-loss-prose", "find": "is added to", "replace": "is subtracted from"},
+    {"id": "sent-burgers-dimension", "type": "contradicted-sentence", "lesson": "the-trivial-solution-problem", "block": "trivial-intro", "find": "one-dimensional", "replace": "two-dimensional"},
+    {"id": "sent-inhomogeneous", "type": "contradicted-sentence", "lesson": "the-trivial-solution-problem", "block": "optimizer-behavior", "find": "homogeneous PDE", "replace": "inhomogeneous PDE"},
+    {"id": "sent-gap-smaller", "type": "contradicted-sentence", "lesson": "the-trivial-solution-problem", "block": "instability-cause", "find": "larger gap", "replace": "smaller gap"},
+    {"id": "sent-collocation-32-12", "type": "contradicted-sentence", "lesson": "penalizing-physical-loss-gradients", "block": "training-improvement", "find": "32 collocation", "replace": "12 collocation"},
+    {"id": "sent-grid-range", "type": "contradicted-sentence", "lesson": "regular-grid-sampling", "block": "study-details", "find": "from 10 to 50", "replace": "from 10 to 100"},
+    {"id": "sent-success-threshold", "type": "contradicted-sentence", "lesson": "regular-grid-sampling", "block": "success-ratio", "find": "MSE below 0.01", "replace": "MSE below 0.1"},
+    {"id": "key-pinn-substitution", "type": "wrong-answer-key", "lesson": "introduction-to-pinns", "quiz": "q2", "correct": "D"},
+    {"id": "key-trivial-valid", "type": "wrong-answer-key", "lesson": "the-trivial-solution-problem", "quiz": "q1", "correct": "B"},
+    {"id": "key-penalty-definition", "type": "wrong-answer-key", "lesson": "penalizing-physical-loss-gradients", "quiz": "q2", "correct": "C"},
+    {"id": "key-penalty-effect", "type": "wrong-answer-key", "lesson": "penalizing-physical-loss-gradients", "quiz": "q3", "correct": "D"},
+    {"id": "key-success-threshold", "type": "wrong-answer-key", "lesson": "regular-grid-sampling", "quiz": "q2", "correct": "B"}
+  ]
+}
