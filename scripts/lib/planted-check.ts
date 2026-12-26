@@ -1,5 +1,5 @@
 import type { Judge } from '~/ai';
-import { type LessonVerification, splitSentences } from '~/domain';
+import { type LessonVerification, blockText, equationClaimId, splitSentences } from '~/domain';
 import { type GateResult, type LessonCheck, checkLesson, lessonCheckInput, mergeAcceptances, publishGate } from '~/verify';
 import { type PlantedDraft, restoring } from '../../seed/demo/planted';
 
@@ -28,6 +28,16 @@ export async function checkVariants({ draft, accepted, plantedBlocks }: PlantedD
     variants.push({ restored, verification, gate });
   }
   return variants;
+}
+
+/** The claim ids a check should flag while every planted block is in place: each changed sentence, and each planted equation. */
+export function plantedClaimIds({ draft, plantedBlocks }: PlantedDraft): string[] {
+  return draft.lessons[0]!.blocks.flatMap((b) => {
+    if (!plantedBlocks.includes(b.id)) return [];
+    if (b.kind === 'equation') return [equationClaimId(b.id) as string];
+    const original = new Set(splitSentences(b.id, b.planted!.original).map((s) => s.md));
+    return splitSentences(b.id, blockText(b)).filter((s) => !original.has(s.md)).map((s) => s.claimId as string);
+  });
 }
 
 /** What must hold for the demo script to work. An empty list means it does. */
