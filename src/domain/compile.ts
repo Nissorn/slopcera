@@ -43,7 +43,9 @@ export const CompileRequest = z.object({
         pages: z
           .array(z.object({ page: z.number().int().min(1), text: z.string(), flags: z.array(PageFlag) }))
           .min(1)
-          .max(1000),
+          .max(1000)
+          // The number of pages sent stands for the length of the PDF, so none may be skipped or renumbered.
+          .refine((pages) => pages.every((p, i) => p.page === i + 1), 'Send every page of the PDF, in order, numbered from 1.'),
       }),
     )
     .min(1)

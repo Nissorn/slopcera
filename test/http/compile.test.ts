@@ -3,10 +3,13 @@ import { introspectWorkflow } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CallRecord, CompileJobView } from '~/domain';
 import { resolveRoute } from '~/ai';
+import { seedCourse } from '../../seed';
 import { appEnv } from '~/env';
 import { broken, defaultOutline, fakeCompile, hold, limited, reply } from '../fakes/compile';
 import { fakeGoogle } from '../fakes/google';
 import { app, form, signIn } from '../support';
+import { draftCourse, importCourse } from './creator';
+import { userIdOf } from './learner';
 import { scan } from './page';
 
 const ORIGIN = 'http://example.com';
@@ -37,16 +40,16 @@ async function upload(cookie: string): Promise<string> {
   return sha;
 }
 
-const PAGES = [
+const PAGES: { page: number; text: string; flags: string[] }[] = [
   { page: 1, text: 'Gradient descent follows the negative gradient.', flags: [] },
   { page: 2, text: 'The step size sets how far each step goes.', flags: [] },
 ];
 
-async function startCompile(cookie: string, sha: string): Promise<string> {
+async function startCompile(cookie: string, sha: string, pages = PAGES): Promise<string> {
   const body = JSON.stringify({
     background: 'cs',
     prerequisitesNote: null,
-    sources: [{ sha256: sha, title: 'Primer', url: 'https://example.com/primer.pdf', license: 'CC-BY-4.0', pages: PAGES }],
+    sources: [{ sha256: sha, title: 'Primer', url: 'https://example.com/primer.pdf', license: 'CC-BY-4.0', pages }],
   });
   const res = await app('/api/create/compiles', {
     method: 'POST',
@@ -283,5 +286,227 @@ describe('compiling a course from an uploaded PDF', () => {
     expect(models.callsFor('lesson', 'downhill').map((c) => c.turns), 'the answer and its two repairs, with no Workflow retry').toEqual([2, 4, 6]);
     expect(models.callsFor('lesson', 'step-size')).toHaveLength(0);
     expect(models.callsFor('quiz', 'downhill')).toHaveLength(0);
+  });
+});
+
+describe('the source a web compile builds from', () => {
+  const LABEL = 'Source text supplied by the creator';
+  const REFUSED = 'is already stored with text that another creator supplied';
+  const creator = () => signIn(google.person());
+
+  /** Starts a compile, waits for its Workflow to end, and returns the job. */
+  async function compiled(wf: Awaited<ReturnType<typeof fastWorkflow>>, cookie: string, sha: string, pages = PAGES) {
+    const started = (await wf.get()).length;
+    const id = await startCompile(cookie, sha, pages);
+    await (await wf.get())[started]!.waitForStatus('complete');
+    return jobView(cookie, id);
+  }
+
+  const creatorLabels = async (cookie: string, slug: string) =>
+    (await scan(await (await app(`/create/${slug}/preview/downhill/`, { headers: { cookie } })).text(), '.source-chunk [data-creator-source]')).map((n) => n.text);
+
+  /** A course a creator imports with their own text for the PDF `sha`, under chunk ids no OCR or plain split makes. */
+  const suppliedCourse = (slug: string, sha: string) => {
+    const course = JSON.parse(
+      JSON.stringify(draftCourse(slug))
+        .replaceAll('abcdef12'.padEnd(64, '0'), sha)
+        .replaceAll('abcdef12-p1-c0', 'abcdef12-p1-c8')
+        .replaceAll('abcdef12-p2-c1', 'abcdef12-p2-c9')
+        .replaceAll('abcdef12', sha.slice(0, 8)),
+    ) as ReturnType<typeof draftCourse>;
+    course.sources[0]!.chunks.forEach((c, i) => (c.ordinal = 8 + i));
+    return course;
+  };
+
+  it('is unlabeled when OCR read the PDF, and another creator compiles from it without a second OCR', async () => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+
+    const mine = await compiled(wf, first, sha);
+    expect(mine, mine.error ?? '').toMatchObject({ status: 'ready' });
+    const theirs = await compiled(wf, second, sha);
+    expect(theirs, theirs.error ?? '').toMatchObject({ status: 'ready' });
+
+    expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(1);
+    expect(await creatorLabels(second, theirs.course!.slug)).toEqual([]);
+  });
+
+  it('is labeled when the browser text stood in, and another creator whose browser read the same text compiles from it', async () => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+    models.script('ocr', sha.slice(0, 8), limited);
+
+    const mine = await compiled(wf, first, sha);
+    expect(mine, mine.error ?? '').toMatchObject({ status: 'ready' });
+    expect(await creatorLabels(first, mine.course!.slug)).toEqual([LABEL]);
+    const again = await compiled(wf, first, sha);
+    expect(again, again.error ?? '').toMatchObject({ status: 'ready' });
+
+    const theirs = await compiled(wf, second, sha);
+    expect(theirs, theirs.error ?? '').toMatchObject({ status: 'ready' });
+    expect(await creatorLabels(second, theirs.course!.slug)).toEqual([LABEL]);
+    expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(1);
+  });
+
+  it.each([
+    ['other words', [PAGES[0]!, { ...PAGES[1]!, text: 'The step size does not matter.' }]],
+    ['one page fewer', [PAGES[0]!]],
+    ['another scan warning', [PAGES[0]!, { ...PAGES[1]!, flags: ['hidden-text'] }]],
+  ])('refuses the stored browser text when another creator\'s browser read %s', async (_case, pages) => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+    models.script('ocr', sha.slice(0, 8), limited);
+    expect((await compiled(wf, first, sha)).status).toBe('ready');
+
+    const theirs = await compiled(wf, second, sha, pages);
+    expect(theirs).toMatchObject({ status: 'failed', course: null });
+    expect(theirs.error).toContain(REFUSED);
+    expect(theirs.error).toContain('not the text your browser read');
+  });
+
+  it('refuses a doc Slopsera read from fewer pages than this browser sent', async () => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+    expect((await compiled(wf, first, sha, [PAGES[0]!])).status).toBe('ready');
+    const outlines = models.callsFor('outline').length;
+
+    const theirs = await compiled(wf, second, sha);
+    expect(theirs).toMatchObject({ status: 'failed', course: null });
+    expect(theirs.error).toContain('is already stored as 1 page read by Slopsera, but your browser sent 2 pages');
+    expect(theirs.error).not.toContain('NonRetryableError');
+    expect(models.callsFor('outline'), 'no model saw the truncated source').toHaveLength(outlines);
+  });
+
+  /** A course a creator imports whose source is, field for field, what the plain-text split of `PAGES` gives. */
+  const copiedCourse = (slug: string, sha: string, macros: Record<string, string>) => {
+    const course = JSON.parse(
+      JSON.stringify(draftCourse(slug))
+        .replaceAll('abcdef12'.padEnd(64, '0'), sha)
+        .replaceAll('abcdef12-p2-c1', 'abcdef12-p2-c0')
+        .replaceAll('abcdef12', sha.slice(0, 8)),
+    ) as ReturnType<typeof draftCourse>;
+    const source = course.sources[0]!;
+    const chunks = source.chunks.map((c, i) => ({ ...c, page: i + 1, ordinal: 0, kind: 'text', md: PAGES[i]!.text, flags: ['plain-text-fallback'] }));
+    return { ...course, sources: [{ ...source, pageCount: PAGES.length, macros, chunks }] };
+  };
+
+  it.each([
+    ['compiles from', {}, 'ready'],
+    ['refuses, for its added macro,', { '\\alpha': '\\beta' }, 'failed'],
+  ] as const)('%s imported text that is the same as the browser text', async (_case, macros, status) => {
+    await using wf = await fastWorkflow();
+    const [supplier, other] = [await creator(), await creator()];
+    const sha = await upload(other);
+    expect((await importCourse(supplier, copiedCourse(`copied-${status}`, sha, macros))).status).toBe(201);
+
+    const job = await compiled(wf, other, sha);
+    expect(job.status, job.error ?? '').toBe(status);
+  });
+
+  it('refuses text another creator imported for the PDF, also after that creator deletes their account', async () => {
+    await using wf = await fastWorkflow();
+    const [supplier, other] = [await creator(), await creator()];
+    const sha = await upload(other);
+    expect((await importCourse(supplier, suppliedCourse('supplied-first', sha))).status).toBe(201);
+
+    expect((await compiled(wf, other, sha)).error).toContain(REFUSED);
+
+    expect((await form('/account/delete', supplier, { confirm: 'delete' })).status).toBe(303);
+    const orphaned = await compiled(wf, other, sha);
+    expect(orphaned).toMatchObject({ status: 'failed', course: null });
+    expect(orphaned.error).toContain(REFUSED);
+    expect(models.callsFor('outline'), 'no model saw the supplied text').toHaveLength(0);
+  });
+
+  it('compiles from a seeded source, and leaves it unlabeled', async () => {
+    await using wf = await fastWorkflow();
+    const sid = await creator();
+    const { sha256: sha, pageCount } = seedCourse('gradient-descent-primer').sources[0]!;
+    await env.BUCKET.put(`pdf/${sha}`, '%PDF-1.4');
+    const everyPage = Array.from({ length: pageCount }, (_, i) => ({ page: i + 1, text: `Page ${i + 1}.`, flags: [] }));
+
+    const job = await compiled(wf, sid, sha, everyPage);
+    expect(job, job.error ?? '').toMatchObject({ status: 'ready' });
+    expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(0);
+    expect(await creatorLabels(sid, job.course!.slug)).toEqual([]);
+  });
+
+  it('stops, and adds nothing to their source, when another creator stores the PDF while OCR reads it', async () => {
+    await using wf = await fastWorkflow();
+    const [supplier, other] = [await creator(), await creator()];
+    const sha = await upload(other);
+    const gate = hold();
+    models.script('ocr', sha.slice(0, 8), gate.reply);
+    const theirs = suppliedCourse('supplied-during-ocr', sha);
+
+    try {
+      const id = await startCompile(other, sha);
+      const [instance] = await wf.get();
+      await vi.waitFor(async () => expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(1));
+      expect((await importCourse(supplier, theirs)).status).toBe(201);
+      gate.release();
+      await instance!.waitForStatus('complete');
+
+      expect((await jobView(other, id)).error).toContain(REFUSED);
+    } finally {
+      gate.release();
+    }
+    expect((await importCourse(supplier, theirs)).status, 'the stored source still matches what its creator sent').toBe(200);
+  });
+});
+
+describe('compiling at the daily slop check cap', () => {
+  const cap = appEnv(env).registry.limits.judgeRequestsPerCreatorPerDay;
+
+  async function creatorWithOneCheckLeft() {
+    const person = google.person();
+    const sid = await signIn(person);
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?3) INSERT INTO judge_call (user_id, day) SELECT ?1, ?2 FROM n`,
+    )
+      .bind(await userIdOf(person.sub), Math.floor(Date.now() / 86_400_000), cap - 1)
+      .run();
+    return sid;
+  }
+
+  it('pauses, says when the check can run again, and asks the judge nothing more', async () => {
+    await using wf = await introspectWorkflow(env.COMPILE_WF);
+    await wf.modifyAll(async (m) => m.disableRetryDelays());
+    const sid = await creatorWithOneCheckLeft();
+
+    const id = await startCompile(sid, await upload(sid));
+    await vi.waitFor(async () => expect((await jobView(sid, id)).status).toBe('paused'), { timeout: 5000 });
+
+    const message = `You have used today's ${cap} slop checks. Try again after 00:00 UTC.`;
+    expect(await jobView(sid, id)).toMatchObject({ error: message, step: { phase: 'check', done: 1, total: 2 } });
+    const page = await (await app(`/create/compiles/${id}`, { headers: { cookie: sid } })).text();
+    expect((await scan(page, '[data-note]')).map((n) => n.text)).toEqual([message.replace("'", '&#39;')]);
+    expect(models.callsFor('judge')).toHaveLength(1);
+  });
+
+  it('resumes on its own once the day resets, and finishes the check', async () => {
+    // The day turns while the job sleeps: every counted request becomes yesterday's.
+    await env.DB.prepare(
+      `CREATE TRIGGER next_utc_day AFTER UPDATE OF status ON compile_job WHEN NEW.status = 'paused' BEGIN UPDATE judge_call SET day = day - 1; END`,
+    ).run();
+    try {
+      await using wf = await fastWorkflow();
+      const sid = await creatorWithOneCheckLeft();
+
+      const id = await startCompile(sid, await upload(sid));
+      await (await wf.get())[0]!.waitForStatus('complete');
+
+      const job = await jobView(sid, id);
+      expect(job, job.error ?? '').toMatchObject({ status: 'ready', error: null });
+      expect(await lessonStates(sid, job.course!.slug)).toEqual({ downhill: 'fresh', 'step-size': 'fresh' });
+      expect(Object.keys(await recordedCalls(id)), 'the second check ran on the retry').toContain('check:step-size#1');
+      expect(models.callsFor('judge')).toHaveLength(2);
+    } finally {
+      await env.DB.prepare(`DROP TRIGGER next_utc_day`).run();
+    }
   });
 });

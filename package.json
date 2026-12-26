@@ -15,6 +15,7 @@
     "cpu:latex": "vite-node -c scripts/vite.config.ts scripts/cpu-latex.ts",
     "fixtures:pdfs": "vite-node -c scripts/vite.config.ts scripts/make-fixture-pdfs.ts",
     "scan:pdf": "vite-node -c scripts/vite.config.ts scripts/scan-pdf.ts --",
+    "course": "vite-node -c scripts/vite.config.ts scripts/course.ts --",
     "record:planted": "vite-node -c scripts/vite.config.ts scripts/record-planted.ts",
     "demo:draft": "vite-node -c scripts/vite.config.ts scripts/demo-draft.ts local",
     "demo:draft:remote": "vite-node -c scripts/vite.config.ts scripts/demo-draft.ts remote",

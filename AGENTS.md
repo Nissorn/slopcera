@@ -28,7 +28,7 @@ These rules hold across every ticket. The spec explains why.
 
 ## Dev environment
 
-Node, npm, and wrangler run only inside the OrbStack container, never on the Mac. Edit files on the Mac as usual; the repo is mounted at `/app`.
+Node, npm, and wrangler run only inside the OrbStack container, never on the Mac. Edit files on the Mac as usual; the repo is mounted at `/app`. This container-only rule is for developing this repo: the skills under `skills/` run on the creator's own machine.
 
 - Run every Node command through `./dev run`, for example `./dev run npm install` or `./dev run npx wrangler d1 migrations apply DB --local`. `./dev sh` opens a shell.
 - `node_modules`, `.wrangler`, the npm cache, and the wrangler login live in Docker volumes. Do not install anything globally on the Mac.

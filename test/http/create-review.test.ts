@@ -306,7 +306,7 @@ describe('a new version of a published course', () => {
 });
 
 describe('a course built from a PDF’s plain text', () => {
-  const NOTE = "Built from the PDF's plain text because the PDF reader was unavailable. Equations and tables may be missing or garbled.";
+  const NOTE = "Built from the PDF's plain text. Equations and tables may be missing or garbled.";
   const plainTextCourse = (slug: string, ingest: string, doc: string) => {
     const course = JSON.parse(JSON.stringify(draftCourse(slug)).replaceAll(DOC, doc)) as DraftJson;
     Object.assign(course.sources[0]!, { ingest });
@@ -335,7 +335,7 @@ describe('a course built from a PDF’s plain text', () => {
       expect((await publish(sid, slug)).status).toBe(303);
     }
 
-    const tags = async (slug: string) => (await scan((await page(`/courses/${slug}/one/`)).html, '.source-chunk .source-tag')).map((t) => t.text);
+    const tags = async (slug: string) => (await scan((await page(`/courses/${slug}/one/`)).html, '.source-chunk [data-plain-text]')).map((t) => t.text);
     expect(await tags('plain-learn')).toEqual(['From plain text', 'From plain text']);
     expect(await tags('read-learn')).toEqual([]);
   });

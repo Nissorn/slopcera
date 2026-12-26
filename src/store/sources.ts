@@ -1,13 +1,26 @@
-import type { Chunk, ChunkId, DocHash, SourceDoc } from '~/domain';
-import { type Guard, groupBySize, sourceChunkStatement, sourceChunks, sourceDocStatement } from './course-store';
+import type { Chunk, ChunkId, DocHash, Provenance, SourceDoc } from '~/domain';
+import { type Guard, type SourceOrigin, groupBySize, sourceChunkStatement, sourceChunks, sourceDocStatement } from './course-store';
 import { all } from './lesson-rows';
 import { runStatements, stmt } from './statements';
 
 const unguarded: Guard = (sqlFor, ...params) => stmt(sqlFor('true'), ...params);
 
-export async function storedSourceBySha(db: D1Database, sha256: string): Promise<DocHash | null> {
-  const row = await db.prepare(`SELECT id FROM source_doc WHERE sha256 = ?1`).bind(sha256).first<{ id: DocHash }>();
-  return row?.id ?? null;
+/** `creator` is another creator's doc, or one whose supplier deleted their account. */
+export type StoredSource =
+  | { kind: 'none' }
+  | { kind: 'own'; id: DocHash }
+  | { kind: 'slopsera'; id: DocHash; pageCount: number }
+  | { kind: 'creator'; id: DocHash };
+
+/** The doc stored for these bytes, and who vouches for its text as `user` sees it. */
+export async function storedSourceBySha(db: D1Database, sha256: string, user: string): Promise<StoredSource> {
+  const row = await db
+    .prepare(`SELECT id, provenance, page_count, supplied_by = ?2 AS own FROM source_doc WHERE sha256 = ?1`)
+    .bind(sha256, user)
+    .first<{ id: DocHash; provenance: Provenance; page_count: number; own: number | null }>();
+  if (!row) return { kind: 'none' };
+  if (row.own) return { kind: 'own', id: row.id };
+  return row.provenance === 'slopsera' ? { kind: 'slopsera', id: row.id, pageCount: row.page_count } : { kind: 'creator', id: row.id };
 }
 
 async function assertSameDoc(db: D1Database, doc: SourceDoc): Promise<void> {
@@ -22,11 +35,11 @@ async function assertSameDoc(db: D1Database, doc: SourceDoc): Promise<void> {
  * The id is the first 8 hex digits of the sha256, so the check before the write keeps a colliding PDF's chunks out of the stored doc,
  * and the check after it catches a colliding write that landed in between.
  */
-export async function putSourceDoc(db: D1Database, doc: SourceDoc): Promise<void> {
+export async function putSourceDoc(db: D1Database, doc: SourceDoc, origin: SourceOrigin): Promise<void> {
   await assertSameDoc(db, doc);
   await runStatements(db, [
-    sourceDocStatement([doc], unguarded, 'nothing'),
-    ...groupBySize(sourceChunks([doc])).map((group) => sourceChunkStatement(group, unguarded, 'nothing')),
+    sourceDocStatement([doc], origin, unguarded, 'nothing'),
+    ...groupBySize(sourceChunks([doc])).map((group) => sourceChunkStatement(group, origin, unguarded, 'nothing')),
   ]);
   await assertSameDoc(db, doc);
 }

@@ -1,4 +1,4 @@
-import type { Chunk, ChunkId, Lesson, LessonSlug, QuizItem, SourceDoc, VerificationCounts } from '~/domain';
+import type { Chunk, ChunkId, Lesson, LessonSlug, Provenance, QuizItem, SourceDoc, VerificationCounts } from '~/domain';
 
 export interface LessonRow {
   id: string;
@@ -32,11 +32,12 @@ export interface ChunkRow {
   doc_title: string;
   doc_url: string | null;
   doc_ingest: SourceDoc['ingest'];
+  doc_provenance: Provenance;
 }
 
 export interface Passage {
   chunk: Chunk;
-  doc: { id: string; title: string; url: string | null; ingest: SourceDoc['ingest'] };
+  doc: { id: string; title: string; url: string | null; ingest: SourceDoc['ingest']; provenance: Provenance };
 }
 
 export const first = <T>(r: D1Result) => (r.results as T[])[0];
@@ -69,11 +70,11 @@ export function toLesson(row: LessonRow, quiz: readonly QuizRow[]): Lesson {
 export function toPassage(r: ChunkRow): Passage {
   return {
     chunk: { id: r.id as ChunkId, page: r.page, ordinal: r.ordinal, kind: r.kind, md: r.md, flags: JSON.parse(r.flags_json) },
-    doc: { id: r.doc_id, title: r.doc_title, url: r.doc_url, ingest: r.doc_ingest },
+    doc: { id: r.doc_id, title: r.doc_title, url: r.doc_url, ingest: r.doc_ingest, provenance: r.doc_provenance },
   };
 }
 
-export const CHUNK_COLUMNS = `ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url, d.ingest AS doc_ingest`;
+export const CHUNK_COLUMNS = `ch.id, ch.doc_id, ch.page, ch.ordinal, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.url AS doc_url, d.ingest AS doc_ingest, d.provenance AS doc_provenance`;
 
 const CITED = `(SELECT value FROM lesson l, json_each(l.allowed_cites_json) WHERE l.id = ?1
                 UNION SELECT c.value FROM lesson l, json_each(l.blocks_json) b, json_each(b.value, '$.cites') c WHERE l.id = ?1

@@ -97,6 +97,7 @@ const courseHref = preview?.course ?? `/courses/${view.course.slug}/`;
             ></iframe>
           </div>
         )}
+        {view.youtubeId && <p class="video-note" data-video-note>Video not slop checked</p>}
         <LessonBody blocks={view.blocks} highlight={highlight} />
         <Quiz items={view.quiz} />
         <Sources chunks={view.sources} />

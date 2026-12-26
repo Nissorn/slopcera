@@ -14,6 +14,7 @@ export {
 } from './compile';
 export {
   Block,
+  CREATOR_SOURCE_LABEL,
   Chunk,
   ChunkKind,
   CourseMeta,
@@ -26,8 +27,10 @@ export {
   blockText,
   chunkIndex,
   isPlantedNow,
+  sourceLabel,
   storedText,
   type ProseBlock,
+  type Provenance,
 } from './course';
 export {
   ClaimLabel,

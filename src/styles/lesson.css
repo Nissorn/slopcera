@@ -882,10 +882,16 @@ main.learn {
 .video {
   position: relative;
   aspect-ratio: 16 / 9;
-  margin: 0 0 28px;
+  margin: 0 0 8px;
   border-radius: var(--r);
   overflow: hidden;
   background: #1f1f22;
+}
+
+.video-note {
+  margin: 0 0 28px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .video iframe {

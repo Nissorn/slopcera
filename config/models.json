@@ -25,6 +25,7 @@
     "explainerPerUserPerMinute": 5,
     "compilesPerCreatorPerDay": 3,
     "openFlagsPerLearner": 30,
-    "recompilesPerCreatorPerDay": 20
+    "recompilesPerCreatorPerDay": 20,
+    "judgeRequestsPerCreatorPerDay": 100
   }
 }
