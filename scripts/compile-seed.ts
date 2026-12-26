@@ -13,6 +13,7 @@ import {
   type Lesson,
   type LessonSlug,
   type LessonVerification,
+  type SourceDoc,
   VerifiedCourse,
   anchorContent,
   chunkIndex,
@@ -52,6 +53,11 @@ const Curation = z.strictObject({
   source: z.strictObject({ title: z.string(), url: z.url(), license: z.string() }),
   /** Lessons a creator would delete from the outline. Others stop requiring them. */
   dropLessons: z.array(z.string()).default([]),
+  /**
+   * Where the OCR answer differs from what the page prints, including a typo in the paper. Applied to the chunks before anything reads
+   * them, so the slop check judges against the page. `find` must occur exactly once in the chunk.
+   */
+  transcription: z.array(z.strictObject({ chunk: z.string(), find: z.string().min(1), replace: z.string(), reason: z.string().min(1) })).default([]),
   /** Human edits applied in order before the slop check: the offline form of a creator edit. */
   edits: z.array(Edit).default([]),
   /** An unsupported claim a human read and accepted. `text` must equal the claim's current text. */
@@ -116,8 +122,22 @@ const hasOcr = () => existsSync(recordFile) && (JSON.parse(readFileSync(recordFi
 // The upload is the one live call made before the cache is asked. Once the OCR answer is recorded it is never needed.
 const ai: typeof live = { ...live, upload: async (step, file) => (hasOcr() ? { uri: 'replayed', mimeType: file.mimeType } : live.upload(step, file)) };
 
-const doc = must('ocr', await createIngestor(ai, bucket).ocr({ sha256, title: curation.source.title, url: curation.source.url, license: curation.source.license, pages }));
+const ocrDoc = must('ocr', await createIngestor(ai, bucket).ocr({ sha256, title: curation.source.title, url: curation.source.url, license: curation.source.license, pages }));
+const doc = transcribed(ocrDoc);
 console.log(`read ${doc.chunks.length} chunks; macros: ${Object.keys(doc.macros).join(' ') || 'none'}`);
+
+function transcribed(source: SourceDoc): SourceDoc {
+  const fixed = new Map<string, string>();
+  for (const fix of curation.transcription) {
+    const chunk = source.chunks.find((c) => c.id === fix.chunk) ?? stop(`transcription: no chunk ${fix.chunk}`);
+    const md = fixed.get(chunk.id) ?? chunk.md;
+    const hits = md.split(fix.find).length - 1;
+    if (hits !== 1) stop(`transcription: ${fix.chunk} holds ${JSON.stringify(fix.find)} ${hits} times, not once. Is the OCR answer different now?`);
+    fixed.set(chunk.id, md.replace(fix.find, () => fix.replace));
+  }
+  if (fixed.size > 0) console.log(`corrected ${curation.transcription.length} transcriptions in ${fixed.size} chunks`);
+  return { ...source, chunks: source.chunks.map((c) => (fixed.has(c.id) ? { ...c, md: fixed.get(c.id)! } : c)) };
+}
 
 // Compile: the same generator calls the Workflow makes, with a fixed nonce.
 const generator = createGenerator(ai);
