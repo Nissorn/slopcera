@@ -100,6 +100,7 @@ describe('the storyboard built from a narration script', () => {
     ],
   };
   const sb = storyboardFrom(narration, new Map([['s01', 30], ['s03', 2]]));
+  const subtitles = sb.subtitles as { start: number; end: number; text: string }[];
 
   it('covers the whole audio with scenes that show every line when it is spoken', () => {
     expect(sb.scenes[0]).toMatchObject({ s: 0, type: 'title', title: 'A lesson' });
@@ -114,11 +115,11 @@ describe('the storyboard built from a narration script', () => {
   });
 
   it('splits a long sentence into subtitles that keep every word', () => {
-    const cues = sb.subtitles.filter((c) => long.includes(c.text));
+    const cues = subtitles.filter((c) => long.includes(c.text));
 
     expect(cues.length).toBeGreaterThan(1);
     expect(cues.map((c) => c.text).join(' ')).toBe(long);
-    for (const c of sb.subtitles) expect(c.text.length).toBeLessThanOrEqual(140);
-    sb.subtitles.slice(1).forEach((c, i) => expect(c.start).toBeGreaterThanOrEqual(sb.subtitles[i]!.end));
+    for (const c of subtitles) expect(c.text.length).toBeLessThanOrEqual(140);
+    subtitles.slice(1).forEach((c, i) => expect(c.start).toBeGreaterThanOrEqual(subtitles[i]!.end));
   });
 });
