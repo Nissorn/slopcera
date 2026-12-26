@@ -99,7 +99,35 @@ To upgrade, change configuration, not code. Point a step in `config/models.json`
 
 ## Use with my AI
 
-Every published course has a **Use with my AI** button, on the course page and in the lesson sidebar. It opens a dialog with everything below, filled in for that course. You can take a course to your own AI agent in two ways.
+Every published course has a **Use with my AI** button, on the course page and in the lesson sidebar. The dialog shows two things up front: a **Download course file** button for chat apps, and a **setup prompt** to copy into any AI agent. Everything below sits under **Advanced: set it up yourself**.
+
+### One prompt for any agent
+
+Paste the prompt from the dialog (or from the Creator page) into any AI agent that can run commands:
+
+```text
+Set up Slopsera for me. Read https://slopcera.nskrvyt.workers.dev/agent/setup.md and follow it.
+Ask me what I want to do before you change anything on this computer.
+```
+
+The agent reads `/agent/setup.md`, which the Worker builds for the host it is read from. It asks what you want, then sets itself up for any of three things:
+
+- **Ask questions** about a course. Nothing to install and no token.
+- **Write a course.** The agent installs the course tool and its skill under `~/.slopsera/`. You create a token on your [Account page](https://slopcera.nskrvyt.workers.dev/account#tokens) and paste it into your own terminal. The agent never sees it.
+- **Make a lesson video.** The agent unpacks the video skill under `~/.slopsera/slopsera-vid`. It needs an Apple Silicon Mac.
+
+The agent runs every command itself, asks one plain question at a time, and asks before it installs anything. The site serves these files from `/agent/`:
+
+| File | Source |
+| --- | --- |
+| `setup.md` | `src/agent/setup.ts`, built per request with the request's origin |
+| `course.mjs` | `scripts/course.ts` and everything it imports, bundled into one module by `npm run build:agent` |
+| `SKILL.md` | `skills/slopsera-course/SKILL.md`, served as is |
+| `slopsera-vid.tar.gz` | `skills/slopsera-vid/` without `node_modules`, made by `npm run build:agent` |
+
+`npm run build` and `npm run dev` run `build:agent` first. `public/agent/` is not committed.
+
+To set up by hand, take a course to your own AI agent in either of two ways.
 
 ### Download the bundle
 
@@ -160,31 +188,31 @@ MCP never publishes. Drafts it creates stay drafts until you publish them on the
 
 ## Write a course with your own agent
 
+The quickest way is the [setup prompt](#one-prompt-for-any-agent) on the Creator page. This section is the manual path.
+
 The `slopsera-course` skill in `skills/slopsera-course` has your own coding agent turn one to three PDFs into a draft course. A script on your computer splits the PDFs into source passages, uploads the draft, and runs the slop check. You read the draft and publish it on the website. Slopsera never sees your agent subscription or key, and the agent needs no MCP setup.
 
-You need git, Node 22.13 or newer, and an agent that can read files and run commands. This runs on your own computer, outside the [development container](#development-setup).
+You need Node 22.13 or newer and an agent that can read files and run commands. This runs on your own computer, outside the [development container](#development-setup). It needs no clone and no `npm install`.
 
-1. Clone the repository and install the packages:
+1. Download the course tool, which is one self-contained file, and the skill:
 
    ```sh
-   git clone https://github.com/Nissorn/slopcera.git
-   cd slopcera
-   npm ci
+   mkdir -p "$HOME/.slopsera"
+   curl -fsSL https://slopcera.nskrvyt.workers.dev/agent/course.mjs -o "$HOME/.slopsera/course.mjs"
+   curl -fsSL https://slopcera.nskrvyt.workers.dev/agent/SKILL.md -o "$HOME/.slopsera/SKILL.md"
    ```
 
 2. Create a token on your [Account page](https://slopcera.nskrvyt.workers.dev/account#tokens), then run this in your own terminal and paste the token at the hidden prompt:
 
    ```sh
-   npm run course -- token
+   node "$HOME/.slopsera/course.mjs" token --server https://slopcera.nskrvyt.workers.dev/mcp
    ```
 
-   It is saved in `~/.config/slopsera/token.json`, readable only by you, and sent only to the server you saved it for (add `--server http://localhost:8787/mcp` for a local one). The `SLOPSERA_TOKEN` environment variable overrides it. An agent with shell access could read the file, so revoke the token on the Account page when you no longer need it.
+   It is saved in `~/.config/slopsera/token.json`, readable only by you, and sent only to the server you saved it for. The `SLOPSERA_TOKEN` environment variable overrides it. An agent with shell access could read the file, so revoke the token on the Account page when you no longer need it.
 
-3. Start your agent in the clone and ask: `Follow skills/slopsera-course/SKILL.md and make a course from ~/papers/paper.pdf`. To have your agent discover the skill by itself, link the folder into its skills folder, for Claude Code:
+3. Start your agent in the folder where you want the course, and ask: `Follow ~/.slopsera/SKILL.md and make a course from ~/papers/paper.pdf`. The skill keeps the course in `slopsera-courses/<name>/` there. To have your agent discover the skill by itself, copy `SKILL.md` into its skills folder as `slopsera-course/SKILL.md`.
 
-   ```sh
-   mkdir -p .claude/skills && ln -s ../../skills/slopsera-course .claude/skills/slopsera-course
-   ```
+Working on the tool itself? In a clone, after `./dev run npm ci`, `npm run course -- <command>` runs the same code, and `npm run build:agent` rebuilds `public/agent/`.
 
 The script reads the text of a PDF, so equations reach the agent garbled and appear in the course marked unverified. A scanned PDF has no text to read: use the web compile for it.
 
@@ -192,18 +220,20 @@ The script reads the text of a PDF, so equations reach the agent garbled and app
 
 The `slopsera-vid` skill in [`skills/slopsera-vid/`](skills/slopsera-vid/SKILL.md) lets your agent make a video for one published lesson. The narration and the screen use only supported sentences and passed equations. The video renders on your machine, and you upload it to your own YouTube channel.
 
-It runs on an Apple Silicon Mac with Node 22 or newer. Install it once:
+It runs on an Apple Silicon Mac with Node 22 or newer. The [setup prompt](#one-prompt-for-any-agent) installs it for you and asks before it installs each missing piece. On the lesson page in the Creator studio, **Video** has a **Copy prompt** button that names the lesson. To install it by hand:
 
 ```sh
 brew install ffmpeg
-git clone https://github.com/Nissorn/slopcera.git
-cd slopcera/skills/slopsera-vid
+mkdir -p "$HOME/.slopsera"
+curl -fsSL https://slopcera.nskrvyt.workers.dev/agent/slopsera-vid.tar.gz | tar -xz -C "$HOME/.slopsera"
+echo https://slopcera.nskrvyt.workers.dev > "$HOME/.slopsera/slopsera-vid/site.txt"
+cd "$HOME/.slopsera/slopsera-vid"
 npm ci
 npx playwright-core install chromium-headless-shell
 node scripts/doctor.mjs
 ```
 
-The last command says what is still missing. Then link the folder into your agent's skills folder, for Claude Code `ln -s "$PWD" ~/.claude/skills/slopsera-vid`, and ask: "Make a video for the lesson at `<lesson address>`."
+`site.txt` names the Slopsera site the narration reads from. Without it, or without `--site <url>`, the deployed site is used. The last command says what is still missing. Then ask your agent: "Follow `~/.slopsera/slopsera-vid/SKILL.md` and make a video for the lesson at `<lesson address>`." In a clone, the same skill is in [`skills/slopsera-vid/`](skills/slopsera-vid/SKILL.md).
 
 The renderer cannot draw every LaTeX command, for example `\left`, `\sqrt`, and `\mathcal`. It names each equation it leaves out.
 

@@ -8,5 +8,6 @@ dist/
 .cloudflare/
 .generated/
 .worktrees/
+public/agent/
 
 fixtures/pdfs/

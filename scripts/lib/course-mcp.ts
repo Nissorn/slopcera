@@ -1,6 +1,7 @@
 import type { DraftCourse } from '~/domain';
 import type { SchemaError } from '~/verify';
 import { type CourseFiles, assembleCourse, filePath, localProblems } from './course-files';
+import { COURSE_COMMAND } from './course-command';
 
 export interface Server {
   url: string;
@@ -33,7 +34,7 @@ async function callTool(server: Server, name: string, args: Record<string, unkno
     throw new Error(`Could not reach ${server.url}: ${(e as Error).message}`);
   }
   if (res.status === 401) {
-    throw new Error(`The token was refused. The creator makes a new one at ${origin(server)}/account#tokens and runs: npm run course -- token`);
+    throw new Error(`The token was refused. The creator makes a new one at ${origin(server)}/account#tokens and runs: ${COURSE_COMMAND} token`);
   }
   if (res.status === 413) throw new Error('The course is larger than the 4 MiB the server accepts.');
   if (!res.ok) throw new Error(`${server.url} answered HTTP ${res.status}.`);

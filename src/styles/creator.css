@@ -876,3 +876,45 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
     transition: none;
   }
 }
+
+.agent-prompt {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: 13px/1.5 var(--mono);
+  background: var(--paper);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.agent-steps summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.agent-steps ol {
+  list-style: decimal;
+  margin: 12px 0 0;
+  padding-left: 20px;
+}
+
+.agent-steps li {
+  margin-bottom: 12px;
+}
+
+.agent-steps .token-cmd {
+  margin: 8px 0 0;
+}
+
+.agent-quick {
+  list-style: decimal;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
