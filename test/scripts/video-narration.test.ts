@@ -38,7 +38,12 @@ describe('the narration filter of the video skill', () => {
       'a \\\\ b',
       'a & b',
       '50% x',
-      '\\left( x \\right)',
+      '\\left\\{ x \\right\\}',
+      '\\left. x \\right|',
+      '\\left( x',
+      'x \\right)',
+      '{\\left( x} \\right)',
+      'x^\\left( y \\right)',
       '\\begin{cases} 1 \\end{cases}',
       '\\mathrm{x_1}',
       'x_{1',
@@ -48,6 +53,12 @@ describe('the narration filter of the video skill', () => {
     expect(n.lines).toEqual([]);
     expect(n.leftOut.map((l) => l.text)).toEqual(undrawable);
     for (const l of n.leftOut) expect(l.why).toMatch(/cannot draw/);
+  });
+
+  it('keeps an equation with \\left and \\right around ( ) [ ] |', () => {
+    const drawable = ['\\left( x \\right)^2', '\\exp\\left[ -\\left| x \\right| \\right]', '\\frac{1}{\\left (a + b\\right )}'];
+
+    expect(narrationFrom(lessonOf(...drawable.map((latex) => equation(latex)))).lines.map((l) => l.equation)).toEqual(drawable);
   });
 
   it('leaves out a sentence whose inline math cannot be drawn', () => {
@@ -83,6 +94,8 @@ describe('the narration filter of the video skill', () => {
     ['$2(x+1)$', '$2(x+1)$'],
     ['$x_k(1-x_k)$', '$x_k(1-x_k)$'],
     ['$f(x_k)$', 'f of x sub k'],
+    ['$f\\left(x\\right)$', 'f of x'],
+    ['$x\\left(1-x\\right)$', '$x\\left(1-x\\right)$'],
     ['$x g(x)$', 'x g of x'],
     ['$\\nabla f_i(x)$', 'gradient of f sub i of x'],
     ['$\\ln(x)$', 'natural log of x'],

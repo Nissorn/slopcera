@@ -21,6 +21,8 @@ export const SYMBOLS = {
   ldots: '…', mapsto: '↦', propto: '∝', equiv: '≡', circ: '∘', check: '✓', cross: '✗', parallel: '‖',
 };
 export const FUNCTIONS = new Set(['ln', 'log', 'exp', 'sin', 'cos', 'tan', 'max', 'min', 'lim', 'det']);
+// Drawn at their normal size, so a tall body gets short delimiters, which still group the same terms.
+const SIZED_DELIMITERS = { left: { '(': 'open', '[': 'open', '|': 'open' }, right: { ')': 'close', ']': 'close', '|': 'close' } };
 const LITERAL_ESCAPES = new Set(['{', '}', '%', '_', '#', '$', '&']);
 
 const BIN = new Set(['+', '−', '×', '·', '±', '∘', '∪', '∩', '∗']);
@@ -81,6 +83,7 @@ export function parseMath(src) {
       return [{ t: 'sym', ch, cls: 'ord', italic: /[A-Za-z]/.test(ch) }];
     }
     const a = parseAtom();
+    if (a?.side) errors.push(`\\${a.side} cannot be an argument without braces`);
     return a ? [a] : [];
   };
 
@@ -97,6 +100,17 @@ export function parseMath(src) {
       if (name === 'frac' || name === 'tfrac' || name === 'dfrac') return { t: 'frac', num: parseArg(), den: parseArg() };
       if (FUNCTIONS.has(name)) return { t: 'fn', name };
       if (name === '|') return { t: 'sym', ch: '‖', cls: 'ord', italic: false };
+      if (name === 'left' || name === 'right') {
+        while (/\s/.test(s[i] ?? '')) i++;
+        const ch = s[i] ?? '';
+        const cls = SIZED_DELIMITERS[name][ch];
+        if (!cls) {
+          errors.push(`\\${name} is supported before ( ) [ ] | only`);
+          return null;
+        }
+        i++;
+        return { t: 'sym', ch, cls, italic: false, side: name };
+      }
       if (name === 'hat' || name === 'bar') return { t: name, body: parseArg() };
       if (name === 'text' || name === 'mathrm') return { t: 'text', s: readRawBraced() };
       if (name === 'int') return { t: 'int' };
@@ -141,14 +155,21 @@ export function parseMath(src) {
 
   function parseList(endCh) {
     const list = [];
+    let unclosed = 0;
+    const done = () => {
+      if (unclosed > 0) errors.push('\\left without \\right');
+      return list;
+    };
     while (i < s.length) {
-      if (endCh && s[i] === endCh) { i++; return list; }
+      if (endCh && s[i] === endCh) { i++; return done(); }
       if (s[i] === '_' || s[i] === '^') {
         // Script with no base: attach to empty group
         list.push({ t: 'group', body: [] });
       } else {
         const a = parseAtom();
         if (!a) continue;
+        if (a.side === 'left') unclosed++;
+        else if (a.side === 'right' && unclosed-- === 0) errors.push('\\right without \\left');
         list.push(a);
       }
       while (/^\s*[_^]/.test(s.slice(i))) {
@@ -162,7 +183,7 @@ export function parseMath(src) {
       }
     }
     if (endCh) errors.push(`missing "${endCh}"`);
-    return list;
+    return done();
   }
 
   const ast = parseList(null);
