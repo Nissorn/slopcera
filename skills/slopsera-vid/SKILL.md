@@ -7,7 +7,7 @@ description: Make a video for one published Slopsera lesson on the creator's App
 
 The video says and shows only what passed the slop check. The scripts choose the content and the timing. Your work is to run them, help the creator with the spoken words, and report what was left out.
 
-`SKILL` below is the folder that holds this file. `DIR` is one folder per video, outside any git repository, for example `~/slopsera-videos/<course>-<lesson>`. `<course>` and `<lesson>` are the slugs in the lesson's address, `/courses/<course>/<lesson>/`.
+`SKILL` below is the folder that holds this file. Installed from a Slopsera site it is `$HOME/.slopsera/slopsera-vid`. `DIR` is one folder per video, outside any git repository, for example `~/slopsera-videos/<course>-<lesson>`. `<course>` and `<lesson>` are the slugs in the lesson's address, `/courses/<course>/<lesson>/`.
 
 ## 1. Check the machine
 
@@ -23,7 +23,7 @@ Give the creator the fix printed under each `MISSING` line, and ask before you i
 node SKILL/scripts/narration.mjs <course> <lesson> DIR
 ```
 
-This reads the published lesson from Slopsera and writes `DIR/narration.json`, with a copy of the lesson in `DIR/lesson.json`. Tell the creator every "left out" line it prints, with the reason, so they know what the video does not cover.
+This reads the published lesson from the Slopsera site named in `SKILL/site.txt` (the default site when that file is missing; `--site <url>` overrides it) and writes `DIR/narration.json`, with a copy of the lesson in `DIR/lesson.json`. Tell the creator every "left out" line it prints, with the reason, so they know what the video does not cover.
 
 Each line in the file has:
 
@@ -70,7 +70,9 @@ Render after the validator prints `PASS`. An error names the line that cannot be
 Ask the creator to watch `DIR/<lesson>.mp4` from start to end. After they accept it:
 
 1. They upload it to their own YouTube channel.
-2. They open `https://slopcera.nskrvyt.workers.dev/create/<course>/<lesson>/`, paste the link under **Video**, and choose **Save video**.
-3. They publish the course again from `https://slopcera.nskrvyt.workers.dev/create/<course>/`.
+2. They open `<site>/create/<course>/<lesson>/`, paste the link under **Video**, and choose **Save video**.
+3. They publish the course again from `<site>/create/<course>/`.
+
+`<site>` is the address in `SKILL/site.txt`, or `https://slopcera.nskrvyt.workers.dev` without that file.
 
 Only the course's creator can add the link. Learners see that the video is not slop checked.

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -50,3 +51,8 @@ await build({
 
 const file = `${outDir}/course.mjs`;
 writeFileSync(file, `${notices()}\n${readFileSync(file, 'utf8')}`);
+
+// The lesson video skill is plain files plus a lockfile, so it ships as an archive without node_modules.
+execFileSync('tar', ['-czf', `${outDir}/slopsera-vid.tar.gz`, '--exclude', 'node_modules', '-C', `${root}skills`, 'slopsera-vid'], {
+  env: { ...process.env, COPYFILE_DISABLE: '1' },
+});

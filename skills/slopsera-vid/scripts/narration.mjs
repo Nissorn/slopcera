@@ -1,12 +1,22 @@
 #!/usr/bin/env node
 // Reads one published lesson over MCP and writes the narration script for the creator to edit.
 // Usage: narration.mjs <course> <lesson> <folder> [--site <url>] [--force]
+// The site is --site, else the address in ../site.txt (written when the skill is installed from a Slopsera site), else the default.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { narrationFrom } from './lib/narration.mjs';
 
-const SITE = 'https://slopcera.nskrvyt.workers.dev';
+const DEFAULT_SITE = 'https://slopcera.nskrvyt.workers.dev';
+
+function installedSite() {
+  try {
+    return fs.readFileSync(fileURLToPath(new URL('../site.txt', import.meta.url)), 'utf8').trim() || DEFAULT_SITE;
+  } catch {
+    return DEFAULT_SITE;
+  }
+}
 
 async function getLesson(site, course, lesson) {
   const res = await fetch(new URL('/mcp', site), {
@@ -26,7 +36,7 @@ async function getLesson(site, course, lesson) {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { site: { type: 'string', default: SITE }, force: { type: 'boolean', default: false } },
+  options: { site: { type: 'string', default: installedSite() }, force: { type: 'boolean', default: false } },
 });
 const [course, lesson, folder] = positionals;
 if (!course || !lesson || !folder) {
