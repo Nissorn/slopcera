@@ -9,6 +9,7 @@ import type {
   LessonSlug,
   LessonVerification,
   OptionId,
+  Provenance,
   QuizItemId,
   SentenceStatus,
   SourceDoc,
@@ -23,7 +24,8 @@ export interface LessonViewInput {
   outline: readonly { slug: LessonSlug; title: string }[];
   lesson: Lesson;
   verification: LessonVerification;
-  chunks: ReadonlyMap<ChunkId, { chunk: Pick<Chunk, 'page' | 'md'>; doc: Pick<SourceDoc, 'title' | 'url' | 'ingest'> }>;
+  /** A doc with no provenance comes from the seed JSON, which Slopsera wrote. */
+  chunks: ReadonlyMap<ChunkId, { chunk: Pick<Chunk, 'page' | 'md'>; doc: Pick<SourceDoc, 'title' | 'url' | 'ingest'> & { provenance?: Provenance } }>;
   macros: Readonly<Record<string, string>>;
   lessonHref?: (lesson: LessonSlug) => string;
 }
@@ -97,6 +99,7 @@ export interface SourceChunkView extends CiteRef {
   docTitle: string;
   docUrl: string | null;
   plainText: boolean;
+  creatorText: boolean;
   html: string;
 }
 
@@ -146,7 +149,7 @@ export function lessonView(input: LessonViewInput): LessonView {
     if (!hit) throw new Error(`cite ${id} is not a chunk of course ${course.slug}`);
     const ref: CiteRef = { chunkId: id, page: hit.chunk.page, popoverId: `src-${id}` };
     if (!cited.has(id)) {
-      cited.set(id, { ...ref, docTitle: hit.doc.title, docUrl: hit.doc.url, plainText: hit.doc.ingest === 'plain-text', html: blockHtml(hit.chunk.md) });
+      cited.set(id, { ...ref, docTitle: hit.doc.title, docUrl: hit.doc.url, plainText: hit.doc.ingest === 'plain-text', creatorText: hit.doc.provenance === 'creator', html: blockHtml(hit.chunk.md) });
     }
     return ref;
   };

@@ -1,7 +1,7 @@
 import type { WorkflowStep } from 'cloudflare:workers';
 import { NonRetryableError } from 'cloudflare:workflows';
 import { type AiClient, type IngestInput, type Outline, createGenerator, createIngestor, createJudge } from '~/ai';
-import type { Block, CompileInput, CompileStep, DocHash, LessonSlug, QuizItem } from '~/domain';
+import type { Block, CompileInput, CompileStep, DocHash, LessonSlug, Provenance, QuizItem, SourceDoc } from '~/domain';
 import type { AppEnv } from '~/env';
 import {
   type CompileJob,
@@ -62,25 +62,35 @@ async function pagesOf(app: AppEnv, jobId: string, sha256: string): Promise<Inge
 async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput['sources'][number], index: number): Promise<DocHash> {
   const sha8 = source.sha256.slice(0, 8);
   const total = job.input.sources.length;
+  const reusable = async () => {
+    const found = await storedSourceBySha(ctx.app.db, source.sha256, job.owner);
+    if (found.kind === 'taken') {
+      throw new NonRetryableError(`"${source.title}" is already stored with text that another creator supplied, so this compile does not use it. Use a different copy of the PDF.`);
+    }
+    return found.kind === 'usable' ? found.id : null;
+  };
   const stored = await ctx.step.do(`read:${sha8}`, STEP_RETRIES, async () => {
     await setCompileStep(ctx.app.db, job.id, { phase: 'read', done: index, total }, Date.now());
-    return storedSourceBySha(ctx.app.db, source.sha256);
+    return reusable();
   });
   if (stored) return stored;
 
+  // Another write can store this PDF between the read step and this one, so the stored doc is checked again.
+  const keep = async (doc: SourceDoc, provenance: Provenance) => {
+    await putSourceDoc(ctx.app.db, doc, { provenance, suppliedBy: job.owner });
+    await reusable();
+    return doc.id;
+  };
+
   const input = async (): Promise<IngestInput> => ({ ...source, pages: await pagesOf(ctx.app, job.id, source.sha256) });
   const plain = () =>
-    ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => {
-      const doc = createIngestor(ctx.ai, ctx.app.bucket).plainText(await input());
-      await putSourceDoc(ctx.app.db, doc);
-      return doc.id;
-    });
+    // The browser extracted this text, so Slopsera has not read the file.
+    ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => keep(createIngestor(ctx.ai, ctx.app.bucket).plainText(await input()), 'creator'));
   const ocr = await modelStep<DocHash | null>(modelCtx(ctx, job, { phase: 'read', done: index, total }), `ocr:${sha8}`, async (ai) => {
     const out = await createIngestor(ai, ctx.app.bucket).ocr(await input());
     if (out.kind === 'rate-limited') return { kind: 'ok', value: null };
     if (out.kind !== 'ok') return out;
-    await putSourceDoc(ctx.app.db, out.value);
-    return { kind: 'ok', value: out.value.id };
+    return { kind: 'ok', value: await keep(out.value, 'slopsera') };
   }).catch((e) => {
     console.warn(`ocr:${sha8} failed, using the browser text`, e);
     return null;
