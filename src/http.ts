@@ -14,7 +14,7 @@ export async function readForm(request: Request): Promise<FormData | null> {
   return request.formData().catch(() => null);
 }
 
-export function jsonResponse(status: 200 | 201 | 400 | 409 | 429, body: unknown): Response {
+export function jsonResponse(status: 200 | 201 | 400 | 409 | 429 | 503, body: unknown): Response {
   return Response.json(body, { status, headers: { 'cache-control': 'private, no-store' } });
 }
 

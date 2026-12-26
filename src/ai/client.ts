@@ -5,6 +5,7 @@ import { cacheGet, cachePut } from '~/store';
 import { type ResolvedRoute, resolveRoute } from './registry';
 
 export const OFFLINE_MESSAGE = 'This answer is not available offline. The demo serves saved answers only.';
+export const COMPILE_OFFLINE_MESSAGE = 'Compiling needs a live model, so it is off in demo mode.';
 
 /** A `file` part is a Files API upload. Only the `gemini-native` adapter can send one. */
 export type PromptPart = { kind: 'text'; text: string } | { kind: 'file'; uri: string; mimeType: string };
