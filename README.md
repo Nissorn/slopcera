@@ -72,7 +72,7 @@ Read these numbers with their limits:
 - The 0 of 49 is close to guaranteed. Those items had already passed the same judge when the course was verified, so it does not measure the false-alarm rate on fresh text.
 - The judge and the generator are both Google models.
 
-**Agreement with hand labels** is not measured yet. `eval/sample.json` holds 30 claims, some real and some mutated. To label them and see how often Decision 2 and the fallback model agree with you, run this in a terminal:
+**Agreement with hand labels** is not measured yet. `eval/sample.json` holds 30 claims, some real and some mutated. To label them and see how often Decision 2 and the fallback model agree with you, run this in a terminal. The fallback model is often rate-limited. The report then gives the Decision 2 result alone, and `./dev run npm run eval:label -- --report` retries the fallback later:
 
 ```sh
 ./dev run npm run eval:label

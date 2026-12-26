@@ -118,7 +118,7 @@ describe('agreement with the hand labels', () => {
     });
     expect(r.handCounts).toEqual({ supported: 5, unsupported: 3, contradicted: 2 });
     expect(r.models.decision2.agree).toBe(9);
-    expect(r.models.fallback.agree).toBe(8);
+    expect(r.models.fallback).toMatchObject({ agree: 8 });
     expect(r.pairwise).toEqual({ onlyDecision2: 2, onlyFallback: 1 });
     const text = formatLabelReport(r);
     expect(text).toContain('google/d2');

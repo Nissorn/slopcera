@@ -190,40 +190,47 @@ export function agreement(input: {
   return { model: input.verdicts.model, n, agree, rate: n === 0 ? 0 : agree / n, ci95: wilson(agree, n), flagAgree, byOrigin, confusion, disagreements, matched };
 }
 
+export interface Unavailable {
+  unavailable: string;
+}
+
 export interface LabelReport {
   date: string;
   n: number;
   handCounts: Record<ClaimLabel, number>;
   mutatedClaims: number;
-  models: { decision2: Agreement; fallback: Agreement };
-  /** Claims one model matched and the other did not. */
-  pairwise: { onlyDecision2: number; onlyFallback: number };
+  models: { decision2: Agreement; fallback: Agreement | Unavailable };
+  /** Claims one model matched and the other did not. Null without fallback verdicts. */
+  pairwise: { onlyDecision2: number; onlyFallback: number } | null;
 }
 
 export function labelReport(input: {
   sample: readonly SampleItem[];
   labels: Labels;
   mutatedIds: ReadonlySet<string>;
-  models: Record<'decision2' | 'fallback', ModelVerdicts>;
+  models: { decision2: ModelVerdicts; fallback: ModelVerdicts | Unavailable };
   date?: Date;
 }): LabelReport {
-  const score = (key: 'decision2' | 'fallback') => agreement({ sample: input.sample, labels: input.labels, mutatedIds: input.mutatedIds, verdicts: input.models[key] });
-  const d2 = score('decision2');
-  const fb = score('fallback');
+  const score = (verdicts: ModelVerdicts) => agreement({ sample: input.sample, labels: input.labels, mutatedIds: input.mutatedIds, verdicts });
+  const d2 = score(input.models.decision2);
+  const fb = 'unavailable' in input.models.fallback ? input.models.fallback : score(input.models.fallback);
   const handCounts = { supported: 0, unsupported: 0, contradicted: 0 };
   for (const i of input.sample) handCounts[input.labels[i.id]!]++;
   const d2Right = new Set(d2.matched);
-  const fbRight = new Set(fb.matched);
+  const fbRight = new Set('unavailable' in fb ? [] : fb.matched);
   return {
     date: (input.date ?? new Date()).toISOString(),
     n: input.sample.length,
     handCounts,
     mutatedClaims: input.sample.filter((i) => input.mutatedIds.has(i.id)).length,
     models: { decision2: d2, fallback: fb },
-    pairwise: {
-      onlyDecision2: [...d2Right].filter((id) => !fbRight.has(id)).length,
-      onlyFallback: [...fbRight].filter((id) => !d2Right.has(id)).length,
-    },
+    pairwise:
+      'unavailable' in fb
+        ? null
+        : {
+            onlyDecision2: [...d2Right].filter((id) => !fbRight.has(id)).length,
+            onlyFallback: [...fbRight].filter((id) => !d2Right.has(id)).length,
+          },
   };
 }
 
@@ -239,7 +246,9 @@ export function formatLabelReport(r: LabelReport): string {
     `| --- | ${LABELS.map(() => '---:').join(' | ')} |`,
     ...LABELS.map((h) => `| ${h} | ${LABELS.map((m) => a.confusion[h][m]).join(' | ')} |`),
   ];
-  const { decision2, fallback } = r.models;
+  const { decision2 } = r.models;
+  const fallback = 'unavailable' in r.models.fallback ? null : r.models.fallback;
+  const judges = fallback ? [decision2, fallback] : [decision2];
   return [
     '# Judge agreement with hand labels',
     '',
@@ -248,19 +257,18 @@ export function formatLabelReport(r: LabelReport): string {
     '| Judge | Model | Agrees with hand label | 95% interval | Agrees on flagged or not | Real claims | Mutated claims |',
     '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
     row('Decision 2 (judge step)', decision2),
-    row('Fallback step', fallback),
+    ...(fallback ? [row('Fallback step', fallback)] : []),
     '',
-    `Decision 2 matched the hand label where the fallback model did not on ${r.pairwise.onlyDecision2} claims. The fallback model matched where Decision 2 did not on ${r.pairwise.onlyFallback}.`,
+    'unavailable' in r.models.fallback
+      ? `Fallback step: not measured. Reason: ${r.models.fallback.unavailable}`
+      : `Decision 2 matched the hand label where the fallback model did not on ${r.pairwise!.onlyDecision2} claims. The fallback model matched where Decision 2 did not on ${r.pairwise!.onlyFallback}.`,
     '',
-    ...matrix(decision2),
-    '',
-    ...matrix(fallback),
-    '',
+    ...judges.flatMap((a) => [...matrix(a), '']),
     'Disagreements with the hand label:',
     '',
-    ...[decision2, fallback].flatMap((a) => a.disagreements.map((d) => `- ${a.model}: ${d.id}, hand ${d.hand}, model ${d.model}`)),
+    ...judges.flatMap((a) => a.disagreements.map((d) => `- ${a.model}: ${d.id}, hand ${d.hand}, model ${d.model}`)),
     '',
-    'Read with care. 30 claims make a wide interval, so a gap of a few claims between the two models is not a difference. The labellers wrote the mutations, and the same people label the claims. Decision 2 is a Google model, so is the generator, and the mutated third of the sample is written by humans to break the claim, which makes it easier than errors a model makes on its own.',
+    'Read with care. 30 claims make a wide interval, so a gap of a few claims between two models is not a difference. The labellers wrote the mutations, and the same people label the claims. Decision 2 is a Google model, so is the generator, and the mutated third of the sample is written by humans to break the claim, which makes it easier than errors a model makes on its own.',
     '',
   ].join('\n');
 }

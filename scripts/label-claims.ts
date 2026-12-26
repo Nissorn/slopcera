@@ -114,7 +114,10 @@ async function report(sample: SampleItem[], labels: Labels) {
   const slugs = new Set(sample.map((i) => i.course));
   const pools = [...slugs].map((slug) => poolFor(seeds.find((c) => c.meta.slug === slug) ?? die(`sample names ${slug}, which is not a seed course`), mutationsFor(slug)));
   const mutatedIds = new Set(pools.flatMap((p) => p.mutated).filter((m) => sample.some((i) => i.id === m.id && i.text === m.text)).map((m) => m.id));
-  const r = labelReport({ sample, labels, mutatedIds, models: { decision2: await decision2(sample), fallback: await fallback(sample) } });
+  const judged = await decision2(sample);
+  // The fallback model is a free one that is often rate-limited. It must not cost the Decision 2 number.
+  const compared = await fallback(sample).catch((e: unknown) => ({ unavailable: e instanceof Error ? e.message : String(e) }));
+  const r = labelReport({ sample, labels, mutatedIds, models: { decision2: judged, fallback: compared } });
   write(`${dir}/results/label-agreement.json`, r);
   writeFileSync(`${dir}/results/label-agreement.md`, formatLabelReport(r));
   console.log(formatLabelReport(r));
