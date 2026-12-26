@@ -2,7 +2,7 @@
   "meta": {
     "slug": "gradient-descent-primer",
     "title": "Gradient descent in three lessons",
-    "summary": "A short fixture course on how gradient descent works, how the step size decides whether it converges, and how momentum changes the update.",
+    "summary": "A short course on how gradient descent works, how the step size decides whether it converges, and how momentum changes the update.",
     "tags": [
       "optimization",
       "machine-learning",
