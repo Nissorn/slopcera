@@ -31,11 +31,11 @@ Unless the person already said, ask which of these they want:
 - **Write a course** from PDFs.
 - **Make a video** for a lesson of a published course. This needs an Apple Silicon Mac.
 
-They can pick more than one. If they named a course slug, keep it. If they gave the address of a lesson, keep it. Do the section for each choice, then finish with section 6.
+They can pick more than one. Do them in this order, and if one is not possible on this computer, say so and carry on with the others. If they named a course slug, keep it. If they gave the address of a lesson, keep it. Do the section for each choice, then finish with section 6.
 
 ## 2. Ask questions about a course
 
-This needs no account and no installing.
+This needs no account and no installing. It saves one file, so say that and ask first.
 
 1. Pick the course. Use the slug you were given. Otherwise list the published courses and let the person choose by title:
 
@@ -45,17 +45,18 @@ This needs no account and no installing.
 
    Each course in the reply has a \`slug\`. The person can also browse ${origin}/.
 
-2. Download its course file, one Markdown file with the lessons, the quizzes, and every cited source passage, and read all of it:
+2. Download its course file, one text file with the lessons, the quizzes, and every cited source passage, and read all of it:
 
    \`\`\`sh
-   curl -fsSL ${origin}/api/courses/<slug>/bundle.md -o slopsera-<slug>.md
+   mkdir -p "$HOME/.slopsera/courses"
+   curl -fsSL ${origin}/api/courses/<slug>/bundle.md -o "$HOME/.slopsera/courses/<slug>.md"
    \`\`\`
 
 3. Answer the person's questions with these rules. In them, "me" is the person:
 
 ${ANSWER_RULES.join('\n')}
 
-4. Optional: if your agent can use remote servers and the person agrees, add the Slopsera server so you can read any course without a download.
+4. Optional, and only if you know where your own settings for remote servers are. If you do not, skip this step without mentioning it. If the person agrees, add the Slopsera server so you can read any course without a download.
    - Name \`slopsera\`, transport HTTP (streamable HTTP), URL \`${mcp}\`. Reading needs no key and no header.
    - Add it to your own configuration in the way your documentation describes. Add one entry. Keep every other server in that file exactly as it is, and do not overwrite the file.
    - Tell the person the agent may need a restart before the server appears.
@@ -103,13 +104,15 @@ You write the lessons. A script splits the PDFs into source passages, uploads yo
    - Never read the file the script saves it in.
    - If the person pastes a token into the chat anyway, tell them to revoke it on the same page and create a new one.
 
-4. When the person says it is saved and gives you PDFs, read \`$HOME/.slopsera/SKILL.md\` (or your skills folder copy) and follow it. It names every step and every safety rule.
+If they have no PDF yet, skip step 3 for now. They can do it when they come back with one.
+
+4. When the person says it is saved and gives you PDFs, read \`$HOME/.slopsera/SKILL.md\` (or your skills folder copy) and follow it. It names every step and every safety rule. It is written for you, so ask its questions in everyday words. For example, for the license: "The paper's first page often says who may reuse it. What does it say?"
 
 ## 5. Make a lesson video
 
 The video says and shows only what passed the slop check. It is made on the person's own computer, and they upload it to their own YouTube channel.
 
-1. It needs an Apple Silicon Mac. Run \`uname -sm\`. If it does not print \`Darwin arm64\`, tell the person plainly that videos need an Apple Silicon Mac, and stop this section.
+1. It needs an Apple Silicon Mac. Run \`uname -sm\`. If it does not print \`Darwin arm64\`, tell the person plainly that videos can only be made on a newer Mac (one with an Apple chip), that they can do it later on such a Mac with the same prompt, and stop this section.
 2. Ask before you install. Then install the skill:
 
    \`\`\`sh
@@ -143,6 +146,7 @@ Run the check for each choice made, then tell the person what you did and what i
 Tell the person, in plain words:
 
 - Which files you added, with their paths, and which configuration you changed.
+- A sentence to paste next time, since a new chat will not remember this setup. For writing: "Read $HOME/.slopsera/SKILL.md and make a course from this PDF." For questions: "Read $HOME/.slopsera/courses/<slug>.md and answer only from it, showing the passage and page." Give only the ones for what they chose.
 - Whether the agent needs a restart.
 - For writing, that they still have to create a key and paste it into Terminal as in section 4. Writing does not work before then.
 - For a video, that the last steps are theirs: upload the video to YouTube, paste its link on the lesson page under **Video**, and publish the course again.
