@@ -15,6 +15,8 @@ const project = (name: string, test: { include: string[]; exclude?: string[] }, 
       miniflare: {
         bindings: { TEST_MIGRATIONS: migrations, GOOGLE_CLIENT_ID: 'test-google-client-id', GOOGLE_CLIENT_SECRET: 'test-google-client-secret', ...bindings },
         workflows: { COMPILE_WF: { name: 'slopcera-compile', className: 'CompileWorkflow' } },
+        // An empty database for testing a migration against rows written before it.
+        d1Databases: { PRE_0005: 'pre-0005' },
         // The adapter adds ASSETS at build time, so cloudflare.config.ts does not declare it.
         assets: { directory: `./${OUT}/assets`, binding: 'ASSETS' },
       },
