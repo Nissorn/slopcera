@@ -682,8 +682,21 @@
   overflow-wrap: anywhere;
 }
 
-.ai-group {
-  margin: 22px 0 0;
+.ai-steps {
+  margin: 0 0 10px;
+  padding-left: 20px;
   font-size: 15px;
+  line-height: 1.6;
+}
+
+.ai-advanced {
+  margin-top: 14px;
+}
+
+.ai-advanced > summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--muted);
 }

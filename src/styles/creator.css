@@ -894,6 +894,7 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
 .agent-steps summary {
   cursor: pointer;
   font-weight: 600;
+  color: var(--muted);
 }
 
 .agent-steps ol {
@@ -907,4 +908,10 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
 
 .agent-steps .token-cmd {
   margin: 8px 0 0;
+}
+
+.agent-quick {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.6;
 }

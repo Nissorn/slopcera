@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
+import { videoPrompt } from '~/agent/prompt';
 import { LessonSlug, isPlantedNow } from '~/domain';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
@@ -28,6 +29,7 @@ const recompilesCap = app.registry.limits.recompilesPerCreatorPerDay;
 const recompiles = report ? await remainingCompiles(app.db, user.id, 'lesson', recompilesCap, Date.now()) : 0;
 const rows = report ? reportRows(report.lesson, report.state, report.passages) : [];
 const failures = report?.state.kind === 'fresh' ? report.state.verification.codeChecks : [];
+const videoAsk = videoPrompt(Astro.url.origin, slug, lessonSlug);
 const youtube = report?.lesson.youtubeId ? `https://youtu.be/${report.lesson.youtubeId}` : '';
 const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question' } as const;
 ---
@@ -138,6 +140,9 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
 
         <section class="card pad" aria-labelledby="video-h">
           <h2 id="video-h">Video</h2>
+          <p class="muted">Want your AI agent to make a video of this lesson for you? Copy this prompt and paste it into the agent. The course must be published first.</p>
+          <p><button class="btn sm" type="button" data-copy="#video-prompt">Copy prompt</button></p>
+          <span id="video-prompt" hidden>{videoAsk}</span>
           <form class="youtube" method="post" action={`${here}youtube`}>
             <label for="youtube-url">YouTube link, shown at the top of the lesson. Leave empty to remove it.</label>
             <input id="youtube-url" name="url" type="url" value={youtube} placeholder="https://youtu.be/…" />
@@ -151,6 +156,7 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
     )}
   </main>
   <script>
+    import '~/client/copy-buttons';
     import { renderMath } from '~/client/math';
     void renderMath();
   </script>

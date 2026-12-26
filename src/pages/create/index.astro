@@ -56,11 +56,16 @@ const tokenCommand = `node "$HOME/.slopsera/course.mjs" token --server ${origin}
 
     <section class="card pad" aria-labelledby="agent-h">
       <h2 id="agent-h">Write a course with your own AI agent</h2>
-      <p class="muted">Paste this into any AI agent that can run commands. It sets itself up and then writes your course from PDFs. You read the draft here and publish it.</p>
+      <p class="muted">Using an AI agent? Copy this prompt and paste it. You read the draft here and publish it yourself.</p>
+      <ol class="agent-quick">
+        <li>Copy the prompt.</li>
+        <li>Paste it into your agent.</li>
+        <li>Answer its questions. It asks before it installs anything.</li>
+      </ol>
       <textarea class="agent-prompt" id="agent-prompt" readonly rows="3" aria-label="Prompt to paste into your AI agent">{prompt}</textarea>
       <p><button class="btn primary" type="button" data-copy="#agent-prompt">Copy prompt</button></p>
       <details class="agent-steps">
-        <summary>Set it up yourself</summary>
+        <summary>Advanced: set it up yourself</summary>
         <ol>
           <li>Install Node 22.13 or newer. Then download the course tool and the skill your agent follows:
             <code class="token-cmd">{toolCommands}</code>
