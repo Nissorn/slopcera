@@ -306,10 +306,10 @@ function table(s: Summary): string[] {
 function headline(s: Summary): string[] {
   return [
     `- Caught ${s.caught} of ${s.planted} planted errors (${pct(s.catchRate)}). Missed ${s.missed}.`,
-    `- Raised by mistake: ${s.falseAlarms} of ${s.items - s.planted} unplanted items (${pct(s.falseAlarmRate)}). ${s.falseAlarmsInBaseline} of them are also flagged on the unmutated course.`,
+    `- Raised by mistake: ${s.falseAlarms} of ${s.items - s.planted} unplanted items (${pct(s.falseAlarmRate)}). Of those, ${s.falseAlarmsInBaseline} also flagged the unmutated course.`,
     `- Unmutated course: ${s.baselineFlagged} flagged item(s).`,
     `- Caught only by the code check: ${s.byDetector.code.caughtOnlyHere}. Caught only by the judge: ${s.byDetector.judge.caughtOnlyHere}. Code check false alarms: ${s.byDetector.code.falseAlarms}. Judge false alarms: ${s.byDetector.judge.falseAlarms}.`,
-    `- Catches on items the unmutated course already flagged: ${s.caughtAlreadyFlaggedInBaseline}.`,
+    `- Catches that were already flagged on the unmutated course, so they say little about the mutation: ${s.caughtAlreadyFlaggedInBaseline}.`,
   ];
 }
 
