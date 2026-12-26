@@ -125,6 +125,19 @@ describe('agreement with the hand labels', () => {
     expect(text).toContain('9/10 (90%)');
     expect(text).toContain('8/10 (80%)');
   });
+
+  it('still reports Decision 2 when the fallback model gave no verdicts', () => {
+    const r = labelReport({
+      sample: ten,
+      labels,
+      mutatedIds,
+      models: { decision2: verdicts('google/d2', { 0: 'unsupported' }), fallback: { unavailable: 'the fallback model returned rate-limited' } },
+      date: new Date('2026-12-26T00:00:00Z'),
+    });
+    const text = formatLabelReport(r);
+    expect(text).toContain('9/10 (90%)');
+    expect(text).toContain('Fallback step: not measured. Reason: the fallback model returned rate-limited');
+  });
 });
 
 describe('model verdicts', () => {
