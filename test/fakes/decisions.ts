@@ -6,11 +6,14 @@ export interface DecisionsScript {
   claims: Map<string, ClaimLabel | { label: ClaimLabel; p: number }>;
   quizzes: Map<string, OptionId>;
   status: 200 | 429 | 500;
+  /** Models that answer 429 whatever `status` says. */
+  limited: Set<string>;
 }
 
 export interface DecisionsRequest {
   url: string;
   apiKey: string | null;
+  model: string;
   claims: string[];
   questions: string[];
 }
@@ -19,15 +22,16 @@ const between = (tag: string, text: string) => new RegExp(`<${tag}>([\\s\\S]*?)<
 
 export function fakeDecisions() {
   const real = globalThis.fetch;
-  const script: DecisionsScript = { claims: new Map(), quizzes: new Map(), status: 200 };
+  const script: DecisionsScript = { claims: new Map(), quizzes: new Map(), status: 200, limited: new Set() };
   const requests: DecisionsRequest[] = [];
 
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (!request.url.endsWith('/v1beta/decisions')) return real(input, init);
-    const body = (await request.json()) as { questions: Record<string, { instructions: string; criteria: Record<string, string> }> };
-    const sent: DecisionsRequest = { url: request.url, apiKey: request.headers.get('x-goog-api-key'), claims: [], questions: [] };
+    const body = (await request.json()) as { model: string; questions: Record<string, { instructions: string; criteria: Record<string, string> }> };
+    const sent: DecisionsRequest = { url: request.url, apiKey: request.headers.get('x-goog-api-key'), model: body.model, claims: [], questions: [] };
     requests.push(sent);
+    if (script.limited.has(body.model)) return new Response('', { status: 429 });
     if (script.status !== 200) return new Response('', { status: script.status });
 
     const answers: Record<string, unknown> = {};

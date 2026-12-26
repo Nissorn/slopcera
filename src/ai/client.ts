@@ -208,8 +208,8 @@ export function createAiClient(env: AppEnv, transport: typeof fetch = (...args) 
 
   return {
     async decide(req) {
-      const route = resolveRoute(env.registry, req.step);
-      if (route.adapter !== 'decisions') throw new Error(`step ${req.step} is not a Decisions step: call run(), not decide()`);
+      const first = resolveRoute(env.registry, req.step);
+      if (first.adapter !== 'decisions') throw new Error(`step ${req.step} is not a Decisions step: call run(), not decide()`);
       const key = await sha256Hex(JSON.stringify([req.step, req.promptVersion, ...req.key]));
 
       const hit = await cacheGet(env.db, key);
@@ -219,15 +219,19 @@ export function createAiClient(env: AppEnv, transport: typeof fetch = (...args) 
       }
       if (env.demoMode) return { kind: 'offline', message: OFFLINE_MESSAGE };
 
-      const res = await fetchFn(route.url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': env.secret(route.keySecret), 'cf-aig-cache-key': key },
-        body: JSON.stringify({
-          model: route.model,
-          input: req.input,
-          questions: Object.fromEntries(Object.entries(req.questions).map(([id, q]) => [id, { type: 'choice', ...q }])),
-        }),
-      });
+      const questions = Object.fromEntries(Object.entries(req.questions).map(([id, q]) => [id, { type: 'choice', ...q }]));
+      const ask = (to: ResolvedRoute) =>
+        fetchFn(to.url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': env.secret(to.keySecret), 'cf-aig-cache-key': key },
+          body: JSON.stringify({ model: to.model, input: req.input, questions }),
+        });
+      let route = first;
+      let res = await ask(route);
+      if (res.status === 429 && route.fallback) {
+        route = route.fallback;
+        res = await ask(route);
+      }
       if (res.status === 429) return { kind: 'rate-limited', step: req.step };
       if (!res.ok) throw new Error(`${route.modelRef} returned HTTP ${res.status}`);
 

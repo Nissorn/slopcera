@@ -66,10 +66,22 @@ describe('decide', () => {
     expect(demo.requests).toHaveLength(0);
   });
 
-  it('reports rate-limited after one request, with no fallback', async () => {
-    const { ai, requests } = client([{ status: 429 }]);
+  it('asks the fallback Decisions model once when the first is rate limited, and caches its answer under that model', async () => {
+    const req = uniqueRequest();
+    const { ai, requests } = client([{ status: 429 }, { status: 200, answers: yes }]);
+    expect(await ai.decide(req)).toMatchObject({ kind: 'ok', value: yes, modelRef: route.fallback!.modelRef, cached: false });
+    expect(requests.map((r) => [r.url, r.body.model])).toEqual([
+      [route.url, route.model],
+      [route.url, route.fallback!.model],
+    ]);
+    expect(requests[1]!.body.questions, 'the same questions').toEqual(requests[0]!.body.questions);
+    expect(await ai.decide(req)).toMatchObject({ kind: 'ok', cached: true, modelRef: route.fallback!.modelRef });
+  });
+
+  it('reports rate-limited when both Decisions models are rate limited, after one request each', async () => {
+    const { ai, requests } = client([{ status: 429 }, { status: 429 }]);
     expect(await ai.decide(uniqueRequest())).toEqual({ kind: 'rate-limited', step: 'judge' });
-    expect(requests).toHaveLength(1);
+    expect(requests).toHaveLength(2);
   });
 
   it('throws on a server error so a caller can retry', async () => {

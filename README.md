@@ -25,7 +25,7 @@ One Cloudflare Worker serves an Astro app, its API, and the MCP server.
 | Browser | Does the CPU-heavy work, KaTeX rendering and the pdf.js scan of an upload. |
 | AI Gateway | Every model call the Worker makes goes through it. |
 
-`config/models.json` names the model for each step. Gemini generates and explains, Gemini Decision 2 is the judge, and OpenRouter `z-ai/glm-5.3:free` is the fallback when a Gemini call is rate-limited.
+`config/models.json` names the model for each step. Gemini generates and explains, Gemini Decision 2 is the judge, and OpenRouter `z-ai/glm-5.3:free` is the fallback when a Gemini call is rate-limited. When Decision 2 is rate-limited, the judge asks Gemini Decision 1, set as the judge's `fallbackModel`. Decision 1 returns probabilities from 0.01 to 0.99, so its labels are close to Decision 2's but not identical.
 
 **Live AI needs an AI Gateway.** `config/models.json` holds the account ID and gateway ID of this project's deployment, so replace them in your own. A new gateway requires a token on every request: open the gateway's **Settings**, click **Create token for this gateway**, and set it as the `AI_GATEWAY_TOKEN` secret. The seeded courses and the demo need none of this.
 
@@ -93,6 +93,7 @@ Everything runs on free tiers, so a limit returns an error and never a bill. The
 | D1 | 500 MB per database, 5 million rows read and 100,000 written a day. |
 | R2 | 10 GB of storage. |
 | Gemini Decision 2 | 200 requests a minute and 10,000 a day. |
+| Gemini Decision 1 (judge backup) | 200 requests a minute and 10,000 a day, listed as its own limit. |
 | OpenRouter free models | 20 requests a minute, and 50 a day until the account has bought $10 of credit. |
 
 To upgrade, change configuration, not code. Point a step in `config/models.json` at another model, or raise the daily caps under `limits` in the same file. Workers Paid ($5 a month) raises the CPU limit to 30 seconds per request. `docs/cpu.md` records the measured CPU time per route.
