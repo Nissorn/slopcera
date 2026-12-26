@@ -46,7 +46,7 @@ export function parseMath(src) {
   const errors = [];
 
   const readCommand = () => {
-    i++; // backslash
+    i++;
     if (i >= s.length) { errors.push('dangling "\\"'); return ''; }
     if (!/[A-Za-z]/.test(s[i])) return s[i++];
     let name = '';
@@ -309,7 +309,7 @@ function layoutNode(ctx, node, st) {
           supY -= fix; subY += fix;
         }
       }
-      const sx = base.w + (base.isInt ? size * 0.02 : size * 0.02);
+      const sx = base.w + size * 0.02;
       const subX = base.isInt ? sx - size * 0.18 : sx - (node.base.italic ? size * 0.06 : 0);
       if (sup) sup.items.forEach((it) => items.push(shift(it, sx, supY)));
       if (sb) sb.items.forEach((it) => items.push(shift(it, subX, subY)));
@@ -375,12 +375,4 @@ export function drawMath(ctx, src, x, y, opts = {}) {
     ctx.restore();
   });
   return { x: x0, w: box.w, asc: box.asc, desc: box.desc };
-}
-
-// Largest size <= opts.size whose width fits maxW (min opts.minSize). Returns the size.
-export function fitMathSize(ctx, src, maxW, opts = {}) {
-  let size = opts.size || 48;
-  const min = opts.minSize || Math.round(size * 0.55);
-  while (size > min && mathBox(ctx, src, { ...opts, size }).w > maxW) size -= 2;
-  return size;
 }

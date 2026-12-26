@@ -9,7 +9,6 @@ export const TAIL_SEC = 1.5;
 const CARD_HEIGHT = 640;
 const CARD_MAX_SEC = 40;
 const CUE_CHARS = 140;
-const THEME = 'clean-whiteboard';
 
 const round = (sec) => Math.round(sec * 1000) / 1000;
 
@@ -80,13 +79,12 @@ export function storyboardFrom({ title, lines }, clips) {
 
   const s = starts();
   const scenes = [
-    { s: 0, e: s[0], type: 'title', title, sub: 'Narrated from the slop-checked lesson on Slopsera', theme: THEME },
+    { s: 0, e: s[0], type: 'title', title, sub: 'Narrated from the slop-checked lesson on Slopsera' },
     ...cards.map((c, i) => ({
       s: s[i],
       e: s[i + 1] ?? duration,
       type: 'card',
       title,
-      theme: THEME,
       steps: c.lines.map((l) => l.start),
       items: c.lines.map((l) =>
         l.equation !== undefined ? { id: l.id, equation: l.equation } : { id: l.id, runs: sentenceRuns(l.sentence) },

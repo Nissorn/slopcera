@@ -95,14 +95,11 @@ export function analyzeProbe(report, { W = 1920, H = 1080, safe = 6, minPx = 17,
   const isSubtitleItem = (it) => it.group && it.group.startsWith('subtitle');
   
   for (const it of items) {
-    // Skip clipping checks for subtitle bar content
     if (!isSubtitleItem(it)) {
       if (it.x < safe || it.y < safe || it.x + it.w > W - safe || it.y + it.h > H - safe) clipped.push(it);
     }
     if (it.px && it.px < minPx) tiny.push(it);
     
-    // Check if content overlaps subtitle safe zone (when subtitles are enabled)
-    // Skip subtitle bar items - they're supposed to be in the subtitle zone
     if (subtitleSafeY < H && !isSubtitleItem(it) && it.y + it.h > subtitleSafeY) {
       subtitleOverlap.push({
         ...it,
@@ -126,7 +123,6 @@ export function analyzeProbe(report, { W = 1920, H = 1080, safe = 6, minPx = 17,
     for (let j = i + 1; j < items.length; j++) {
       const a = items[i]; const b = items[j];
       if (a.group === b.group) continue;
-      // Skip overlap checks between subtitle items and scene content
       if (isSubtitleItem(a) || isSubtitleItem(b)) continue;
       const o = inter(a, b);
       if (o && o.w > tol && o.h > tol) overlaps.push({ a: a.text, b: b.text, w: Math.round(o.w), h: Math.round(o.h), y: Math.round(Math.max(a.y, b.y)) });
