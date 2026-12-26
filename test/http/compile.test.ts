@@ -40,7 +40,7 @@ async function upload(cookie: string): Promise<string> {
   return sha;
 }
 
-const PAGES = [
+const PAGES: { page: number; text: string; flags: string[] }[] = [
   { page: 1, text: 'Gradient descent follows the negative gradient.', flags: [] },
   { page: 2, text: 'The step size sets how far each step goes.', flags: [] },
 ];
@@ -389,10 +389,8 @@ describe('the source a web compile builds from', () => {
         .replaceAll('abcdef12', sha.slice(0, 8)),
     ) as ReturnType<typeof draftCourse>;
     const source = course.sources[0]!;
-    source.pageCount = PAGES.length;
-    source.macros = macros;
-    source.chunks = source.chunks.map((c, i) => ({ ...c, page: i + 1, ordinal: 0, kind: 'text', md: PAGES[i]!.text, flags: ['plain-text-fallback'] }));
-    return course;
+    const chunks = source.chunks.map((c, i) => ({ ...c, page: i + 1, ordinal: 0, kind: 'text', md: PAGES[i]!.text, flags: ['plain-text-fallback'] }));
+    return { ...course, sources: [{ ...source, pageCount: PAGES.length, macros, chunks }] };
   };
 
   it.each([
