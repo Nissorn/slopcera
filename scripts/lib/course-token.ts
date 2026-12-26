@@ -1,3 +1,5 @@
+import { COURSE_COMMAND } from './course-command';
+
 export const DEFAULT_URL = 'https://slopcera.nskrvyt.workers.dev/mcp';
 
 const TOKEN = /^slop_[A-Za-z0-9_-]{43}$/;
@@ -20,9 +22,9 @@ export function checkServer({ url, token }: Saved): Saved {
 /** A saved token stays with the server it was saved for, so nothing the agent sets can redirect it. */
 export function resolveServer(env: { SLOPSERA_TOKEN?: string; SLOPSERA_MCP_URL?: string }, saved: Saved | null): Saved {
   if (env.SLOPSERA_TOKEN) return checkServer({ url: env.SLOPSERA_MCP_URL || DEFAULT_URL, token: env.SLOPSERA_TOKEN });
-  if (!saved) throw new Error('No token is saved. The creator runs this in their own terminal: npm run course -- token');
+  if (!saved) throw new Error(`No token is saved. The creator runs this in their own terminal: ${COURSE_COMMAND} token`);
   if (env.SLOPSERA_MCP_URL && env.SLOPSERA_MCP_URL !== saved.url) {
-    throw new Error(`The saved token is for ${saved.url}. To use another server, the creator runs: npm run course -- token --server <url>`);
+    throw new Error(`The saved token is for ${saved.url}. To use another server, the creator runs: ${COURSE_COMMAND} token --server <url>`);
   }
   return checkServer(saved);
 }

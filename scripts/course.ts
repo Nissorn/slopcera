@@ -2,13 +2,31 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileS
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { COURSE_COMMAND } from './lib/course-command';
 import type { CourseFiles } from './lib/course-files';
 import { slopCheck, updateLesson, uploadCourse } from './lib/course-mcp';
-import { sourceView, splitPdf } from './lib/course-split';
+import { type Pdfjs, sourceView, splitPdf } from './lib/course-split';
 import { DEFAULT_URL, type Saved, checkServer, resolveServer } from './lib/course-token';
 
-const USAGE = `usage: npm run course -- <command>
+async function loadPdfjs(): Promise<Pdfjs> {
+  // Without the optional canvas package, pdf.js warns about drawing features that text extraction never uses.
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const [{ getDocument, OPS }, worker] = await Promise.all([
+      import('pdfjs-dist/legacy/build/pdf.mjs'),
+      // @ts-expect-error pdfjs-dist ships no types for its worker module
+      import('pdfjs-dist/legacy/build/pdf.worker.mjs'),
+    ]);
+    // With the worker module already loaded, pdf.js runs it on the main thread instead of importing it by path, which a single-file build cannot do.
+    Object.assign(globalThis, { pdfjsWorker: worker });
+    return { getDocument, OPS };
+  } finally {
+    console.warn = warn;
+  }
+}
+
+const USAGE = `usage: ${COURSE_COMMAND} <command>
   token [--server <mcp url>]       save your token (run it yourself, in your own terminal)
   split <folder> <file.pdf> --license <text> [--source-url <url>] [--title <title>]
   upload <folder>                  create or replace the whole draft
@@ -86,7 +104,7 @@ async function saveToken(url: string): Promise<string> {
 
 async function split(folder: string, pdf: string, flags: { license?: string; 'source-url'?: string; title?: string }) {
   if (!flags.license) throw new Error('Give the source\u2019s license with --license. Ask the creator; do not guess it.');
-  const { source, warnings } = await splitPdf({ getDocument, OPS }, new Uint8Array(readFileSync(pdf)), {
+  const { source, warnings } = await splitPdf(await loadPdfjs(), new Uint8Array(readFileSync(pdf)), {
     fileName: basename(pdf),
     title: flags.title,
     url: flags['source-url'] ?? null,
