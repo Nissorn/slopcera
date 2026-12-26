@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { type Stmt, toSqlScript } from '~/store';
+import { type Stmt, toSqlScript, toSqlScripts } from '~/store';
 import pkg from '../package.json';
 import { seedCourses } from '../seed';
 import { plantedDraft, plantedPlan } from '../seed/demo/planted';
@@ -14,7 +14,7 @@ import { DEMO_USER, localLogin, plantedDraftStatements } from './lib/demo-draft-
 const USAGE = 'usage: demo-draft.ts local | demo-draft.ts remote <email>';
 
 // Linux caps one argument at 128 KiB, and `cf d1 raw` takes the SQL as one argument.
-const MAX_ARG_CHARS = 100_000;
+const MAX_ARG_BYTES = 100_000;
 
 const [mode, email, ...extra] = process.argv.slice(2);
 if (mode !== 'local' && !(mode === 'remote' && email)) throw new Error(USAGE);
@@ -27,19 +27,9 @@ const where = mode === 'local' ? ['--local', ...(state ? ['--persist-to', state]
 const cf = (args: string[]) => JSON.parse(execFileSync('npx', ['--no-install', 'cf', 'd1', 'raw', pkg.config.d1, ...where, ...args], { encoding: 'utf8' })) as unknown;
 
 function apply(statements: readonly Stmt[]) {
-  const sql = statements.map((s) => toSqlScript([s]));
-  const tooBig = sql.find((s) => s.length > MAX_ARG_CHARS);
-  if (tooBig) throw new Error(`one statement is ${tooBig.length} characters, over the ${MAX_ARG_CHARS} one \`cf d1 raw\` call can carry: ${tooBig.slice(0, 80)}…`);
   mkdirSync('.generated', { recursive: true });
-  writeFileSync('.generated/demo-draft.sql', sql.join(''));
-  let batch = '';
-  for (const s of [...sql, '']) {
-    if (batch !== '' && (s === '' || batch.length + s.length > MAX_ARG_CHARS)) {
-      cf(['--sql', batch]);
-      batch = '';
-    }
-    batch += s;
-  }
+  writeFileSync('.generated/demo-draft.sql', toSqlScript(statements));
+  for (const sql of toSqlScripts(statements, MAX_ARG_BYTES)) cf(['--sql', sql]);
 }
 
 function remoteOwner(address: string): string {

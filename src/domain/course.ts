@@ -93,10 +93,11 @@ export type ProseBlock = Extract<Block, { kind: 'prose' }>;
 /** The text a block carries: Markdown, LaTeX source, or code. */
 export const blockText = (b: Block): string => (b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code);
 
-const normalized = (text: string) => text.replaceAll('\r\n', '\n').trim();
+/** What an edited block stores: CRLF becomes LF and the ends are trimmed. */
+export const storedText = (text: string): string => text.replaceAll('\r\n', '\n').trim();
 
 /** True while a planted block's text still differs from its original, so restoring the text clears it with no other state. */
-export const isPlantedNow = (b: Block): boolean => b.planted !== undefined && normalized(blockText(b)) !== normalized(b.planted.original);
+export const isPlantedNow = (b: Block): boolean => b.planted !== undefined && storedText(blockText(b)) !== storedText(b.planted.original);
 
 export const QuizOption = z.object({
   id: OptionId,

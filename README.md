@@ -280,7 +280,7 @@ Run `./dev run npx wrangler secret put GOOGLE_CLIENT_ID --name slopcera` and the
 | `./dev run npm run check:model-ids` | Fail if a model ID from `config/models.json` appears in `src/`. |
 | `./dev run npm run test:e2e` | Build the demo Worker, then run the demo script in headless Chromium on a new database under `.generated/e2e/`. Your local database, `.dev.vars`, and `.env` are not used. Screenshots of each step land in `.generated/e2e-shots/`. |
 
-`test:e2e` needs Chromium, which the dev container image installs. If your container was built before this change, run `./dev up` once to rebuild it. Outside the container, run `npx playwright install --with-deps chromium`.
+`test:e2e` needs Chromium, which the dev container image installs. If your container was built before this change, run `./dev up` once to rebuild it.
 
 CI runs the same checks on every push (`.github/workflows/ci.yml`).
 
@@ -292,7 +292,7 @@ CI runs the same checks on every push (`.github/workflows/ci.yml`).
 ./dev run npm run demo
 ```
 
-It prints a line that starts with `document.cookie =`. Open `http://localhost:8787`, paste that line into the browser console, and reload to sign in as the demo presenter. No Google account is needed. Run it again for a new take: it rebuilds the planted draft and signs the earlier cookie out.
+It prints a line that starts with `document.cookie =`. Open `http://localhost:8787`, paste that line into the browser console, and reload to sign in as the demo presenter. No Google account is needed. For a new take, stop the server and run it again. That resets the demo presenter, the planted draft, and the presenter's progress.
 
 The demo build is made in Vite mode `demo`, so the Worker reads `.dev.vars.demo` and not `.dev.vars`. That file holds empty provider keys, so the demo cannot reach a provider even where your keys are set. The demo steps are, in order:
 
@@ -302,7 +302,15 @@ The demo build is made in Vite mode `demo`, so the Worker reads `.dev.vars.demo`
 4. Open the planted-error draft in the Creator studio. The slop check flags the planted equation and sentence in red. Press **Restore original** on each, **Re-check this lesson**, and **Publish**.
 5. Create a token on the Account page, call `search_chunks` and `record_quiz_attempt` at `/mcp` with it, and watch the dashboard on **My learning** change.
 
-`npm run test:e2e` runs these steps. For the deployed demo, build with `DEMO_MODE=true npm run build` before `npm run deploy`.
+`npm run test:e2e` runs these steps.
+
+**On the deployed site.** The deploy job builds with `DEMO_MODE=true`, so live compile and new explanations answer that they are not available. To turn live AI on, create the AI Gateway described in [Architecture](#architecture), then set the repository variable `DEMO_MODE` to `false`. By hand, run `./dev run sh -c 'DEMO_MODE=true npm run build'` before `npm run deploy`.
+
+To give yourself the planted-error draft on the deployed site, sign in there with Google once, then run this with your Cloudflare token in `.env`:
+
+```sh
+./dev run npm run demo:draft:remote -- you@example.com
+```
 
 ### Deploy
 

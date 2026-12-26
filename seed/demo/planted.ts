@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Block, BlockId, CourseSlug, DraftCourse, LessonSlug, type VerifiedCourse, blockText, equationClaimId } from '~/domain';
+import { type Block, BlockId, CourseSlug, DraftCourse, LessonSlug, type VerifiedCourse, blockText, equationClaimId, storedText } from '~/domain';
 import type { Acceptance } from '~/verify';
 import plan from './planted.json';
 
@@ -11,9 +11,6 @@ export const PlantedPlan = z.object({
 export type PlantedPlan = z.infer<typeof PlantedPlan>;
 
 export const plantedPlan = (): PlantedPlan => PlantedPlan.parse(plan);
-
-/** What the form route stores: CRLF becomes LF and the ends are trimmed. */
-const normalized = (text: string) => text.replaceAll('\r\n', '\n').trim();
 
 const withText = (b: Block, text: string): Block =>
   b.kind === 'prose' ? { ...b, md: text } : b.kind === 'equation' ? { ...b, latex: text } : { ...b, code: text };
@@ -33,13 +30,13 @@ export function plantedDraft(course: VerifiedCourse, planned: PlantedPlan = plan
   const lesson = course.lessons[lessonIndex];
   if (!lesson) throw new Error(`course ${course.meta.slug} has no lesson ${planned.lesson}`);
 
-  const edits = new Map(planned.edits.map((e) => [e.block as string, normalized(e.text)]));
+  const edits = new Map(planned.edits.map((e) => [e.block as string, storedText(e.text)]));
   for (const id of edits.keys()) if (!lesson.blocks.some((b) => b.id === id)) throw new Error(`lesson ${lesson.slug} has no block ${id}`);
 
   const blocks = lesson.blocks.map((b): Block => {
     const planted = edits.get(b.id);
     if (planted === undefined) return b;
-    const original = normalized(blockText(b));
+    const original = storedText(blockText(b));
     if (planted === original) throw new Error(`the planted text of block ${b.id} equals its original`);
     return { ...withText(b, planted), planted: { original } };
   });

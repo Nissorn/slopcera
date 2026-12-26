@@ -28,18 +28,17 @@ export function plantedDraftStatements({ draft, accepted }: PlantedDraft, ownerU
   ];
 }
 
-/** A demo user with one new session. Earlier sessions of that user end, so one cookie works at a time. The token is not stored, only its hash. */
+/** A fresh demo user for each take: deleting it cascades to its sessions, enrollments, attempts, and tokens. Only the token's hash is stored. */
 export async function localLogin(now: number): Promise<{ statements: Stmt[]; cookie: string }> {
   const token = randomToken(32);
   return {
     cookie: `sid=${token}`,
     statements: [
+      stmt(`DELETE FROM user WHERE id = ?1`, DEMO_USER.id),
       stmt(
-        `INSERT INTO user (id, display_name, google_sub, email, background, created_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5)
-         ON CONFLICT(id) DO NOTHING`,
+        `INSERT INTO user (id, display_name, google_sub, email, background, created_at) VALUES (?1, ?2, ?3, ?4, NULL, ?5)`,
         DEMO_USER.id, DEMO_USER.name, DEMO_USER.sub, DEMO_USER.email, now,
       ),
-      stmt(`DELETE FROM session WHERE user_id = ?1`, DEMO_USER.id),
       stmt(`INSERT INTO session (id_hash, user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)`, await hashToken(token), DEMO_USER.id, now, now + SESSION_MS),
     ],
   };

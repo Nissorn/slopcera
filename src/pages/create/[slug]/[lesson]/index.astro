@@ -98,12 +98,13 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
 
         <section class="card pad recompile" aria-labelledby="recompile-h">
           <h2 id="recompile-h">Recompile this lesson</h2>
+          {app.demoMode && <p class="muted" data-recompile-offline>Recompiling needs a live model, so it is off in demo mode. Edit a block instead.</p>}
           <p class="muted">
             Slopsera writes this lesson again from its source passages. It replaces this lesson's text and quiz, including any block you edited,
             and runs its slop check again. Other lessons stay as they are.
           </p>
           <form class="recompile-form" method="post" action={`${here}recompile`}>
-            <button class="btn" type="submit" disabled={recompiles === 0}>Recompile lesson</button>
+            <button class="btn" type="submit" disabled={app.demoMode || recompiles === 0}>Recompile lesson</button>
             <span class="muted" data-recompiles={recompiles}>
               {recompiles === 0
                 ? `You have used all ${recompilesCap} lesson recompiles for today. The count resets at 00:00 UTC.`

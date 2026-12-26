@@ -93,7 +93,6 @@ function must<T>(what: string, out: AiOutcome<T>): T {
   return stop(`${what} stopped: ${out.kind}${'message' in out ? ` ${out.message}` : ''}${'issues' in out ? ` ${out.issues.join('; ')}` : ''}`);
 }
 
-// Read: the page scan runs here, in pdfjs, as it runs in the browser.
 const bytes = readFileSync(pdfPath);
 const sha256 = createHash('sha256').update(bytes).digest('hex');
 const sha8 = sha256.slice(0, 8);
@@ -139,7 +138,7 @@ function transcribed(source: SourceDoc): SourceDoc {
   return { ...source, chunks: source.chunks.map((c) => (fixed.has(c.id) ? { ...c, md: fixed.get(c.id)! } : c)) };
 }
 
-// Compile: the same generator calls the Workflow makes, with a fixed nonce.
+// A fixed nonce, unlike the Workflow's job id, so a rerun replays the recorded answers.
 const generator = createGenerator(ai);
 const chunks = chunkIndex({ sources: [doc] });
 const chunksOf = (ids: readonly string[]): Chunk[] => ids.map((id) => chunks.get(id as never)!.chunk);
@@ -154,7 +153,7 @@ for (const l of outline.lessons) {
   console.log(`  compiled ${l.slug}: ${blocks.length} blocks, ${quiz.length} questions`);
 }
 
-// Curate: each edit must land on something, so a stale curation file fails loudly.
+// Each edit must land on something, so a stale curation file fails loudly.
 function applyEdit(all: Lesson[], edit: Edit): Lesson[] {
   const lesson = all.find((l) => l.slug === edit.lesson) ?? stop(`curation: no lesson ${edit.lesson}`);
   let next: Lesson;
@@ -214,7 +213,6 @@ const bare = shown.filter(([, text]) => /\\[A-Za-z()]/.test(text.replace(MATH_SP
 if (bare.length > 0) stop(`LaTeX outside $...$ would show as raw backslashes:\n${bare.map(([where, text]) => `  ${where}: ${text}`).join('\n')}`);
 console.log(`applied ${curation.edits.length} edits`);
 
-// Check: the real slop check, with the real judge.
 const checks = await checkCourse(draft, createJudge(ai));
 const states: { slug: LessonSlug; state: LessonState }[] = [];
 const acceptedUsed = new Set<number>();
@@ -254,7 +252,6 @@ const course = VerifiedCourse.parse({ ...draft, verification: { ...gate.report, 
 writeFileSync(coursePath, `${JSON.stringify(course, null, 2)}\n`);
 console.log(`wrote ${coursePath}`);
 
-// Explain: one answer per background for every scripted highlight in this course.
 const highlights = existsSync('seed/demo/highlights.json') ? Highlights.parse(JSON.parse(readFileSync('seed/demo/highlights.json', 'utf8'))).filter((h) => h.course === slug) : [];
 const explainer = createExplainer(ai);
 for (const h of highlights) {

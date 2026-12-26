@@ -90,6 +90,17 @@ describe('the planted-error demo with DEMO_MODE on and no provider keys', () => 
     expect(Object.values(await statuses()).every((s) => s === 'unchecked')).toBe(true);
   });
 
+  it('offers no recompile, which would need a live model', async () => {
+    expect((await attr(await html(here, sid), 'form.recompile-form button', 'disabled')).length).toBe(1);
+  });
+
+  it('gives a new take none of the last take\'s progress', async () => {
+    await env.DB.prepare(`INSERT INTO enrollment (user_id, course_id, pace_json, started_at) VALUES (?1, ?2, '{"kind":"per-week","lessons":3}', 0)`).bind(DEMO_USER.id, plantedPlan().course).run();
+    await resetDraft();
+    const left = await env.DB.prepare(`SELECT COUNT(*) AS n FROM enrollment WHERE user_id = ?1`).bind(DEMO_USER.id).first<{ n: number }>();
+    expect(left?.n).toBe(0);
+  });
+
   it('flags the planted equation and sentence red beside their source passages, and refuses to publish', async () => {
     expect((await check(sid, SLUG, LESSON)).status).toBe(303);
     const flagged = (await rows()).filter((r) => r.attrs['data-status'] === 'contradicted');
