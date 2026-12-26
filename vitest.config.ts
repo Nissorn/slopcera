@@ -29,8 +29,10 @@ export default defineConfig({
   resolve: { alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     projects: [
-      project('worker', { include: ['test/**/*.test.ts'], exclude: ['test/demo/**', '**/node_modules/**'] }, { GEMINI_API_KEY: 'test-gemini-key', OPENROUTER_API_KEY: 'test-openrouter-key' }),
+      project('worker', { include: ['test/**/*.test.ts'], exclude: ['test/demo/**', 'test/tool/**', '**/node_modules/**'] }, { GEMINI_API_KEY: 'test-gemini-key', OPENROUTER_API_KEY: 'test-openrouter-key' }),
       // The demo runs with the provider keys removed. An empty secret reads as unset, so a model call fails instead of reaching a fake.
+      // Runs the built course tool with plain Node, the way a person who downloaded it does. Needs `npm run build:agent` first.
+      { test: { name: 'tool', include: ['test/tool/**/*.test.ts'], environment: 'node', testTimeout: 60_000 } },
       project('demo', { include: ['test/demo/**/*.test.ts'] }, { DEMO_MODE: 'true', GEMINI_API_KEY: '', OPENROUTER_API_KEY: '' }),
     ],
   },

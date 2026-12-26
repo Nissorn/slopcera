@@ -681,3 +681,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.ai-group {
+  margin: 22px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}

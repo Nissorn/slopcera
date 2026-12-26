@@ -44,6 +44,12 @@ describe('creating a token', () => {
     // HTMLRewriter hands text back undecoded
     expect((await scan(html, '#cmd'))[0]!.text.replaceAll('&quot;', '"')).toBe(`claude mcp add --transport http slopsera http://example.com/mcp --header "Authorization: Bearer ${secret}"`);
     expect(await attr(html, 'a[href="/account#tokens"]', 'href')).toEqual(['/account#tokens']);
+    // The tool prompts for the token, so it is never in that command. Any agent gets the URL and the header.
+    const text = async (id: string) => (await scan(html, id))[0]!.text;
+    expect(await text('#tool-cmd')).toBe('node "$HOME/.slopsera/course.mjs" token --server http://example.com/mcp'.replaceAll('"', '&quot;'));
+    expect(await text('#tool-cmd')).not.toContain(secret!);
+    expect(await text('#mcp-url')).toBe('http://example.com/mcp');
+    expect(await text('#mcp-header')).toBe(`Authorization: Bearer ${secret}`);
 
     const listed = await account(sid);
     expect(listed.html).not.toContain(secret!);

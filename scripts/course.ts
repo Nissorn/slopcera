@@ -27,6 +27,7 @@ async function loadPdfjs(): Promise<Pdfjs> {
 }
 
 const USAGE = `usage: ${COURSE_COMMAND} <command>
+  help                             show this
   token [--server <mcp url>]       save your token (run it yourself, in your own terminal)
   split <folder> <file.pdf> --license <text> [--source-url <url>] [--title <title>]
   upload <folder>                  create or replace the whole draft
@@ -130,6 +131,7 @@ async function run(args: string[]): Promise<unknown> {
     options: { server: { type: 'string' }, license: { type: 'string' }, 'source-url': { type: 'string' }, title: { type: 'string' } },
   });
   const [command, folder, target] = positionals;
+  if (command === 'help') return USAGE;
   if (command === 'token') return saveToken(values.server ?? DEFAULT_URL);
   if (folder && command === 'upload') return uploadCourse(readCourse(fromCaller(folder)), server());
   if (folder && target) {

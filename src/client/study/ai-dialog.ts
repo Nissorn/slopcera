@@ -1,4 +1,4 @@
-import { clientSetups, starterPrompt, type ClientSetup } from '~/agent/prompt';
+import { clientSetups, setupPrompt, starterPrompt, type ClientSetup } from '~/agent/prompt';
 import { bundleHref, mcpUrl } from './ai-core';
 import { append, el } from './dom';
 
@@ -22,8 +22,8 @@ async function copyText(text: string, source: HTMLElement): Promise<boolean> {
   }
 }
 
-function copyButton(label: string, text: () => string, source: HTMLElement): HTMLButtonElement {
-  const button = el('button', { class: 'btn sm', type: 'button' }, label);
+function copyButton(label: string, text: () => string, source: HTMLElement, primary = false): HTMLButtonElement {
+  const button = el('button', { class: primary ? 'btn primary' : 'btn sm', type: 'button' }, label);
   button.addEventListener('click', async () => {
     const ok = await copyText(text(), source);
     button.textContent = ok ? 'Copied' : 'Press Ctrl+C';
@@ -46,6 +46,19 @@ function clientBlock(setup: ClientSetup): HTMLElement {
     snippet,
     el('div', { class: 'study-actions' }, copyButton('Copy', () => setup.snippet, snippet)),
   );
+}
+
+function setupBlock(course: AiDialogCourse): { node: HTMLElement; copy: HTMLButtonElement } {
+  const text = el('textarea', { class: 'ai-prompt', readonly: true, rows: '4', 'aria-label': 'Setup prompt to paste into your AI agent' });
+  text.value = setupPrompt(course.origin, course);
+  const copy = copyButton('Copy prompt', () => text.value, text, true);
+  const node = section(
+    'Set up with one prompt',
+    el('p', { class: 'study-hint' }, 'Paste this into any AI agent. It sets itself up to answer questions about this course, and to write a new one if you want that. Writing needs a token that only you create.'),
+    text,
+    el('div', { class: 'study-actions' }, copy),
+  );
+  return { node, copy };
 }
 
 function promptBlock(course: AiDialogCourse): HTMLElement {
@@ -76,7 +89,8 @@ export function openAiDialog(course: AiDialogCourse): void {
   const url = mcpUrl(course.origin);
   const urlField = el('input', { class: 'ai-url', type: 'text', readonly: true, value: url, 'aria-label': 'MCP URL' });
   const close = el('button', { class: 'btn sm', type: 'button', 'aria-label': 'Close' }, '×');
-  const download = el('a', { class: 'btn primary', href: bundleHref(course.slug), download: '' }, 'Download bundle');
+  const setup = setupBlock(course);
+  const download = el('a', { class: 'btn', href: bundleHref(course.slug), download: '' }, 'Download bundle');
 
   const body = el(
     'div',
@@ -87,15 +101,21 @@ export function openAiDialog(course: AiDialogCourse): void {
       el('div', {}, el('h2', {}, 'Use with my AI'), el('p', { class: 'study-hint' }, `Study “${course.title}” with Claude, ChatGPT, Cursor, or any agent. Citations and slop check status come along.`)),
       close,
     ),
-    section('Download the bundle', el('p', { class: 'study-hint' }, 'The whole course, its quiz answer key, and every cited source passage in one Markdown file. Attach it to a chat.'), el('div', { class: 'study-actions' }, download)),
-    section(
-      'Connect over MCP',
-      el('p', { class: 'study-hint' }, 'Add this URL as a remote MCP server. Reading courses works without a token.'),
-      el('div', { class: 'ai-copyrow' }, urlField, copyButton('Copy', () => url, urlField)),
-      el('p', { class: 'study-hint' }, 'Recording progress, quiz answers, and notes needs a token. Create one on your ', el('a', { href: '/account#tokens' }, 'Account page'), '.'),
-      ...clientSetups(url).map(clientBlock),
+    setup.node,
+    el(
+      'div',
+      { class: 'ai-manual' },
+      el('h3', { class: 'ai-group' }, 'Or set it up yourself'),
+      section('Download the bundle', el('p', { class: 'study-hint' }, 'The whole course, its quiz answer key, and every cited source passage in one Markdown file. Attach it to a chat.'), el('div', { class: 'study-actions' }, download)),
+      section(
+        'Connect over MCP',
+        el('p', { class: 'study-hint' }, 'Add this URL as a remote MCP server. Reading courses works without a token.'),
+        el('div', { class: 'ai-copyrow' }, urlField, copyButton('Copy', () => url, urlField)),
+        el('p', { class: 'study-hint' }, 'Recording progress, quiz answers, and notes needs a token. Create one on your ', el('a', { href: '/account#tokens' }, 'Account page'), '.'),
+        ...clientSetups(url).map(clientBlock),
+      ),
+      promptBlock(course),
     ),
-    promptBlock(course),
   );
 
   const dialog = el('dialog', { class: 'study-dialog ai-dialog', 'aria-label': 'Use with my AI' }, body);
@@ -104,5 +124,5 @@ export function openAiDialog(course: AiDialogCourse): void {
   dialog.addEventListener('close', () => dialog.remove());
   append(document.body, dialog);
   dialog.showModal();
-  download.focus();
+  setup.copy.focus();
 }

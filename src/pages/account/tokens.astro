@@ -25,7 +25,9 @@ const secret = made?.kind === 'created' ? made.secret : null;
 if (!label.success) Astro.response.status = 400;
 else if (made?.kind === 'limit') Astro.response.status = 409;
 const problem = !label.success ? 'Give the token a label of 1 to 60 characters.' : made?.kind === 'limit' ? `You already have ${MAX_ACTIVE_TOKENS} active tokens. Revoke one to create another.` : null;
-const command = secret && `claude mcp add --transport http slopsera ${Astro.url.origin}/mcp --header "Authorization: Bearer ${secret}"`;
+const mcp = `${Astro.url.origin}/mcp`;
+const toolCommand = `node "$HOME/.slopsera/course.mjs" token --server ${mcp}`;
+const command = secret && `claude mcp add --transport http slopsera ${mcp} --header "Authorization: Bearer ${secret}"`;
 ---
 <Base title={secret ? 'Your new token · Slopsera' : 'Token not created · Slopsera'} user={user}>
   <main class="learn account">
@@ -39,7 +41,21 @@ const command = secret && `claude mcp add --transport http slopsera ${Astro.url.
             <input id="secret" type="text" readonly value={secret} aria-label="Token" />
             <button class="btn" type="button" data-copy="#secret">Copy</button>
           </div>
-          <p>In Claude Code, add Slopsera with one command:</p>
+        </section>
+        <section class="card pad" aria-labelledby="tool-h">
+          <h2 id="tool-h">Write courses with the course tool</h2>
+          <p>Run this in your own terminal, not in a chat with an AI. It asks for the token and hides what you paste, so the token is not in the command. The tool comes from the setup on the <a href="/create/">Creator page</a>.</p>
+          <code class="token-cmd" id="tool-cmd">{toolCommand}</code>
+          <button class="btn" type="button" data-copy="#tool-cmd">Copy command</button>
+        </section>
+        <section class="card pad" aria-labelledby="mcp-h">
+          <h2 id="mcp-h">Connect any AI agent over MCP</h2>
+          <p>Add a remote MCP server with HTTP transport in your agent's settings, with this URL and this header.</p>
+          <code class="token-cmd" id="mcp-url">{mcp}</code>
+          <button class="btn" type="button" data-copy="#mcp-url">Copy URL</button>
+          <code class="token-cmd" id="mcp-header">Authorization: Bearer {secret}</code>
+          <button class="btn" type="button" data-copy="#mcp-header">Copy header</button>
+          <p>For example, in Claude Code one command adds Slopsera with the token in place:</p>
           <code class="token-cmd" id="cmd">{command}</code>
           <button class="btn" type="button" data-copy="#cmd">Copy command</button>
         </section>
@@ -53,14 +69,6 @@ const command = secret && `claude mcp add --transport http slopsera ${Astro.url.
     <p><a class="btn" href={back}>Back to your account</a></p>
   </main>
   <script>
-    document.addEventListener('click', async (event) => {
-      const button = (event.target as Element).closest<HTMLButtonElement>('button[data-copy]');
-      const source = button && document.querySelector<HTMLInputElement | HTMLElement>(button.dataset.copy!);
-      if (!button || !source) return;
-      await navigator.clipboard.writeText(source instanceof HTMLInputElement ? source.value : (source.textContent ?? ''));
-      const label = button.textContent;
-      button.textContent = 'Copied';
-      setTimeout(() => (button.textContent = label), 1500);
-    });
+    import '~/client/copy-buttons';
   </script>
 </Base>

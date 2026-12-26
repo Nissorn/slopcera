@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
+import { setupPrompt } from '~/agent/prompt';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import SlopCounts from '~/components/SlopCounts.astro';
@@ -16,6 +17,14 @@ const user = await currentUser(app.db, Astro.request);
 if (!user) return Astro.redirect(signInPath('/create/'), 303);
 Astro.response.headers.set('cache-control', 'private, no-store');
 const courses = await myCourses(app.db, user.id);
+const origin = Astro.url.origin;
+const prompt = setupPrompt(origin);
+const toolCommands = [
+  'mkdir -p "$HOME/.slopsera"',
+  `curl -fsSL ${origin}/agent/course.mjs -o "$HOME/.slopsera/course.mjs"`,
+  `curl -fsSL ${origin}/agent/SKILL.md -o "$HOME/.slopsera/SKILL.md"`,
+].join('\n');
+const tokenCommand = `node "$HOME/.slopsera/course.mjs" token --server ${origin}/mcp`;
 ---
 <Base title="Creator studio · Slopsera" user={user}>
   <main class="learn studio">
@@ -45,6 +54,25 @@ const courses = await myCourses(app.db, user.id);
       <a class="btn primary" href="/create/new">Compile from PDFs</a>
     </section>
 
+    <section class="card pad" aria-labelledby="agent-h">
+      <h2 id="agent-h">Write a course with your own AI agent</h2>
+      <p class="muted">Paste this into any AI agent that can run commands. It sets itself up and then writes your course from PDFs. You read the draft here and publish it.</p>
+      <textarea class="agent-prompt" id="agent-prompt" readonly rows="3" aria-label="Prompt to paste into your AI agent">{prompt}</textarea>
+      <p><button class="btn primary" type="button" data-copy="#agent-prompt">Copy prompt</button></p>
+      <details class="agent-steps">
+        <summary>Set it up yourself</summary>
+        <ol>
+          <li>Install Node 22.13 or newer. Then download the course tool and the skill your agent follows:
+            <code class="token-cmd">{toolCommands}</code>
+          </li>
+          <li>Create a token on your <a class="link" href="/account#tokens">Account page</a>. Then run this in your own terminal and paste the token at the hidden prompt. Do not give the token to your agent.
+            <code class="token-cmd">{tokenCommand}</code>
+          </li>
+          <li>Tell your agent: <q>Read $HOME/.slopsera/SKILL.md and make a course from this PDF.</q> and give it the file.</li>
+        </ol>
+      </details>
+    </section>
+
     <section class="card pad" aria-labelledby="import-h">
       <h2 id="import-h">Import a course</h2>
       <p class="muted">
@@ -61,6 +89,8 @@ const courses = await myCourses(app.db, user.id);
     </section>
   </main>
   <script>
+    import '~/client/copy-buttons';
+
     const form = document.getElementById('import') as HTMLFormElement;
     const list = form.querySelector<HTMLUListElement>('.import-errors')!;
     const show = (errors: { path: string; message: string }[]) => {
