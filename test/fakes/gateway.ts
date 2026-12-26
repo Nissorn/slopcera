@@ -22,6 +22,7 @@ export interface Sent {
   /** The request body when the URL is a Gemini `generateContent`, else null. `body` is the compat shape. */
   native: NativeBody | null;
   cacheKey: string | null;
+  gatewayAuthorization: string | null;
   body: {
     model: string;
     messages: { role: string; content: string }[];
@@ -88,6 +89,7 @@ export function fakeGateway(replies: readonly Reply[], upload: UploadScript = {}
       authorization: headers.get('authorization'),
       apiKey: headers.get('x-goog-api-key'),
       cacheKey: headers.get('cf-aig-cache-key'),
+      gatewayAuthorization: headers.get('cf-aig-authorization'),
       body,
       native: native ? body : null,
     });

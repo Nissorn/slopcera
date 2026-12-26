@@ -175,7 +175,21 @@ async function sha256Hex(text: string): Promise<string> {
 
 type Attempt = { kind: 'ok'; text: string; usage: TokenUsage | null } | { kind: 'rate-limited' };
 
-export function createAiClient(env: AppEnv, fetchFn: typeof fetch = (...args) => fetch(...args)): AiClient {
+/** Adds the gateway token to gateway requests. An upload continues on a provider URL, which must not see it. */
+function withGatewayToken(env: AppEnv, send: typeof fetch): typeof fetch {
+  const token = env.gatewayToken;
+  if (!token) return send;
+  const gateway = `${env.registry.gateway.baseUrl}/`;
+  return (input, init) => {
+    if (!String(input).startsWith(gateway)) return send(input, init);
+    const headers = new Headers(init?.headers);
+    headers.set('cf-aig-authorization', `Bearer ${token}`);
+    return send(input, { ...init, headers });
+  };
+}
+
+export function createAiClient(env: AppEnv, transport: typeof fetch = (...args) => fetch(...args)): AiClient {
+  const fetchFn = withGatewayToken(env, transport);
   async function attempt(route: ResolvedRoute, messages: readonly Message[], jsonSchema: unknown, cacheKey: string): Promise<Attempt> {
     const adapter = chatAdapter(route);
     const res = await fetchFn(route.url, {

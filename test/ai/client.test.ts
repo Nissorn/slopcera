@@ -43,6 +43,33 @@ describe('DEMO_MODE', () => {
   });
 });
 
+describe('the AI Gateway token', () => {
+  const clientWith = (token: string, replies: readonly Reply[]) => {
+    const gateway = fakeGateway(replies);
+    return { ai: createAiClient(appEnv({ ...base, DEMO_MODE: 'false', AI_GATEWAY_TOKEN: token }), gateway.fetch), ...gateway };
+  };
+  const pdf = () => ({ body: new Response('%PDF-').body!, size: 5, mimeType: 'application/pdf', displayName: 'p' });
+
+  it('goes with every request to the gateway', async () => {
+    const { ai, requests } = clientWith('gw-secret', [answer(good)]);
+    await ai.run(uniqueRequest());
+    expect(requests[0]!.gatewayAuthorization).toBe('Bearer gw-secret');
+  });
+
+  it('never reaches the provider URL an upload continues on', async () => {
+    const { ai, uploads } = clientWith('gw-secret', []);
+    await ai.upload('ocr', pdf());
+    expect(uploads[0]!.startHeaders.get('cf-aig-authorization')).toBe('Bearer gw-secret');
+    expect(uploads[0]!.headers.get('cf-aig-authorization')).toBeNull();
+  });
+
+  it('is left out when none is set', async () => {
+    const { ai, requests } = clientWith('', [answer(good)]);
+    await ai.run(uniqueRequest());
+    expect(requests[0]!.gatewayAuthorization).toBeNull();
+  });
+});
+
 describe('a live call', () => {
   it("goes to the registry's route for the step, with the key, a schema, and the prompt", async () => {
     const route = resolveRoute(registry, 'explainer');

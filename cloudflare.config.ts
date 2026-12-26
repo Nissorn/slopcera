@@ -20,6 +20,7 @@ export default defineConfig({
       BUCKET: bindings.r2({ name: 'slopcera-sources' }),
       GEMINI_API_KEY: bindings.secret(),
       OPENROUTER_API_KEY: bindings.secret(),
+      AI_GATEWAY_TOKEN: bindings.secret(),
     },
   },
 });
