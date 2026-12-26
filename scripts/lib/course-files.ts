@@ -49,6 +49,18 @@ export function assembleCourse(files: CourseFiles): Assembled {
   return parsed.ok ? parsed : { ok: false, errors: parsed.errors.map((e) => ({ path: filePath(files, e.path), message: e.message })) };
 }
 
+// JSON reads "\frac" as a form feed and "rac", which still renders, so nothing later would catch it.
+const EATEN_BACKSLASH = /[\x00-\x08\x09\x0b-\x1f]/;
+
+function eatenBackslashes(value: unknown, path: string): SchemaError[] {
+  if (typeof value === 'string') {
+    return EATEN_BACKSLASH.test(value) ? [{ path, message: 'holds a control character. Write each LaTeX backslash twice in JSON' }] : [];
+  }
+  if (typeof value !== 'object' || value === null) return [];
+  // Source code may hold real tabs.
+  return Object.entries(value).flatMap(([key, v]) => (key === 'code' ? [] : eatenBackslashes(v, path ? `${path}.${key}` : key)));
+}
+
 /** The slop check's code checks, plus a citation on every block, so these faults cost no upload and no judge call. */
 export function localProblems(files: CourseFiles, course: DraftCourse, lessons: readonly Lesson[]): SchemaError[] {
   return lessons.flatMap((lesson) => {
@@ -58,6 +70,6 @@ export function localProblems(files: CourseFiles, course: DraftCourse, lessons: 
     }));
     const uncited = lesson.blocks.flatMap((b, i) => (b.cites.length === 0 ? [{ path: `blocks.${i}.cites`, message: 'cite the passages this block rests on' }] : []));
     const li = course.lessons.indexOf(lesson);
-    return [...failures, ...uncited].map((p) => ({ path: filePath(files, `lessons.${li}.${p.path}`), message: p.message }));
+    return [...eatenBackslashes(lesson, ''), ...failures, ...uncited].map((p) => ({ path: filePath(files, `lessons.${li}.${p.path}`), message: p.message }));
   });
 }

@@ -6,7 +6,8 @@ import { plainTextDoc } from '~/ai/ingest';
 import { DraftCourse } from '~/domain';
 import { type CourseFiles, assembleCourse } from '../../scripts/lib/course-files';
 import { slopCheck, updateLesson, uploadCourse } from '../../scripts/lib/course-mcp';
-import { splitPdf } from '../../scripts/lib/course-split';
+import { sourceView, splitPdf } from '../../scripts/lib/course-split';
+import { DEFAULT_URL, resolveServer } from '../../scripts/lib/course-token';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { html, lessonStates } from '../http/creator';
@@ -47,6 +48,8 @@ describe('splitting a PDF into source passages', () => {
     expect(source.ingest).toBe('plain-text');
     expect(source.chunks.map((c) => c.id)).toEqual([`${sha256.slice(0, 8)}-p1-c0`, `${sha256.slice(0, 8)}-p2-c0`]);
     expect(warnings).toEqual([]);
+    // Agent file readers cut long lines, so the reading view keeps each passage's own line breaks.
+    expect(sourceView(source)).toContain(`## ${source.chunks[0]!.id} (page 1) [plain-text-fallback]\n\n${PAGE_1}\n`);
   });
 
   it('warns about hidden text and text that reads like instructions, and flags the chunk', async () => {
@@ -207,6 +210,17 @@ describe('uploading through the MCP server', () => {
     expect(sent).toEqual([]);
   });
 
+  it('refuses text where a single backslash turned a LaTeX command into a control character', async () => {
+    const { server, sent } = await creator();
+    const { files } = await courseFolder('bad-escape');
+    files.lessons['chain-rule'].blocks[1]!.latex = JSON.parse(String.raw`"\theta + \frac{1}{2}"`) as string;
+    files.quizzes['step-size'][0]!.options[1]!.misconception!.note = JSON.parse(String.raw`"Uses \beta."`) as string;
+    await expect(uploadCourse(files, server)).rejects.toThrow(
+      /lessons\/chain-rule\.json blocks\.1\.latex: .*backslash[\s\S]*quizzes\/step-size\.json 0\.options\.1\.misconception\.note: .*backslash/,
+    );
+    expect(sent).toEqual([]);
+  });
+
   it('says to stop and compile on the web when the source is stored with other text', async () => {
     const { sid, server } = await creator();
     await uploadCourse((await courseFolder('stored-first')).files, server);
@@ -231,5 +245,47 @@ describe('uploading through the MCP server', () => {
     const refused = await uploadCourse(files, { ...other.server, token: unknown }).catch((e: Error) => e.message);
     expect(refused).toMatch(/token was refused/);
     expect(refused).not.toContain(unknown);
+  });
+});
+
+describe('choosing the server and token', () => {
+  const TOKEN = `slop_${'a'.repeat(43)}`;
+  const OTHER = `slop_${'b'.repeat(43)}`;
+  const saved = { url: 'https://example.com/mcp', token: TOKEN };
+  const refusal = (env: Record<string, string>, stored: typeof saved | null) => {
+    try {
+      resolveServer(env, stored);
+    } catch (e) {
+      return (e as Error).message;
+    }
+    throw new Error('the server was accepted');
+  };
+
+  it('uses the saved token, and lets an environment token override it', () => {
+    expect(resolveServer({}, saved)).toEqual(saved);
+    expect(resolveServer({ SLOPSERA_TOKEN: OTHER }, saved)).toEqual({ url: DEFAULT_URL, token: OTHER });
+    expect(resolveServer({ SLOPSERA_TOKEN: OTHER, SLOPSERA_MCP_URL: 'http://localhost:8787/mcp' }, null)).toEqual({ url: 'http://localhost:8787/mcp', token: OTHER });
+  });
+
+  it('sends a saved token only to the server it was saved for', () => {
+    const message = refusal({ SLOPSERA_MCP_URL: 'https://attacker.example/mcp' }, saved);
+    expect(message).toContain('https://example.com/mcp');
+    expect(message).not.toContain(TOKEN);
+  });
+
+  it('refuses to send a token over plain http except to this machine', () => {
+    for (const url of ['http://slopsera.example/mcp', 'http://localhost.attacker.example/mcp', 'ftp://localhost/mcp']) {
+      const message = refusal({ SLOPSERA_TOKEN: TOKEN, SLOPSERA_MCP_URL: url }, null);
+      expect(message, url).toContain('https');
+      expect(message, url).not.toContain(TOKEN);
+    }
+    for (const url of ['http://127.0.0.1:4321/mcp', 'http://[::1]:4321/mcp']) {
+      expect(resolveServer({ SLOPSERA_TOKEN: TOKEN, SLOPSERA_MCP_URL: url }, null).url).toBe(url);
+    }
+  });
+
+  it('never repeats a malformed token, and says how to set one up', () => {
+    expect(refusal({ SLOPSERA_TOKEN: `${TOKEN}\nx` }, null)).not.toContain('aaaa');
+    expect(refusal({}, null)).toContain('npm run course -- token');
   });
 });
