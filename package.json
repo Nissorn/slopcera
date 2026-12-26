@@ -24,6 +24,8 @@
     "seed:compile": "vite-node -c scripts/vite.config.ts scripts/compile-seed.ts --",
     "db:local": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 --local && for f in .generated/seed/*.sql; do cf d1 raw $npm_package_config_d1 --local --sql \"$(cat $f)\" > /dev/null || exit 1; done",
     "test": "astro build && vitest run",
+    "demo:build": "DEMO_MODE=true astro build --mode demo",
+    "demo": "npm run demo:build && npm run db:local && npm run demo:draft && astro preview --ignore-lock --host 0.0.0.0 --port 8787",
     "deploy:dry": "cf deploy --dry-run",
     "db:remote": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 && for f in .generated/seed/*.sql; do cf d1 raw $npm_package_config_d1 --sql \"$(cat $f)\" > /dev/null || exit 1; done",
     "deploy": "cf deploy --prebuilt"

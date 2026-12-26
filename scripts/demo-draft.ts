@@ -20,7 +20,11 @@ const [mode, email, ...extra] = process.argv.slice(2);
 if (mode !== 'local' && !(mode === 'remote' && email)) throw new Error(USAGE);
 if (extra.length > 0 || (mode === 'local' && email !== undefined)) throw new Error(`${USAGE}\nlocal mode takes no other arguments, so it cannot be pointed at a remote database.`);
 
-const cf = (args: string[]) => JSON.parse(execFileSync('npx', ['--no-install', 'cf', 'd1', 'raw', pkg.config.d1, ...(mode === 'local' ? ['--local'] : []), ...args], { encoding: 'utf8' })) as unknown;
+// `npm run test:e2e` points this at its own throwaway database, so the developer's local one stays as it is.
+const state = process.env.SLOPCERA_STATE_DIR;
+const where = mode === 'local' ? ['--local', ...(state ? ['--persist-to', state] : [])] : [];
+
+const cf = (args: string[]) => JSON.parse(execFileSync('npx', ['--no-install', 'cf', 'd1', 'raw', pkg.config.d1, ...where, ...args], { encoding: 'utf8' })) as unknown;
 
 function apply(statements: readonly Stmt[]) {
   const sql = statements.map((s) => toSqlScript([s]));
