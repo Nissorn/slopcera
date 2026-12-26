@@ -45,7 +45,7 @@ The creator runs `npm run course -- token` once, in their own terminal (`--serve
 
 6. **Check** every lesson: `npm run course -- check <folder> <lesson>`
    For a lesson with blockers, do a **fix round**: edit its lesson or quiz file, run `npm run course -- update <folder> <lesson>`, then check again. Stop after three fix rounds on a lesson and keep the remaining blockers for your report. Done when every lesson is checked and has no blockers or three rounds behind it.
-   A judge that is unreachable or rate limited costs no round: wait a minute and check again. A message about a daily limit ends the step.
+   Each creator has a daily number of slop checks. When the message says they are used up, go to the report; the creator can continue after 00:00 UTC. A judge that is unreachable or rate limited costs no round: wait a minute and check again.
 
 7. **Report** the `review` address, what still fails (the failing sentence or question, and why you think so), which equations are `derived`, and anything you reconstructed from garbled text. The creator reads the draft, may accept an unsupported sentence there with their own reason, and publishes.
 
