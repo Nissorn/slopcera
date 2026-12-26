@@ -15,7 +15,7 @@
     "outline": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
     "lesson": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
     "quiz": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
-    "judge": { "provider": "gemini-decisions", "model": "gemini-decision-2", "onRateLimit": "fail" },
+    "judge": { "provider": "gemini-decisions", "model": "gemini-decision-2", "onRateLimit": "fallback", "fallbackModel": "gemini-decision-1" },
     "explainer": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "onRateLimit": "fallback" },
     "fallback": { "provider": "openrouter", "model": "z-ai/glm-5.3:free", "onRateLimit": "fail" }
   },

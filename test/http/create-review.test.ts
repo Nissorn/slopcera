@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { appEnv } from '~/env';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { app, json, signIn } from '../support';
@@ -79,6 +80,20 @@ describe('the slop check report', () => {
     expect(res.status).toBe(503);
     expect(await res.text()).toContain('rate limit');
     expect(await lessonStates(sid, 'limited')).toEqual({ one: 'unchecked', two: 'unchecked' });
+  });
+
+  it('checks the lesson with the backup judge model when the main one is rate limited', async () => {
+    const sid = await creatorWith('backup-judge');
+    const { model, fallbackModel } = appEnv(env).registry.steps.judge;
+    judge.script.limited.add(model);
+    const before = judge.requests.length;
+    expect((await check(sid, 'backup-judge', 'one')).status).toBe(303);
+    expect(judge.requests.slice(before).map((r) => r.model)).toEqual([model, fallbackModel]);
+    expect(await lessonStates(sid, 'backup-judge')).toMatchObject({ one: 'fresh' });
+    const stamp = await env.DB.prepare(`SELECT c.judge_json FROM lesson_check c JOIN lesson l ON l.id = c.lesson_id WHERE l.course_id = ?1 AND l.slug = 'one'`)
+      .bind('backup-judge')
+      .first<{ judge_json: string }>();
+    expect(JSON.parse(stamp!.judge_json).model, 'the check records which model judged it').toBe(`google-ai-studio/${fallbackModel}`);
   });
 
   it('answers 503 when the judge fails with a server error and stores nothing', async () => {

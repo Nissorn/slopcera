@@ -23,8 +23,15 @@ describe('model registry', () => {
 
   it('chains a rate-limited step to the fallback route, and the fallback to nothing', () => {
     expect(resolveRoute(registry, 'lesson').fallback?.step).toBe('fallback');
-    expect(resolveRoute(registry, 'judge').fallback).toBeNull();
     expect(resolveRoute(registry, 'fallback').fallback).toBeNull();
+  });
+
+  it('falls the judge back to the fallbackModel on the same Decisions provider, and that model to nothing', () => {
+    const judge = resolveRoute(registry, 'judge');
+    const backup = registry.steps.judge.fallbackModel!;
+    expect(backup).not.toBe(registry.steps.judge.model);
+    expect(judge.fallback).toMatchObject({ step: 'judge', adapter: 'decisions', url: judge.url, model: backup, modelRef: `google-ai-studio/${backup}`, keySecret: judge.keySecret });
+    expect(judge.fallback!.fallback).toBeNull();
   });
 
   it('is upgraded by editing one step in configuration', () => {
@@ -48,10 +55,16 @@ describe('model registry', () => {
     expect(route.adapter).toBe('decisions');
   });
 
-  it('rejects a Decisions step that would fall back to a chat model', () => {
-    const r = withSteps((c) => (c.steps.judge.onRateLimit = 'fallback'));
+  it('rejects a Decisions step that would fall back to the chat fallback step', () => {
+    const r = withSteps((c) => delete c.steps.judge.fallbackModel);
     expect(r.success).toBe(false);
     expect(r.error?.issues.map((i) => i.path.join('.'))).toContain('steps.judge.onRateLimit');
+  });
+
+  it('rejects a fallbackModel on a step that does not fall back', () => {
+    const r = withSteps((c) => (c.steps.judge.onRateLimit = 'fail'));
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toContain('steps.judge.fallbackModel');
   });
 
   it('rejects an unknown provider and a fallback that falls back', () => {

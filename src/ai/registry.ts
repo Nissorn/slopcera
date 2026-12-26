@@ -14,6 +14,8 @@ export const StepRoute = z.object({
   provider: z.string().min(1),
   model: z.string().min(1),
   onRateLimit: z.enum(['fallback', 'fail']),
+  /** Another model on the same provider to try on a rate limit, instead of the `fallback` step. */
+  fallbackModel: z.string().min(1).optional(),
   temperature: z.number().min(0).max(2).default(0),
 });
 export type StepRoute = z.infer<typeof StepRoute>;
@@ -45,8 +47,11 @@ export const ModelRegistry = z
     }
     for (const step of MODEL_STEPS) {
       const route = r.steps[step];
-      if (r.providers[route.provider]?.adapter === 'decisions' && route.onRateLimit !== 'fail') {
-        ctx.addIssue({ code: 'custom', path: ['steps', step, 'onRateLimit'], message: 'a Decisions step has no chat model to fall back to' });
+      if (r.providers[route.provider]?.adapter === 'decisions' && route.onRateLimit === 'fallback' && !route.fallbackModel) {
+        ctx.addIssue({ code: 'custom', path: ['steps', step, 'onRateLimit'], message: 'a Decisions step cannot fall back to the chat fallback step: set fallbackModel to another Decisions model' });
+      }
+      if (route.fallbackModel && route.onRateLimit !== 'fallback') {
+        ctx.addIssue({ code: 'custom', path: ['steps', step, 'fallbackModel'], message: 'fallbackModel is used only when onRateLimit is "fallback"' });
       }
     }
     if (r.steps.fallback.onRateLimit !== 'fail') {
@@ -78,7 +83,10 @@ const UPLOAD_URL: Partial<Record<AdapterName, (gateway: string, provider: string
 };
 
 export function resolveRoute(registry: ModelRegistry, step: ModelStep): ResolvedRoute {
-  const route = registry.steps[step];
+  return resolveModel(registry, step, registry.steps[step]);
+}
+
+function resolveModel(registry: ModelRegistry, step: ModelStep, route: StepRoute): ResolvedRoute {
   const provider = registry.providers[route.provider]!;
   const { baseUrl, accountId, gatewayId } = registry.gateway;
   const gateway = `${baseUrl}/${accountId}/${gatewayId}`;
@@ -92,6 +100,11 @@ export function resolveRoute(registry: ModelRegistry, step: ModelStep): Resolved
     adapter: provider.adapter,
     keySecret: provider.keySecret,
     temperature: route.temperature,
-    fallback: route.onRateLimit === 'fallback' && step !== 'fallback' ? resolveRoute(registry, 'fallback') : null,
+    fallback:
+      route.onRateLimit !== 'fallback' || step === 'fallback'
+        ? null
+        : route.fallbackModel
+          ? resolveModel(registry, step, { ...route, model: route.fallbackModel, onRateLimit: 'fail', fallbackModel: undefined })
+          : resolveRoute(registry, 'fallback'),
   };
 }

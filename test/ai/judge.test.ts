@@ -118,8 +118,8 @@ describe('createJudge', () => {
     expect(requests).toHaveLength(2);
   });
 
-  it('passes a rate limit through', async () => {
-    const { judge } = judgeWith([{ status: 429 }]);
+  it('passes a rate limit through once both Decisions models are limited', async () => {
+    const { judge } = judgeWith([{ status: 429 }, { status: 429 }]);
     expect(await judge.judgeLesson(input())).toEqual({ kind: 'rate-limited', step: 'judge' });
   });
 

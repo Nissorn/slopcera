@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
-const Config = z.object({ steps: z.record(z.string(), z.object({ model: z.string().min(1) })) });
-const ids = [...new Set(Object.values(Config.parse(JSON.parse(readFileSync('config/models.json', 'utf8'))).steps).map((s) => s.model))];
+const Config = z.object({ steps: z.record(z.string(), z.object({ model: z.string().min(1), fallbackModel: z.string().min(1).optional() })) });
+const steps = Object.values(Config.parse(JSON.parse(readFileSync('config/models.json', 'utf8'))).steps);
+const ids = [...new Set(steps.flatMap((s) => [s.model, ...(s.fallbackModel ? [s.fallbackModel] : [])]))];
 
 function* files(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
