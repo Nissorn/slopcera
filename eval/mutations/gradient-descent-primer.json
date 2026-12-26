@@ -1,0 +1,19 @@
+{
+  "course": "gradient-descent-primer",
+  "mutations": [
+    { "id": "eq-scaling-sign", "type": "wrong-equation", "lesson": "step-size", "block": "scaling", "find": "(1 - \\eta \\lambda)", "replace": "(1 + \\eta \\lambda)" },
+    { "id": "eq-contraction-sign", "type": "wrong-equation", "lesson": "step-size", "block": "contraction", "find": "1 - \\eta \\lambda", "replace": "1 + \\eta \\lambda" },
+    { "id": "eq-momentum-sign", "type": "wrong-equation", "lesson": "momentum", "block": "update", "find": "x_k - \\eta v_{k+1}", "replace": "x_k + \\eta v_{k+1}" },
+
+    { "id": "sent-direction", "type": "contradicted-sentence", "lesson": "what-is-gradient-descent", "block": "intro", "find": "decreases fastest", "replace": "increases fastest" },
+    { "id": "sent-against", "type": "contradicted-sentence", "lesson": "what-is-gradient-descent", "block": "eta", "find": "against the gradient", "replace": "along the gradient" },
+    { "id": "sent-threshold", "type": "contradicted-sentence", "lesson": "step-size", "block": "quadratic", "find": "\\eta < 2/\\lambda", "replace": "\\eta < 4/\\lambda" },
+    { "id": "sent-small-step", "type": "contradicted-sentence", "lesson": "step-size", "block": "tradeoff", "find": "too small makes progress slow", "replace": "too small makes progress fast" },
+    { "id": "sent-steady", "type": "contradicted-sentence", "lesson": "momentum", "block": "idea", "find": "direction grow", "replace": "direction shrink" },
+    { "id": "sent-beta-kept", "type": "contradicted-sentence", "lesson": "momentum", "block": "beta", "find": "of the old velocity is kept", "replace": "of the new gradient is kept" },
+
+    { "id": "key-direction", "type": "wrong-answer-key", "lesson": "what-is-gradient-descent", "quiz": "direction", "correct": "B" },
+    { "id": "key-too-large", "type": "wrong-answer-key", "lesson": "step-size", "quiz": "too-large", "correct": "C" },
+    { "id": "key-too-small-notes-kept", "type": "wrong-answer-key", "lesson": "step-size", "quiz": "too-small", "correct": "C", "keepNotes": true }
+  ]
+}

@@ -18,6 +18,8 @@
     "record:planted": "vite-node -c scripts/vite.config.ts scripts/record-planted.ts",
     "demo:draft": "vite-node -c scripts/vite.config.ts scripts/demo-draft.ts local",
     "demo:draft:remote": "vite-node -c scripts/vite.config.ts scripts/demo-draft.ts remote",
+    "eval:planted": "vite-node -c scripts/vite.config.ts scripts/planted-errors.ts --",
+    "eval:label": "vite-node -c scripts/vite.config.ts scripts/label-claims.ts --",
     "seed:sql": "mkdir -p .generated && vite-node -c scripts/vite.config.ts scripts/seed-sql.ts > .generated/seed.sql",
     "db:local": "npm run seed:sql && cf d1 migrations apply $npm_package_config_d1 --local && cf d1 raw $npm_package_config_d1 --local --sql \"$(cat .generated/seed.sql)\" > /dev/null",
     "test": "astro build && vitest run",
