@@ -59,6 +59,12 @@ const Curation = z.strictObject({
 
 const Highlights = z.array(z.strictObject({ course: z.string(), lesson: z.string(), text: z.string() }));
 
+// Only $...$ renders as math, so a command outside it shows as raw backslashes.
+const MATH_SPAN = /\$\$[\s\S]+?\$\$|\$(?!\s)[^$\n]+?(?<!\s)\$/g;
+
+// A model that writes "\m" in its JSON hands over a control character, or leaves a stray "$": the answer must be asked for again.
+const garbled = (md: string) => /[\u0000-\u0009\u000b-\u001f]/.test(md) || md.replace(MATH_SPAN, '').includes('$');
+
 const [curationPath, pdfPath] = process.argv.slice(2);
 if (!curationPath || !pdfPath) {
   console.error('usage: npm run seed:compile -- seed/curation/<slug>.json <paper.pdf>');
@@ -95,6 +101,14 @@ console.log(`scanned ${pages.length} pages of ${pdfPath} (sha ${sha8})`);
 const bucket = {
   get: async (key: string) => (key === `pdf/${sha256}` ? { body: new Response(bytes).body!, size: bytes.length } : null),
 } as unknown as R2Bucket;
+if (existsSync(recordFile)) {
+  const rows = JSON.parse(readFileSync(recordFile, 'utf8')) as { kind: string; responseJson: string }[];
+  const kept = rows.filter((r) => r.kind !== 'explainer' || !garbled((JSON.parse(r.responseJson) as { md: string }).md));
+  if (kept.length < rows.length) {
+    console.log(`dropped ${rows.length - kept.length} garbled explainer answers to ask for them again`);
+    writeFileSync(recordFile, `${JSON.stringify(kept, null, 2)}\n`);
+  }
+}
 const generation = process.env.SEED_GENERATION_MODEL;
 const { ai: live, touched } = nodeAi(recordFile, bucket, generation ? { outline: generation, lesson: generation, quiz: generation } : {});
 const hasOcr = () => existsSync(recordFile) && (JSON.parse(readFileSync(recordFile, 'utf8')) as { kind: string }[]).some((r) => r.kind === 'ocr');
@@ -167,8 +181,6 @@ for (const text of strings(draft.lessons)) {
   const bad = /[\u0000-\u0009\u000b-\u001f]|(?<=\$)\n/.exec(text);
   if (bad) stop(`a generated string holds control character U+${bad[0].charCodeAt(0).toString(16).padStart(4, '0')}: ${JSON.stringify(text.slice(Math.max(0, bad.index - 40), bad.index + 40))}. Fix it with an edit.`);
 }
-// Only $...$ renders as math, so a command outside it shows as raw backslashes.
-const MATH_SPAN = /\$\$[\s\S]+?\$\$|\$(?!\s)[^$\n]+?(?<!\s)\$/g;
 const shown = draft.lessons.flatMap((l) => [
   ...l.blocks.flatMap((b) => (b.kind === 'prose' ? [[`${l.slug}/${b.id}`, b.md] as const] : [])),
   ...l.quiz.flatMap((q) => [
@@ -248,7 +260,8 @@ for (const h of highlights) {
       await new Promise((resolve) => setTimeout(resolve, 65_000));
       out = await ask();
     }
-    must(`explain ${h.lesson} "${text}" for ${background}`, out);
+    const answer = must(`explain ${h.lesson} "${text}" for ${background}`, out);
+    if (garbled(answer.md)) stop(`explain ${h.lesson} "${text}" for ${background} came back with broken math. Run again to ask for it again.`);
   }
   console.log(`  explained "${text}" for ${Background.options.length} backgrounds`);
 }

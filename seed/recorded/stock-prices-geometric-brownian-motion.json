@@ -17,7 +17,7 @@
     "key": "09170ecd13ace2f9600ce5def530ba6af70cbcb5a9a79f610be8f1f8a6dbf53f",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
-    "responseJson": "{\"md\":\"Think of the stock price process as a state variable $p$ evolving over time via a stochastic differential equation, similar to a noisy state transition in a simulation. Here, $\\nu$ represents the expected rate of return and $\\nu$ denotes the volatility. When you compute the differential of a function $G$ of $p$ that follows the Itô's process, you apply Itô's lemma to get $dG = \\\\left( \\\\frac{dG}{dp}\\\\mu p + \\\\frac{dG}{dt} + \\\\frac{1}{2}\\\\frac{d^2G}{dp^2}\\\\sigma^2p^2 \\\\right) dt + \\\\frac{dG}{dp}\\\\sigma p ds$.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
+    "responseJson": "{\"md\":\"In computer science terms, think of a stock price process governed by a stochastic differential equation as a state transition function influenced by random noise. Here, $p$ is the state variable, $\\\\mu$ is the expected rate of return, and $\\\\sigma$ is the volatility. When you compute a function $G$ over this state $p$, It&#xF4;'s lemma acts like a chain rule for stochastic systems, allowing you to derive the differential $dG$ by incorporating both first-order derivatives and an extra second-order correction term due to the variance.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -199,14 +199,14 @@
     "key": "a3412075e601b03d4d3f58d0337dd3248ebbbc435ffe076832b29eadcd37ac15",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/maximum-likelihood-estimation-for-gbm-parameters",
-    "responseJson": "{\"md\":\"Think of Maximum Likelihood Estimation (MLE) much like fitting a physical model to experimental data by tuning parameters to maximize the joint probability of your observations. Under the assumption that your random variables are independent and normally distributed, you form a log likelihood function $L(\\theta) = \\\\sum_{t=1}^{N} \\\\ln (f_\\\\theta(R_t))$ using the probability density function $f_\\\\theta(R_t)$. By maximizing this function with respect to the unknown parameters $\\theta = (\\\\mu, \\\\sigma)$, you find the most likely values for the volatility $\\\\sigma$ and drift $\\\\mu$ of the asset's returns.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c13\"]}",
+    "responseJson": "{\"md\":\"In physics, you are likely familiar with finding the most probable state or parameters of a system using probability distributions, much like using a Gaussian distribution for experimental errors. Here, Maximum Likelihood Estimation (MLE) is used to find the unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$ for Geometric Brownian Motion. Assuming the log returns $R_t$ are independent and normally distributed, the method maximizes the log likelihood function $L(\\\\theta) = \\\\sum_{t=1}^{N} \\\\ln (f_\\\\theta(R_t))$. The probability density function $f_\\\\theta(R_t)$ depends on the volatility $\\\\sigma$ and the drift $\\\\mu$, which characterizes the asset's mean rate of return and variance.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c13\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
     "key": "ae16331ff52572c7a36cc7066a77ec3d03e5183418d22672524d907d8bf9eb5d",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/solving-the-gbm-model-and-deriving-expectations",
-    "responseJson": "{\"md\":\"In finance, when modeling asset prices with geometric Brownian motion, we often work with log returns over a discrete interval from $t$ to $t+1$. By integrating the stochastic differential equation for $d(\\fn{ln} p)$ from time $t$ to $t+1$, we arrive at an expression for the log return, $\\fn{ln} \\frac{p_{t+1}}{p_t}$. The integral evaluates the drift component $\\bigl( 㦃 - \\frac{Γ2}{2} \\bigr)$ over the time interval $(t + 1 - t)$ and accumulates the stochastic shock as $Γ(s_{(t+1)} - s_t)$.\",\"cites\":[\"872c9cec-p3-c3\",\"872c9cec-p3-c4\",\"872c9cec-p3-c5\"]}",
+    "responseJson": "{\"md\":\"In finance, when modeling asset prices with geometric Brownian motion, we often work with the log return over a discrete time step, defined as $\\\\ln \\\\frac{p_{t+1}}{p_t}$. To find this return between time $t$ and $t+1$, we integrate the stochastic differential equation for $d(\\\\ln p)$ over the interval from $t$ to $t+1$. This integration yields the definite integral of the drift and diffusion terms, which simplifies to $\\\\left( \\\\mu - \\\\frac{\\\\sigma^2}{2} \\\\right) (t + 1 - t) + \\\\sigma(s_{(t+1)} - s_t)$.\",\"cites\":[\"872c9cec-p3-c3\",\"872c9cec-p3-c4\",\"872c9cec-p3-c5\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {

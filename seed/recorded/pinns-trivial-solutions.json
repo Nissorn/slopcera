@@ -59,7 +59,7 @@
     "key": "21cfaef12ca92460d70ee7a193ff28d7eb6cb73c6b3150b3e7a866c249e71bf2",
     "kind": "explainer",
     "lessonId": "pinns-trivial-solutions/v1/penalizing-physical-loss-gradients",
-    "responseJson": "{\"md\":\"In biology, when a system undergoes a sudden metabolic shift or stress response, you might see a sharp spike in a regulatory signal before it collapses into an inactive state. Similarly, in this model, a sharp spike or steep increase in the physical loss appears right where the prediction starts failing and drops into a useless, trivial solution. To stop this collapse, we add a penalty term to our overall loss function that targets the maximum of the physical loss's gradient ($\\text{ } \\theta \\text{ }$). By penalizing these steep gradient spikes, the physical loss is smoothed out, preventing the model from degenerating.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c5\",\"9e11170f-p4-c8\"]}",
+    "responseJson": "{\"md\":\"In biology, you are familiar with how sudden spikes or extreme changes in regulatory signals can disrupt a stable system, such as a feedback loop failing or a pathway collapsing. Similarly, when training these mathematical models, the physical loss often shows a sharp spike or steep increase right before the prediction breaks down and adopts an unwanted, trivial solution. To stop this collapse, we add a penalty term to the overall loss function that targets the maximum of the physical loss's gradient. Just as dampening a biological spike maintains stability, penalizing these steep gradient spikes smooths out the physical loss and prevents the model from degenerating.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c5\",\"9e11170f-p4-c8\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
