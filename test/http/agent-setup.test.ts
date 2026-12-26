@@ -7,15 +7,20 @@ import { html, importAs, lessonPath } from './creator';
 import { page, scan } from './page';
 
 const slug = seedCourse('gradient-descent-primer')!.meta.slug;
-const setup = (origin = 'http://example.com') => app(`${origin}/agent/setup.md`);
+const guide = (name: string, origin = 'http://example.com') => app(`${origin}/agent/${name}.md`);
+const read = async (name: string, origin?: string) => (await guide(name, origin)).text();
+const everyGuide = async (origin?: string) => (await Promise.all(['setup', 'ask', 'write', 'video'].map((n) => read(n, origin)))).join('\n');
 
 describe('the setup instructions an agent reads', () => {
   it('are Markdown that carry the origin they were read from, and no token', async () => {
     for (const origin of ['http://example.com', 'https://slopsera.example']) {
-      const res = await setup(origin);
-      expect(res.status).toBe(200);
-      expect(res.headers.get('content-type')).toContain('text/markdown');
-      const text = await res.text();
+      for (const name of ['setup', 'ask', 'write', 'video']) {
+        const res = await guide(name, origin);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toContain('text/markdown');
+        expect(await res.text()).toContain(origin);
+      }
+      const text = await everyGuide(origin);
       expect(text).toContain(`${origin}/mcp`);
       expect(text).toContain(`${origin}/agent/course.mjs`);
       expect(text).toContain(`${origin}/agent/SKILL.md`);
@@ -23,11 +28,21 @@ describe('the setup instructions an agent reads', () => {
       expect(text).toContain(`${origin}/account#tokens`);
       expect(text).not.toMatch(/slop_[A-Za-z0-9_-]{8}/);
     }
-    expect(await (await setup()).text()).not.toContain('slopsera.example');
+    expect(await everyGuide()).not.toContain('slopsera.example');
+    expect((await guide('nothing')).status).toBe(404);
+    expect((await guide('constructor')).status).toBe(404);
+  });
+
+  it('show all three choices first, and keep what each one needs in its own guide', async () => {
+    const menu = await read('setup');
+    for (const choice of ['Ask questions', 'Write a course', 'Make a video']) expect(menu).toContain(choice);
+    for (const name of ['ask', 'write', 'video']) expect(menu).toContain(`http://example.com/agent/${name}.md`);
+    // An agent that reads a requirement before asking hides the choice it thinks it cannot do.
+    expect(menu).not.toMatch(/Apple|node --version|Darwin|token --server/);
   });
 
   it('give a bundle address and a course list request that work without a token', async () => {
-    const text = await (await setup()).text();
+    const text = await read('ask');
 
     const listing = text.match(/curl -s (\S+\/mcp) .*-d '(\{.*\})'/);
     expect(listing).not.toBeNull();
@@ -47,8 +62,7 @@ describe('the setup instructions an agent reads', () => {
   });
 
   it('name the same install path the skill and the pages use', async () => {
-    const text = await (await setup()).text();
-    expect(text).toContain('$HOME/.slopsera/course.mjs');
+    expect(await read('write')).toContain('$HOME/.slopsera/course.mjs');
     expect(skill).toContain('$HOME/.slopsera/course.mjs');
   });
 });

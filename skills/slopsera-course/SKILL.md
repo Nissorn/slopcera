@@ -51,6 +51,16 @@ The creator runs `node "$HOME/.slopsera/course.mjs" token --server <the site's /
 
 7. **Report** the `review` address, what still fails (the failing sentence or question, and why you think so), which equations are `derived`, and anything you reconstructed from garbled text. The creator reads the draft, may accept an unsupported sentence there with their own reason, and publishes.
 
+## Without a key
+
+When the creator cannot save a token in your terminal, do steps 1 to 4 as written, then do this in place of 5 and 6.
+
+1. `node "$HOME/.slopsera/course.mjs" export <folder>` checks the course and writes `<folder>/course.json`. Errors name the file to fix.
+2. Give the creator that file. Their steps: open the site's `/create/` page, choose the file under **Import a course**, press **Import**, then open each lesson and press **Re-check this lesson**.
+3. Ask them to send you what a lesson still flags. Fix it, export again, and they import the new file, which replaces the draft. Three fix rounds on a lesson at most.
+
+Then report as in step 7, with what they told you still fails.
+
 ## Blockers
 
 | `kind` | Meaning | Fix in the lesson or quiz file |

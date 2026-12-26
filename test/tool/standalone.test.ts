@@ -42,6 +42,25 @@ describe('the built course tool, run alone with Node', () => {
     expect(warnings).toEqual(expect.arrayContaining(['Page 1 has invisible text', 'Page 1 has text that looks like instructions to an AI']));
   });
 
+  it('writes one course file for the website to import, with no token', async () => {
+    await tool('split', 'byfile', 'clean.pdf', '--license', 'CC-BY-4.0');
+    const name = readdirSync(join(dir, 'byfile/sources')).find((f) => f.endsWith('.json'))!;
+    const id = (JSON.parse(readFileSync(join(dir, 'byfile/sources', name), 'utf8')) as { chunks: { id: string }[] }).chunks[0]!.id;
+    const option = (o: string, note: string | null) => ({ id: o, text: `Choice ${o}`, misconception: note ? { note, block: 'idea' } : null });
+    const write = (file: string, value: unknown) => {
+      mkdirSync(join(dir, 'byfile', file, '..'), { recursive: true });
+      writeFileSync(join(dir, 'byfile', file), JSON.stringify(value));
+    };
+    write('meta.json', { slug: 'by-file', title: 'By file', summary: 'One lesson.', tags: ['ml'], targetBackground: 'cs', lessons: ['one'] });
+    write('lessons/one.json', { title: 'One', allowedCites: [id], blocks: [{ id: 'idea', kind: 'prose', cites: [id], md: 'Backpropagation applies the chain rule.' }] });
+    write('quizzes/one.json', [{ id: 'q', stem: 'Which?', options: [option('A', null), option('B', 'No.'), option('C', 'No.'), option('D', 'No.')], correct: 'A', explanation: 'So.', cites: [id] }]);
+
+    const { stdout } = await tool('export', 'byfile');
+    const { file } = JSON.parse(stdout) as { file: string };
+    const course = JSON.parse(readFileSync(file, 'utf8')) as { meta: { slug: string }; lessons: unknown[]; sources: unknown[] };
+    expect([course.meta.slug, course.lessons.length, course.sources.length]).toEqual(['by-file', 1, 1]);
+  });
+
   it('prints its usage, and tells a person without a token to run the standalone command', async () => {
     const { stdout } = await tool('help');
     expect(stdout).toMatch(/^usage: node /);

@@ -107,20 +107,20 @@ Paste the prompt from the dialog (or from the Creator page) into any AI agent th
 
 ```text
 Set up Slopsera for me. Read https://slopcera.nskrvyt.workers.dev/agent/setup.md and follow it.
-Ask me what I want to do before you change anything on this computer.
+Show me every choice it offers, then wait for my pick.
 ```
 
-The agent reads `/agent/setup.md`, which the Worker builds for the host it is read from. It asks what you want, then sets itself up for any of three things:
+The agent reads `/agent/setup.md`, which the Worker builds for the host it is read from. It shows all three choices, then reads the guide for each one you pick:
 
 - **Ask questions** about a course. Nothing to install and no token.
-- **Write a course.** The agent installs the course tool and its skill under `~/.slopsera/`. You create a token on your [Account page](https://slopcera.nskrvyt.workers.dev/account#tokens) and paste it into your own terminal. The agent never sees it.
+- **Write a course.** The agent installs the course tool and its skill under `~/.slopsera/`. You create a token on your [Account page](https://slopcera.nskrvyt.workers.dev/account#tokens) and paste it into your own terminal. The agent never sees it. A cloud agent or chat bot has no terminal you can reach, so it gives you a `course.json` to add under **Import a course** instead.
 - **Make a lesson video.** The agent unpacks the video skill under `~/.slopsera/slopsera-vid`. It needs an Apple Silicon Mac.
 
-The agent runs every command itself, asks one plain question at a time, and asks before it installs anything. The site serves these files from `/agent/`:
+The agent runs every command itself, asks one short question at a time, and asks before it installs anything. The site serves these files from `/agent/`:
 
 | File | Source |
 | --- | --- |
-| `setup.md` | `src/agent/setup.ts`, built per request with the request's origin |
+| `setup.md`, `ask.md`, `write.md`, `video.md` | `src/agent/setup.ts`, built per request with the request's origin |
 | `course.mjs` | `scripts/course.ts` and everything it imports, bundled into one module by `npm run build:agent` |
 | `SKILL.md` | `skills/slopsera-course/SKILL.md`, served as is |
 | `slopsera-vid.tar.gz` | `skills/slopsera-vid/` without `node_modules`, made by `npm run build:agent` |

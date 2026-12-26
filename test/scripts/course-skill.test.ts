@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { plainTextDoc } from '~/ai/ingest';
 import { DraftCourse } from '~/domain';
 import { type CourseFiles, assembleCourse } from '../../scripts/lib/course-files';
-import { slopCheck, updateLesson, uploadCourse } from '../../scripts/lib/course-mcp';
+import { checkedCourse, slopCheck, updateLesson, uploadCourse } from '../../scripts/lib/course-mcp';
 import { sourceView, splitPdf } from '../../scripts/lib/course-split';
 import { DEFAULT_URL, resolveServer } from '../../scripts/lib/course-token';
 import { fakeDecisions } from '../fakes/decisions';
@@ -176,6 +176,17 @@ describe('uploading through the MCP server', () => {
     const last = await slopCheck(files, 'step-size', server);
     expect(last).toMatchObject({ lesson: { slug: 'step-size', state: 'fresh' }, blockers: [], gate: 'open', remaining: [] });
     expect(last.publishing).toContain('https://example.com/create/from-pdf/');
+  });
+
+  it('gives a creator without a token a file the website imports, again and again', async () => {
+    const { sid } = await creator();
+    const { files } = await courseFolder('by-file');
+    const send = () =>
+      app('https://example.com/api/create/courses', { method: 'POST', headers: { cookie: sid, 'content-type': 'application/json' }, body: JSON.stringify(checkedCourse(files)) });
+
+    expect((await send()).status).toBe(201);
+    expect(await lessonStates(sid, 'by-file')).toEqual({ 'chain-rule': 'unchecked', 'step-size': 'unchecked' });
+    expect((await send()).status).toBe(200);
   });
 
   it('keeps the quiz when a failing lesson is fixed and sent again', async () => {

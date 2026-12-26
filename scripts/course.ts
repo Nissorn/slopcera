@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { COURSE_COMMAND } from './lib/course-command';
 import type { CourseFiles } from './lib/course-files';
-import { slopCheck, updateLesson, uploadCourse } from './lib/course-mcp';
+import { checkedCourse, slopCheck, updateLesson, uploadCourse } from './lib/course-mcp';
 import { type Pdfjs, sourceView, splitPdf } from './lib/course-split';
 import { DEFAULT_URL, type Saved, checkServer, resolveServer } from './lib/course-token';
 
@@ -31,6 +31,7 @@ const USAGE = `usage: ${COURSE_COMMAND} <command>
   token [--server <mcp url>]       save your token (run it yourself, in your own terminal)
   split <folder> <file.pdf> --license <text> [--source-url <url>] [--title <title>]
   upload <folder>                  create or replace the whole draft
+  export <folder>                  write course.json for "Import a course" (needs no token)
   update <folder> <lesson>         replace one lesson's blocks and quiz
   check <folder> <lesson>          run the slop check on one lesson`;
 
@@ -124,6 +125,13 @@ async function split(folder: string, pdf: string, flags: { license?: string; 'so
   };
 }
 
+/** The route for a creator who cannot give this machine a token: they import the file on the website. */
+function exportCourse(folder: string) {
+  const file = join(folder, 'course.json');
+  writeFileSync(file, JSON.stringify(checkedCourse(readCourse(folder))));
+  return { file };
+}
+
 async function run(args: string[]): Promise<unknown> {
   const { values, positionals } = parseArgs({
     args,
@@ -133,6 +141,7 @@ async function run(args: string[]): Promise<unknown> {
   const [command, folder, target] = positionals;
   if (command === 'help') return USAGE;
   if (command === 'token') return saveToken(values.server ?? DEFAULT_URL);
+  if (folder && command === 'export') return exportCourse(fromCaller(folder));
   if (folder && command === 'upload') return uploadCourse(readCourse(fromCaller(folder)), server());
   if (folder && target) {
     if (command === 'split') return split(fromCaller(folder), fromCaller(target), values);
