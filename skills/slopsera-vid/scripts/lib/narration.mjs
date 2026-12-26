@@ -39,20 +39,27 @@ const OPERATORS = {
 const FUNCTION_WORDS = { ln: 'natural log', lim: 'limit', det: 'determinant', max: 'max', min: 'min' };
 const NAMES = new Map(Object.entries(SYMBOLS).filter(([, ch]) => /[α-ωΑ-Ωϑϕϵℓ]/.test(ch)).map(([name, ch]) => [ch, name.replace(/^var/, '')]));
 
+// Any other letter before "(" may be a factor, as in x(1−x), and saying "of" would claim a function.
+const FUNCTION_LETTERS = new Set(['f', 'g']);
+
+const namesFunction = (node) =>
+  node.t === 'fn' ||
+  (node.t === 'sym' && FUNCTION_LETTERS.has(node.ch)) ||
+  (node.t === 'scripts' && namesFunction(node.base)) ||
+  ((node.t === 'hat' || node.t === 'bar') && node.body.length === 1 && namesFunction(node.body[0]));
+
 /** How to read a parsed formula aloud, or null when there is no reading that is safe to guess. */
 function words(nodes) {
   const out = [];
-  let operand = false;
+  let callable = false;
   let depth = 0;
   for (const node of nodes) {
     let said = null;
-    let isOperand = true;
     if (node.t === 'space') continue;
     if (node.t === 'sym' && node.ch === '(') {
-      if (!operand) return null;
+      if (!callable) return null;
       depth += 1;
       said = 'of';
-      isOperand = false;
     } else if (node.t === 'sym' && node.ch === ')') {
       if (depth === 0) return null;
       depth -= 1;
@@ -60,7 +67,6 @@ function words(nodes) {
     } else if (node.t === 'sym') {
       if (OPERATORS[node.ch]) {
         said = OPERATORS[node.ch];
-        isOperand = false;
       } else if (/^[A-Za-z]+$/.test(node.ch)) said = node.ch.split('').join(' ');
       else said = /^[0-9.]+$/.test(node.ch) ? node.ch : (NAMES.get(node.ch) ?? null);
     } else if (node.t === 'fn') said = FUNCTION_WORDS[node.name] ?? (FUNCTIONS.has(node.name) ? node.name : null);
@@ -84,7 +90,7 @@ function words(nodes) {
     }
     if (said === null) return null;
     out.push(said);
-    operand = isOperand;
+    callable = namesFunction(node);
   }
   return depth === 0 ? out.filter(Boolean).join(' ').replace(/ ,/g, ',') : null;
 }

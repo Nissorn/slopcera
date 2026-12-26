@@ -77,6 +77,21 @@ describe('the narration filter of the video skill', () => {
     expect(line!.say).toBe('Here $(a+b) c$ holds.');
   });
 
+  it.each([
+    ['$x(1-x)$', '$x(1-x)$'],
+    ['$a(b+c)$', '$a(b+c)$'],
+    ['$2(x+1)$', '$2(x+1)$'],
+    ['$x_k(1-x_k)$', '$x_k(1-x_k)$'],
+    ['$f(x_k)$', 'f of x sub k'],
+    ['$x g(x)$', 'x g of x'],
+    ['$\\nabla f_i(x)$', 'gradient of f sub i of x'],
+    ['$\\ln(x)$', 'natural log of x'],
+  ])('says "of" in %s only when the math applies a function', (math, said) => {
+    const [line] = narrationFrom(lessonOf(prose(sentence(`Take ${math}.`)))).lines;
+
+    expect(line!.say).toBe(`Take ${said}.`);
+  });
+
   it('reads the lesson that get_lesson returns', async () => {
     const found = await mcpOk('get_lesson', { course: slug, lesson: lessons[0]!.slug });
     const n = narrationFrom(found);
