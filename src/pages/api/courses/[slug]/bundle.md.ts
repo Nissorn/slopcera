@@ -9,6 +9,8 @@ import { publishedContent, publishedVersion } from '~/store';
 export const prerender = false;
 
 const CACHE = 'public, max-age=300';
+// A published version never changes, but the way it is written can. Raise this then, so cached copies miss.
+const FORMAT = 2;
 
 const matches = (header: string | null, etag: string) =>
   header !== null && header.split(',').some((t) => t.trim() === '*' || t.trim().replace(/^W\//, '') === etag);
@@ -20,7 +22,7 @@ export const GET: APIRoute = async ({ request, params }) => {
 
   const version = await publishedVersion(db, slug.data);
   if (version === null) return failure(404, 'No such course.');
-  const etag = `"${slug.data}-v${version}"`;
+  const etag = `"${slug.data}-v${version}-f${FORMAT}"`;
   if (matches(request.headers.get('if-none-match'), etag)) return new Response(null, { status: 304, headers: { etag, 'cache-control': CACHE } });
 
   const content = await publishedContent(db, slug.data);

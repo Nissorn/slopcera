@@ -34,7 +34,7 @@ describe('the context bundle of the seed course', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
     expect(res.headers.get('content-disposition')).toBe(`attachment; filename="slopsera-${slug}-v${SEED_VERSION}.md"`);
-    expect(res.headers.get('etag')).toBe(`"${slug}-v${SEED_VERSION}"`);
+    expect(res.headers.get('etag')).toBe(`"${slug}-v${SEED_VERSION}-f2"`);
     expect(res.headers.get('cache-control')).toBe('public, max-age=300');
     expect((await res.text()).startsWith(`# ${seed!.meta.title} · Slopsera context bundle · v${SEED_VERSION}`)).toBe(true);
   });
@@ -121,6 +121,11 @@ describe('a conditional request for a bundle', () => {
     expect((await bundle(slug, { 'if-none-match': `W/${etag}, "other"` })).status).toBe(304);
   });
 
+  it('sends the bundle again to a client that cached it before sources were labeled', async () => {
+    const res = await bundle(slug, { 'if-none-match': `"${slug}-v${SEED_VERSION}"` });
+    expect(res.status).toBe(200);
+  });
+
   it('sends the bundle again when the ETag names another version', async () => {
     const res = await bundle(slug, { 'if-none-match': `"${slug}-v99"` });
     expect(res.status).toBe(200);
@@ -137,7 +142,7 @@ describe('a bundle for a course that is not published', () => {
   it('is 404 for a draft course, with or without a matching ETag', async () => {
     await importAs(await signIn(google.person()), 'export-draft');
     expect((await bundle('export-draft')).status).toBe(404);
-    expect((await bundle('export-draft', { 'if-none-match': '"export-draft-v1"' })).status).toBe(404);
+    expect((await bundle('export-draft', { 'if-none-match': '"export-draft-v1-f2"' })).status).toBe(404);
   });
 });
 
@@ -146,7 +151,7 @@ describe('the bundle of a published creator course', () => {
     await publishCourse(await signIn(google.person()), 'export-pub');
     const res = await bundle('export-pub');
     expect(res.status).toBe(200);
-    expect(res.headers.get('etag')).toBe('"export-pub-v1"');
+    expect(res.headers.get('etag')).toBe('"export-pub-v1-f2"');
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="slopsera-export-pub-v1.md"');
     const body = await res.text();
 
@@ -166,7 +171,7 @@ describe('the bundle of a published creator course', () => {
     const before = await (await bundle('export-fork')).text();
     expect((await editBlock(creator, 'export-fork', 'two', 'note', 'Momentum helps a lot.')).status).toBe(303);
     const res = await bundle('export-fork');
-    expect(res.headers.get('etag')).toBe('"export-fork-v1"');
+    expect(res.headers.get('etag')).toBe('"export-fork-v1-f2"');
     expect(await res.text()).toBe(before);
     expect(before).not.toContain('Momentum helps a lot.');
   });
