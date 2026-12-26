@@ -189,8 +189,31 @@ Run `./dev run npx wrangler secret put GOOGLE_CLIENT_ID --name slopcera` and the
 | `./dev run npx vitest run test/http/lesson.test.ts` | Run one test file. Run `npm run build` first, because the HTTP tests use the built Worker. |
 | `./dev run npm run typecheck` | Type-check the TypeScript and Astro files. |
 | `./dev run npm run check:model-ids` | Fail if a model ID from `config/models.json` appears in `src/`. |
+| `./dev run npm run test:e2e` | Build the demo Worker, then run the demo script in headless Chromium on a new database under `.generated/e2e/`. Your local database, `.dev.vars`, and `.env` are not used. Screenshots of each step land in `.generated/e2e-shots/`. |
+
+`test:e2e` needs Chromium, which the dev container image installs. If your container was built before this change, run `./dev up` once to rebuild it. Outside the container, run `npx playwright install --with-deps chromium`.
 
 CI runs the same checks on every push (`.github/workflows/ci.yml`).
+
+### Run the demo with no AI provider
+
+`DEMO_MODE` makes every model call answer from the saved answers in the database and never reach a provider. Set it when the Worker is built, because a plain Worker variable cannot be changed from `.dev.vars` or the environment. This one command builds that way, loads the database, writes the planted-error draft, and serves the Worker on port 8787:
+
+```sh
+./dev run npm run demo
+```
+
+It prints a line that starts with `document.cookie =`. Open `http://localhost:8787`, paste that line into the browser console, and reload to sign in as the demo presenter. No Google account is needed. Run it again for a new take: it rebuilds the planted draft and signs the earlier cookie out.
+
+The demo build is made in Vite mode `demo`, so the Worker reads `.dev.vars.demo` and not `.dev.vars`. That file holds empty provider keys, so the demo cannot reach a provider even where your keys are set. The demo steps are, in order:
+
+1. Browse the catalog and open a course without signing in.
+2. Sign in, enroll, study a lesson, and answer a quiz question wrong. Follow the "Likely misconception" link to the block it names.
+3. Select a phrase from `seed/demo/highlights.json` and read the saved explanation.
+4. Open the planted-error draft in the Creator studio. The slop check flags the planted equation and sentence in red. Press **Restore original** on each, **Re-check this lesson**, and **Publish**.
+5. Create a token on the Account page, call `search_chunks` and `record_quiz_attempt` at `/mcp` with it, and watch the dashboard on **My learning** change.
+
+`npm run test:e2e` runs these steps. For the deployed demo, build with `DEMO_MODE=true npm run build` before `npm run deploy`.
 
 ### Deploy
 
