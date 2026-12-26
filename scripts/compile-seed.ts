@@ -28,6 +28,7 @@ const Edit = z.union([
   z.strictObject({ lesson: z.string(), block: z.string(), text: z.string().min(1), cites: z.array(z.string()).optional(), origin: z.enum(['quoted', 'derived']).optional() }),
   z.strictObject({ lesson: z.string(), block: z.string(), drop: z.literal(true) }),
   z.strictObject({ lesson: z.string(), quiz: z.string(), drop: z.literal(true) }),
+  z.strictObject({ lesson: z.string(), title: z.string().min(1) }),
   z.strictObject({
     lesson: z.string(),
     quiz: z.string(),
@@ -35,6 +36,8 @@ const Edit = z.union([
     explanation: z.string().optional(),
     correct: z.enum(['A', 'B', 'C', 'D']).optional(),
     options: z.partialRecord(z.enum(['A', 'B', 'C', 'D']), z.string()).optional(),
+    /** The "Likely misconception" note of a wrong option. */
+    notes: z.partialRecord(z.enum(['A', 'B', 'C', 'D']), z.string()).optional(),
   }),
 ]);
 type Edit = z.infer<typeof Edit>;
@@ -46,6 +49,8 @@ const Curation = z.strictObject({
   background: Background,
   prerequisitesNote: z.string().nullable(),
   source: z.strictObject({ title: z.string(), url: z.url(), license: z.string() }),
+  /** Lessons a creator would delete from the outline. Others stop requiring them. */
+  dropLessons: z.array(z.string()).default([]),
   /** Human edits applied in order before the slop check: the offline form of a creator edit. */
   edits: z.array(Edit).default([]),
   /** An unsupported claim a human read and accepted. `text` must equal the claim's current text. */
@@ -118,11 +123,19 @@ for (const l of outline.lessons) {
 function applyEdit(all: Lesson[], edit: Edit): Lesson[] {
   const lesson = all.find((l) => l.slug === edit.lesson) ?? stop(`curation: no lesson ${edit.lesson}`);
   let next: Lesson;
-  if ('quiz' in edit) {
+  if ('title' in edit) {
+    next = { ...lesson, title: edit.title };
+  } else if ('quiz' in edit) {
     if (!lesson.quiz.some((q) => q.id === edit.quiz)) stop(`curation: ${edit.lesson} has no quiz item ${edit.quiz}`);
     const item = lesson.quiz.find((q) => q.id === edit.quiz)!;
     const patched = 'drop' in edit ? null : { ...item, stem: edit.stem ?? item.stem, explanation: edit.explanation ?? item.explanation, correct: edit.correct ?? item.correct };
-    if (patched) patched.options = item.options.map((o) => ({ ...o, text: edit.options?.[o.id] ?? o.text })) as typeof item.options;
+    if (patched && 'quiz' in edit && !('drop' in edit)) {
+      patched.options = item.options.map((o) => ({
+        ...o,
+        text: edit.options?.[o.id] ?? o.text,
+        misconception: o.misconception && { ...o.misconception, note: edit.notes?.[o.id] ?? o.misconception.note },
+      })) as typeof item.options;
+    }
     next = { ...lesson, quiz: lesson.quiz.flatMap((q) => (q.id !== edit.quiz ? [q] : patched ? [patched] : [])) };
   } else {
     const block = lesson.blocks.find((b) => b.id === edit.block) ?? stop(`curation: ${edit.lesson} has no block ${edit.block}`);
@@ -137,7 +150,9 @@ function applyEdit(all: Lesson[], edit: Edit): Lesson[] {
   }
   return all.map((l) => (l === lesson ? next : l));
 }
-const curated = curation.edits.reduce(applyEdit, lessons);
+for (const gone of curation.dropLessons) if (!lessons.some((l) => l.slug === gone)) stop(`curation: dropLessons names ${gone}, which the outline does not have`);
+const kept = lessons.filter((l) => !curation.dropLessons.includes(l.slug)).map((l) => ({ ...l, prerequisites: l.prerequisites.filter((p) => !curation.dropLessons.includes(p)) }));
+const curated = curation.edits.reduce(applyEdit, kept);
 const parsed = parseDraftCourse({
   meta: { slug, title: outline.title, summary: outline.summary, tags: outline.tags, targetBackground: curation.background, prerequisitesNote: curation.prerequisitesNote },
   sources: [doc],
@@ -152,6 +167,18 @@ for (const text of strings(draft.lessons)) {
   const bad = /[\u0000-\u0009\u000b-\u001f]|(?<=\$)\n/.exec(text);
   if (bad) stop(`a generated string holds control character U+${bad[0].charCodeAt(0).toString(16).padStart(4, '0')}: ${JSON.stringify(text.slice(Math.max(0, bad.index - 40), bad.index + 40))}. Fix it with an edit.`);
 }
+// Only $...$ renders as math, so a command outside it shows as raw backslashes.
+const MATH_SPAN = /\$\$[\s\S]+?\$\$|\$(?!\s)[^$\n]+?(?<!\s)\$/g;
+const shown = draft.lessons.flatMap((l) => [
+  ...l.blocks.flatMap((b) => (b.kind === 'prose' ? [[`${l.slug}/${b.id}`, b.md] as const] : [])),
+  ...l.quiz.flatMap((q) => [
+    [`${l.slug}/${q.id} stem`, q.stem] as const,
+    [`${l.slug}/${q.id} explanation`, q.explanation] as const,
+    ...q.options.flatMap((o) => [[`${l.slug}/${q.id} option ${o.id}`, o.text] as const, ...(o.misconception ? [[`${l.slug}/${q.id} option ${o.id} misconception`, o.misconception.note] as const] : [])]),
+  ]),
+]);
+const bare = shown.filter(([, text]) => /\\[A-Za-z()]/.test(text.replace(MATH_SPAN, '')));
+if (bare.length > 0) stop(`LaTeX outside $...$ would show as raw backslashes:\n${bare.map(([where, text]) => `  ${where}: ${text}`).join('\n')}`);
 console.log(`applied ${curation.edits.length} edits`);
 
 // Check: the real slop check, with the real judge.
@@ -206,13 +233,21 @@ for (const h of highlights) {
   if (!inside) stop(`highlights: "${text}" is not inside a block or question of ${h.lesson}, so the Worker would refuse it`);
   const cited = new Set<string>([...lesson.allowedCites, ...lesson.blocks.flatMap((b) => b.cites), ...lesson.quiz.flatMap((q) => q.cites)]);
   for (const background of Background.options) {
-    const out = await explainer.explain({
-      lessonRowId: lessonRowId(slug as CourseId, SEED_VERSION, lesson.slug),
-      text,
-      background,
-      lesson,
-      chunks: [...chunks.values()].map((c) => c.chunk).filter((c) => cited.has(c.id)),
-    });
+    const ask = () =>
+      explainer.explain({
+        lessonRowId: lessonRowId(slug as CourseId, SEED_VERSION, lesson.slug),
+        text,
+        background,
+        lesson,
+        chunks: [...chunks.values()].map((c) => c.chunk).filter((c) => cited.has(c.id)),
+      });
+    // The free tier throttles per minute. Wait it out a few times, then stop and report instead of looping.
+    let out = await ask();
+    for (let tries = 0; out.kind === 'rate-limited' && tries < 3; tries++) {
+      console.warn('rate limited, waiting a minute');
+      await new Promise((resolve) => setTimeout(resolve, 65_000));
+      out = await ask();
+    }
     must(`explain ${h.lesson} "${text}" for ${background}`, out);
   }
   console.log(`  explained "${text}" for ${Background.options.length} backgrounds`);

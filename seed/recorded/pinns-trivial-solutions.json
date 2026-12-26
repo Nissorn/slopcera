@@ -14,6 +14,20 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
+    "key": "1074e7240e361b461788db9bcc072a8d4568a2e218348c065e1123a8d7b16731",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/penalizing-physical-loss-gradients",
+    "responseJson": "{\"md\":\"In physics terms, when a system's optimization landscape encounters a sudden instability or collapse—like jumping to an unwanted trivial solution—it often manifests as a sharp spike in the physical loss function. To prevent this rapid degeneration, we add a regularization term that penalizes the maximum gradient of the physical loss, $\\\\ell_{pgrad} = \\\\max \\\\nabla \\\\ell_p (x; \\\\theta)$. Just as smoothing out a potential energy barrier prevents a system from falling into an unintended well, penalizing these large gradient spikes smooths the physical loss and guides the model away from the trivial solution.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c5\",\"9e11170f-p4-c8\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "12df87fefbff239e6b871197651bce8611019c482734c9a86d536ac42a7aead2",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/the-trivial-solution-problem",
+    "responseJson": "{\"md\":\"In physics, when we look at homogeneous differential equations, a constant zero solution $u(x) = 0$ is often a physically valid outcome. For instance, a system at complete rest satisfies the governing equations. When training physics-informed neural networks (PINNs) with a reduced number of collocation points, the optimizer can find a local minimum where the model's prediction collapses to this constant zero line. Because the physical loss constraint is only enforced at the specific collocation points, what happens in the gaps between them is unregulated, trapping the optimizer in this trivial solution without violating the sparse PDE constraints.\",\"cites\":[\"9e11170f-p2-c1\",\"9e11170f-p3-c3\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
     "key": "144802cbc645d22009f6b5ab28d71dda9c4d389b28825f0cce17727fadd12dca",
     "kind": "judge",
     "lessonId": null,
@@ -28,10 +42,38 @@
     "model": "google-ai-studio/gemini-decision-2"
   },
   {
+    "key": "1760f4578454aa3fff61a96b7621767b2144637bdeadd9fa92f03aae1f4f5338",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/introduction-to-pinns",
+    "responseJson": "{\"md\":\"In quantitative finance and optimization, we frequently use penalty terms or regularization—such as Lasso or Ridge regression, or risk-adjusted penalty functions—to force models to adhere to certain bounds or constraints (like budget constraints or regulatory limits). Similarly, physics-informed neural networks add a residual penalty term to the standard mean squared error loss function. This penalty term forces the network's predictions to respect known physical laws described by differential equations, discouraging unrealistic solutions even when training data is scarce.\",\"cites\":[\"9e11170f-p1-c0\",\"9e11170f-p1-c3\",\"9e11170f-p2-c9\",\"9e11170f-p3-c1\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
     "key": "1bd586c88184306652fa4f95d612cf979a5b196f97640a6ddf5f0f8485a35b0d",
     "kind": "outline",
     "lessonId": null,
     "responseJson": "{\"title\":\"Mitigating Failure Modes in Physics-Informed Neural Networks\",\"summary\":\"Learn how to stabilize physics-informed neural networks (PINNs) in data-scarce simulation settings by addressing trivial solution collapse, penalizing physical loss gradients, and optimizing collocation point sampling strategies.\",\"tags\":[\"pinns\",\"scientific-machine-learning\",\"neural-networks\",\"differential-equations\",\"regularization\",\"sampling\"],\"lessons\":[{\"slug\":\"introduction-to-pinns\",\"title\":\"Introduction to Physics-Informed Neural Networks\",\"prerequisites\":[],\"chunks\":[\"9e11170f-p1-c0\",\"9e11170f-p1-c1\",\"9e11170f-p1-c2\",\"9e11170f-p1-c3\",\"9e11170f-p1-c4\",\"9e11170f-p2-c0\",\"9e11170f-p2-c3\",\"9e11170f-p2-c4\",\"9e11170f-p2-c5\",\"9e11170f-p2-c6\",\"9e11170f-p2-c7\",\"9e11170f-p2-c8\",\"9e11170f-p2-c9\",\"9e11170f-p2-c10\",\"9e11170f-p2-c11\",\"9e11170f-p2-c12\",\"9e11170f-p2-c13\",\"9e11170f-p3-c0\",\"9e11170f-p3-c1\",\"9e11170f-p3-c2\"]},{\"slug\":\"the-trivial-solution-problem\",\"title\":\"The Trivial Solution Problem in Data-Scarce Regimes\",\"prerequisites\":[\"introduction-to-pinns\"],\"chunks\":[\"9e11170f-p2-c1\",\"9e11170f-p2-c2\",\"9e11170f-p3-c3\",\"9e11170f-p3-c7\",\"9e11170f-p3-c8\",\"9e11170f-p3-c9\",\"9e11170f-p3-c10\",\"9e11170f-p3-c11\",\"9e11170f-p3-c12\",\"9e11170f-p4-c0\",\"9e11170f-p4-c1\",\"9e11170f-p4-c2\",\"9e11170f-p4-c3\",\"9e11170f-p4-c4\"]},{\"slug\":\"penalizing-physical-loss-gradients\",\"title\":\"Penalizing Physical Loss Gradients to Prevent Collapse\",\"prerequisites\":[\"the-trivial-solution-problem\"],\"chunks\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c5\",\"9e11170f-p3-c6\",\"9e11170f-p4-c5\",\"9e11170f-p4-c6\",\"9e11170f-p4-c7\",\"9e11170f-p4-c8\"]},{\"slug\":\"regular-grid-sampling\",\"title\":\"Improving Robustness with Regular Grid Sampling\",\"prerequisites\":[\"penalizing-physical-loss-gradients\"],\"chunks\":[\"9e11170f-p4-c9\",\"9e11170f-p5-c0\",\"9e11170f-p5-c1\",\"9e11170f-p5-c2\",\"9e11170f-p5-c3\",\"9e11170f-p5-c4\",\"9e11170f-p5-c5\",\"9e11170f-p5-c6\",\"9e11170f-p5-c7\",\"9e11170f-p6-c0\",\"9e11170f-p6-c1\"]}]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "21cfaef12ca92460d70ee7a193ff28d7eb6cb73c6b3150b3e7a866c249e71bf2",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/penalizing-physical-loss-gradients",
+    "responseJson": "{\"md\":\"In biology, when a system undergoes a sudden metabolic shift or stress response, you might see a sharp spike in a regulatory signal before it collapses into an inactive state. Similarly, in this model, a sharp spike or steep increase in the physical loss appears right where the prediction starts failing and drops into a useless, trivial solution. To stop this collapse, we add a penalty term to our overall loss function that targets the maximum of the physical loss's gradient ($\\text{ } \\theta \\text{ }$). By penalizing these steep gradient spikes, the physical loss is smoothed out, preventing the model from degenerating.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c5\",\"9e11170f-p4-c8\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "2c450010906794ce252e1506ab815bdaeb70105c54a99727a9c435e0cacd242b",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/penalizing-physical-loss-gradients",
+    "responseJson": "{\"md\":\"Think of the model's training process like rolling a ball down a landscape of errors, where we want to avoid getting stuck in a bad, unhelpful valley known as a trivial solution. Just before the model falls into this bad solution, the physical loss shows a sudden spike or steep increase. To stop this, we add a special penalty term to our total loss function that targets the maximum steepness—or gradient—of that physical loss. By penalizing these sharp spikes, we smooth out the loss landscape so the predictions stop degenerating and successfully learn the correct behavior.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c6\",\"9e11170f-p4-c8\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "2de535a454f0acfe1e36ab6ddae912b661ed8a340f9b9cdc4d706a06987d7bc8",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/introduction-to-pinns",
+    "responseJson": "{\"md\":\"In machine learning, you usually train a neural network using data by minimizing an error function, such as the mean squared error between your predictions and the actual data. For physics-informed neural networks, we incorporate extra physics knowledge by adding a residual term to the loss function. This extra term penalizes predictions that do not satisfy the underlying differential equations describing the physical system.\",\"cites\":[\"9e11170f-p1-c3\",\"9e11170f-p2-c9\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -42,10 +84,38 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
+    "key": "4bb7f6900bea30fe22ffbd4dbf91d2db154654b1f281f881164686db84109f4a",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/introduction-to-pinns",
+    "responseJson": "{\"md\":\"In computer science terms, adding a residual term to the loss function acts similarly to regularization in optimization problems. Instead of solely minimizing the error against empirical training data via mean squared error, the loss function incorporates an extra penalty term. This penalty measures how much the neural network's predictions violate the underlying differential equations, effectively guiding the gradient descent optimizer toward models that conform to known physical laws.\",\"cites\":[\"9e11170f-p1-c0\",\"9e11170f-p1-c3\",\"9e11170f-p2-c9\",\"9e11170f-p3-c0\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "55870d3fed922f4616390d0e82c26b00eb82ddb2ed40ee45f2fdd5f0e2b0abef",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/the-trivial-solution-problem",
+    "responseJson": "{\"md\":\"In computer science terms, training a Physics-Informed Neural Network (PINN) is an optimization problem where we minimize a loss function instead of compiling traditional code. When we sparsely sample our domain with a low number of collocation points, the optimizer can fall into an undesirable local minimum. Because the physical loss function only checks constraints at specific discrete collocation points, the network can satisfy the differential equation at those sampled coordinates while collapsing to a zero function everywhere else in between. This constant zero output is a physically valid solution to a homogeneous differential equation, meaning it satisfies the loss criteria without violating the physics penalty, but it is a trivial, uninformative output for the model.\",\"cites\":[\"9e11170f-p2-c1\",\"9e11170f-p3-c3\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
     "key": "5797d40ce23d1599706bcc3a26b26a13e9e1f7830bc3a13c03803370db9a2b3a",
     "kind": "quiz",
     "lessonId": null,
     "responseJson": "{\"items\":[{\"id\":\"q1\",\"stem\":\"When training a Physics-Informed Neural Network (PINN) with a reduced number of collocation points, what happens to the prediction behavior?\",\"options\":[{\"id\":\"A\",\"text\":\"The prediction degenerates towards a constant zero solution because it is physically valid and satisfies the penalty term.\",\"misconception\":null},{\"id\":\"B\",\"text\":\"The model completely fails to train because the constant zero solution violates the physics-derived penalty term.\",\"misconception\":{\"note\":\"Believing that the constant zero solution violates the physics-derived penalty term.\",\"block\":\"trivial-intro\"}},{\"id\":\"C\",\"text\":\"The optimizer rejects the zero solution because it fails to satisfy the PDE constraints between all collocation points.\",\"misconception\":{\"note\":\"Assuming the PDE constraint prevents the zero solution between collocation points.\",\"block\":\"optimizer-behavior\"}},{\"id\":\"D\",\"text\":\"The prediction diverges to infinity due to a complete breakdown of the neural network architecture.\",\"misconception\":{\"note\":\"Thinking predictions diverge to infinity rather than collapsing to the trivial solution.\",\"block\":\"instability-cause\"}}],\"correct\":\"A\",\"explanation\":\"With few collocation points, predictions can snap to a qualitatively different solution that degenerates towards constant zero, which is a physically valid and trivial solution that does not violate the physics-derived penalty term.\",\"cites\":[\"9e11170f-p2-c1\"]},{\"id\":\"q2\",\"stem\":\"Why does the optimizer find and get trapped in a minimum where the prediction follows the trivial solution u(x) = 0?\",\"options\":[{\"id\":\"A\",\"text\":\"The optimizer enforces the differential equation constraint perfectly across the entire continuous domain.\",\"misconception\":{\"note\":\"Assuming the PDE constraint controls the behavior continuously across the entire domain.\",\"block\":\"optimizer-behavior\"}},{\"id\":\"B\",\"text\":\"Larger gaps from random sampling leave intervals unconstrained by collocation points, causing the physical loss to decrease significantly.\",\"misconception\":null},{\"id\":\"C\",\"text\":\"Initial conditions force the neural network weights to always converge to zero.\",\"misconception\":{\"note\":\"Confusing initial conditions with an enforcement of zero everywhere.\",\"block\":\"optimizer-behavior\"}},{\"id\":\"D\",\"text\":\"The learning rate scheduler explicitly drives the network parameters toward the trivial solution.\",\"misconception\":{\"note\":\"Blaming the learning rate scheduler instead of the sparse collocation gaps and local minimization.\",\"block\":\"instability-cause\"}}],\"correct\":\"B\",\"explanation\":\"Random sampling can create larger gaps between subsequent collocation points where the ODE constraint is not required to be satisfied, causing the overall physical loss to decrease and trapping the optimizer in a local minimum.\",\"cites\":[\"9e11170f-p4-c4\"]}]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "634ec0ac222a3eb2b91a8648429bad2fd228ded544f31361681cfec19f0ee5e5",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/penalizing-physical-loss-gradients",
+    "responseJson": "{\"md\":\"Think of the model's training process like an optimization algorithm prone to getting stuck in a bad local minimum or a degenerate output, which manifests as a sudden spike in the physical loss function. To prevent the network from collapsing into this trivial solution, we add a regularization term that penalizes the maximum of the physical loss gradient ($\\\\ell_{pgrad} = \\\\max \\\\nabla \\\\ell_p (x; \\\\theta)$). In computer science terms, this acts like adding a smoothing penalty to the objective function's derivative, successfully preventing the optimizer from taking a catastrophic step toward the failure state.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p3-c5\",\"9e11170f-p4-c8\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "638a753d583674afeba54d2ab9e94b52b464db7570d7f5bcaae98498039dbb38",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/penalizing-physical-loss-gradients",
+    "responseJson": "{\"md\":\"In finance, when optimizing a portfolio or fitting a complex model, you sometimes encounter sudden instabilities or structural breaks where the model collapses to an uninformative, trivial outcome. To prevent this instability, we can introduce a regulatory penalty—akin to a regularization term in an objective function—that targets the rate of change. By penalizing the maximum of the gradient of the physical loss, we smooth out sharp spikes and prevent the model from degenerating into a trivial solution.\",\"cites\":[\"9e11170f-p3-c4\",\"9e11170f-p4-c8\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -54,6 +124,13 @@
     "lessonId": null,
     "responseJson": "{\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.0038430004807609177,\"unsupported\":0.007339242456040817,\"supported\":0.9888177570631983}},\"q1\":{\"choice\":\"B\",\"probabilities\":{\"A\":0.0014803306238374116,\"B\":0.995616834429191,\"D\":0.0016667789733898562,\"C\":0.0012360559735817673}},\"c7\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9591313435548047,\"unsupported\":0.03096624769035098,\"contradicted\":0.009902408754844374}},\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9868035315030479,\"contradicted\":0.00412548498211621,\"unsupported\":0.009070983514836053}},\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9842699758168812,\"unsupported\":0.01018302073477449,\"contradicted\":0.005547003448344407}},\"c6\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9824922398941094,\"contradicted\":0.005663838839687908,\"unsupported\":0.01184392126620286}},\"c4\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.007807913105149744,\"contradicted\":0.004349539472365093,\"supported\":0.9878425474224851}},\"c5\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.006634736891040443,\"contradicted\":0.004185904994264169,\"supported\":0.9891793581146954}},\"c1\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.0055767419950807536,\"unsupported\":0.01309757950015393,\"supported\":0.9813256785047654}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"D\":0.0009003450554127907,\"C\":0.0014118993161283703,\"A\":0.9964102240941838,\"B\":0.001277531534274855}}}",
     "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "6765b0a57068df0a2f7aaaa3433bbf9dbc76606114b7c6e969767c97f3659169",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/the-trivial-solution-problem",
+    "responseJson": "{\"md\":\"Think of training a model with physics constraints like calibrating a financial pricing model to match no-arbitrage boundary conditions only at a few discrete strike prices or maturities. If you leave wide gaps between your sample points, the optimization algorithm might find a shortcut that satisfies the boundary conditions at those specific evaluation points while behaving incorrectly in between. In this lesson, a similar issue occurs when the number of collocation points is too small: the model's predictions collapse to a constant zero line. This flat outcome is a physically valid, yet trivial solution because it satisfies the differential equation at the sampled points without triggering penalties, trapping the optimizer in an undesirable local minimum.\",\"cites\":[\"9e11170f-p2-c1\",\"9e11170f-p3-c3\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
     "key": "7c1acde2a29dd0698a2bc360459f0347af39e0e275a7e8942a5818520685a8ba",
@@ -70,6 +147,20 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
+    "key": "888f90672ff6daf50d7bda4e52df338f597c8bc4bed1964167d0100ff3e2c99e",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/the-trivial-solution-problem",
+    "responseJson": "{\"md\":\"In biology, think of a system where a metabolic pathway has a steady-state equilibrium that requires no net activity—essentially doing nothing, which is technically a valid state for the equations describing the system, even if it is not the active biological behavior you want to observe. Similarly, when training a physics-informed neural network with too few collocation points, the model can collapse to a constant zero prediction ($u(x) = 0$). This is referred to as a physically valid, yet trivial solution because it satisfies the differential equation at the specific sampled points without violating the physics constraints, even though it fails to capture the actual dynamic behavior like a wave or oscillation.\",\"cites\":[\"9e11170f-p2-c1\",\"9e11170f-p3-c3\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "a1c6d6383f6e113d107ba4a75549f827feb9bac7f09ddda6b3eb179594a35289",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/the-trivial-solution-problem",
+    "responseJson": "{\"md\":\"When training physics-informed neural networks (PINNs) with a very limited number of collocation points, the model can sometimes get stuck in a \\\"physically valid, yet trivial solution\\\" like constant zero ($u(x) = 0$). Because the training relies on satisfying the physics equations only at specific sample points, the optimizer cares only about what happens right at those points. If random sampling leaves a large gap between collocation points, the network can safely drop to zero in that gap without violating the physics penalty terms, trapping the optimizer in an unwanted local minimum.\",\"cites\":[\"9e11170f-p2-c1\",\"9e11170f-p3-c3\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
     "key": "a5ecaf3dfaa7b4ccf05fd5216f8943f20f57abb829fde7bdf9c29bd9c7710291",
     "kind": "lesson",
     "lessonId": null,
@@ -81,6 +172,20 @@
     "kind": "lesson",
     "lessonId": null,
     "responseJson": "{\"blocks\":[{\"id\":\"trivial-intro\",\"kind\":\"prose\",\"cites\":[\"9e11170f-p2-c1\",\"9e11170f-p3-c3\"],\"md\":\"When working with benchmark models like the one-dimensional time-dependent Burgers equation using a reduced number of collocation points, predictions can snap to a qualitatively different solution. Starting from the initial condition, the prediction quickly degenerates towards constant zero. This constant zero is a physically valid, yet trivial solution that does not violate the physics-derived penalty term.\",\"latex\":null,\"origin\":null,\"lang\":null,\"code\":null},{\"id\":\"optimizer-behavior\",\"kind\":\"prose\",\"cites\":[\"9e11170f-p3-c3\"],\"md\":\"When PINN predictions begin to fail with few collocation points, the optimizer typically finds a minimum where the prediction starts to follow a trivial solution $u(x) = 0$ for a homogeneous PDE. The optimizer aims to satisfy the constraint at the collocation points where both the trivial and correct solutions are valid, while what happens in between remains beyond the control of the PDE constraint.\",\"latex\":null,\"origin\":null,\"lang\":null,\"code\":null},{\"id\":\"harmonic-ode\",\"kind\":\"equation\",\"cites\":[\"9e11170f-p3-c8\"],\"md\":null,\"latex\":\"m \\\\frac{\\\\partial^2 u}{\\\\partial t^2} = -ku \\\\,\",\"origin\":\"quoted\",\"lang\":null,\"code\":null},{\"id\":\"loss-function\",\"kind\":\"equation\",\"cites\":[\"9e11170f-p4-c1\"],\"md\":null,\"latex\":\"\\\\mathcal{L}_p(\\\\theta) = \\\\frac{1}{N} \\\\sum_{i=1}^N \\\\left[ m \\\\frac{\\\\partial^2 \\\\Phi(t_i; \\\\theta)}{\\\\partial t^2} + k \\\\Phi(t_i; \\\\theta) \\\\right]^2 + \\\\left[ \\\\frac{\\\\partial \\\\Phi(0; \\\\theta)}{\\\\partial t} \\\\right]^2 + [ -2 - \\\\Phi(0; \\\\theta) ]^2 \\\\,\",\"origin\":\"quoted\",\"lang\":null,\"code\":null},{\"id\":\"instability-cause\",\"kind\":\"prose\",\"cites\":[\"9e11170f-p4-c4\"],\"md\":\"Reducing the number of collocation points can cause the prediction to become unstable and suddenly follow the zero line. This switch to the constant trivial solution occurs where a larger gap between subsequent collocation points arises due to random sampling. Consequently, the ODE constraint is not required to be satisfied in this interval, leading the overall physical loss to decrease significantly while trapping the optimizer in a local minimum.\",\"latex\":null,\"origin\":null,\"lang\":null,\"code\":null}]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "d2388dceff16876f7e65297b678d7a5e33f61219209f99c6d2da1073aa5affbc",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/introduction-to-pinns",
+    "responseJson": "{\"md\":\"Think of a neural network as a mathematical model, much like how you might use a system of rate equations to model a biological pathway. When training this network, we typically adjust its internal parameters to minimize the difference between its predictions and our experimental observations, quantified by a mean squared error loss function. In physics-informed neural networks, we add an extra penalty—a residual term—to this loss function. Just as a biologist might penalize a cellular model that violates mass conservation or steady-state assumptions, this residual term penalizes the network if its predictions do not satisfy the fundamental physical equations governing the system.\",\"cites\":[\"9e11170f-p1-c0\",\"9e11170f-p1-c3\",\"9e11170f-p3-c0\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "e9085f5d49060df170b9495e5bb00b230c550fc9de587cd8edde2831388ec56e",
+    "kind": "explainer",
+    "lessonId": "pinns-trivial-solutions/v1/introduction-to-pinns",
+    "responseJson": "{\"md\":\"In physics, we often deal with systems governed by differential equations where a valid state or solution must satisfy certain laws, meaning the residual of the governing equation equals zero. In physics-informed neural networks, this idea is translated into machine learning by adding a residual term to the loss function. Just like minimizing an energy or an error in physical modeling, this extra term penalizes network predictions that fail to satisfy the underlying partial differential equation.\",\"cites\":[\"9e11170f-p1-c3\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
