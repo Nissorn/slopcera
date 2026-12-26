@@ -98,11 +98,15 @@ function fallback(sample: SampleItem[]) {
   // The client has no direct call to the fallback step, so a chat step is pointed at the registry's fallback route.
   app.registry.steps.explainer = app.registry.steps.fallback;
   return fallbackVerdicts(async (prompt) => {
-    const out = await ai.run({ step: 'explainer', key: [prompt.system, prompt.user[0]!.text], promptVersion: 'label-fallback-v1', prompt, output: FallbackAnswer });
-    if (out.kind !== 'ok') {
-      throw new Error(`the fallback model returned ${out.kind}. Answered batches are cached, so rerun with --report later (OpenRouter free allows 50 requests a day)`);
+    // A free model is often "temporarily rate-limited upstream" for a few seconds. Retry before giving up on the day's cap.
+    for (let attempt = 1; ; attempt++) {
+      const out = await ai.run({ step: 'explainer', key: [prompt.system, prompt.user[0]!.text], promptVersion: 'label-fallback-v1', prompt, output: FallbackAnswer });
+      if (out.kind === 'ok') return { answer: out.value, model: out.modelRef };
+      if (out.kind !== 'rate-limited' || attempt >= 5) {
+        throw new Error(`the fallback model returned ${out.kind}. The free model is often overloaded upstream, and OpenRouter free allows 50 requests a day. Answered batches are cached, so rerun with --report later`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10_000 * attempt));
     }
-    return { answer: out.value, model: out.modelRef };
   }, sample);
 }
 
