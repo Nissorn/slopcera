@@ -31,7 +31,7 @@ Unless the person already said, ask which of these they want:
 - **Write a course** from PDFs.
 - **Make a video** for a lesson of a published course. This needs an Apple Silicon Mac.
 
-They can pick more than one. If they named a course, keep its slug (the part in parentheses). If they gave the address of a lesson, keep it. Do the section for each choice, then finish with section 6.
+They can pick more than one. If they named a course slug, keep it. If they gave the address of a lesson, keep it. Do the section for each choice, then finish with section 6.
 
 ## 2. Ask questions about a course
 

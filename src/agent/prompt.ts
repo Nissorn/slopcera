@@ -13,10 +13,11 @@ export const ANSWER_RULES = [
 ];
 
 /** What a person pastes into any AI agent. The agent reads the rest from the site's own setup file. */
-export function setupPrompt(origin: string, course?: { slug: string; title: string }): string {
+export function setupPrompt(origin: string, course?: { slug: string }): string {
   return [
     `Set up Slopsera for me. Read ${origin}${SETUP_PATH} and follow it.`,
-    ...(course ? [`I am looking at the course "${course.title.replace(/\s+/g, ' ').trim()}" (${course.slug}).`] : []),
+    // The slug only. A title is free text from any creator, and this prompt reaches an agent that runs commands.
+    ...(course ? [`I am looking at the course with slug ${course.slug}.`] : []),
     `Ask me what I want to do before you change anything on this computer.`,
   ].join('\n');
 }
