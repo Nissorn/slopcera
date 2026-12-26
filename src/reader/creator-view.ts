@@ -29,8 +29,10 @@ export interface ReportRow {
   acceptAs: string | null;
   /** The creator changed this item on purpose for a demo, and has not restored it. */
   planted: boolean;
-  passages: readonly { chunkId: string; page: number; docTitle: string; html: string }[];
+  passages: readonly { chunkId: string; page: number; docTitle: string; html: string; long: boolean }[];
 }
+
+const LONG_PASSAGE_CHARS = 320;
 
 const STATUS_LABEL: Record<RowStatus, string> = {
   supported: 'Supported',
@@ -52,7 +54,7 @@ export function reportRows(lesson: Lesson, state: LessonState, passages: Readonl
   const sources = (cites: readonly ChunkId[]) =>
     cites.flatMap((id) => {
       const p = passages.get(id);
-      return p ? [{ chunkId: id as string, page: p.chunk.page, docTitle: p.doc.title, html: blockHtml(p.chunk.md) }] : [];
+      return p ? [{ chunkId: id as string, page: p.chunk.page, docTitle: p.doc.title, html: blockHtml(p.chunk.md), long: p.chunk.md.length > LONG_PASSAGE_CHARS }] : [];
     });
   const claims = new Map(fresh?.claims.map((c) => [c.claimId as string, c]));
   const equations = new Map(fresh?.equations.map((e) => [e.blockId as string, e]));

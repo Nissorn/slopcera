@@ -24,7 +24,8 @@ function recording(ai: AiClient): { ai: AiClient; last: () => CallRecord | null 
   const note = <O extends { kind: string }>(promptVersion: string, out: O): O => {
     if (out.kind === 'ok') {
       const ok = out as O & { modelRef: string; usage: CallRecord['usage']; cached: boolean };
-      last = { model: ok.modelRef, promptVersion, usage: ok.usage, cached: ok.cached };
+      const usage = last?.usage && ok.usage ? { input: last.usage.input + ok.usage.input, output: last.usage.output + ok.usage.output } : (ok.usage ?? last?.usage ?? null);
+      last = { model: ok.modelRef, promptVersion, usage, cached: ok.cached && (last?.cached ?? true) };
     }
     return out;
   };

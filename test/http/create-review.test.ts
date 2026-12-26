@@ -355,3 +355,20 @@ describe('a course built from a PDF’s plain text', () => {
     expect(await tags('read-learn')).toEqual([]);
   });
 });
+
+describe('long source passages on the report', () => {
+  it('get a toggle that starts closed, and short passages get none', async () => {
+    const sid = await signIn(google.person());
+    const course = draftCourse('long-passage');
+    course.sources[0]!.id = 'bbbb0001';
+    const json = JSON.parse(JSON.stringify(course).replaceAll(DOC, 'bbbb0001')) as DraftJson;
+    json.sources[0]!.chunks[0]!.md = `Gradient descent follows the negative gradient. ${'It takes one step at a time. '.repeat(20)}`;
+    expect((await importCourse(sid, json)).status).toBe(201);
+
+    const report = await html(lessonPath('long-passage', 'one'), sid);
+    const count = async (selector: string) => (await scan(report, selector)).length;
+    expect(await count('[data-chunk="bbbb0001-p1-c0"] details.more')).toBeGreaterThan(0);
+    expect(await count('[data-chunk="bbbb0001-p2-c1"] details.more')).toBe(0);
+    expect(await count('details.more[open]')).toBe(0);
+  });
+});
