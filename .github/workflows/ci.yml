@@ -28,6 +28,22 @@ jobs:
         run: npm run build
       - name: Test
         run: npx vitest run
+      - name: Dockerfile pins the Playwright version in package.json
+        run: test "$(node -p "require('./package.json').devDependencies['@playwright/test']")" = "$(sed -n 's/^ARG PLAYWRIGHT_VERSION=//p' .devcontainer/Dockerfile)"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Demo script in a browser
+        run: npm run test:e2e
+      - name: Keep the demo screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots
+          path: |
+            .generated/e2e-shots
+            .generated/e2e/results
+            .generated/e2e/worker.log
+          if-no-files-found: ignore
 
   deploy:
     needs: check
