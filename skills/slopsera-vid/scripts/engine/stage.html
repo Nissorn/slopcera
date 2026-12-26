@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Slopsera lesson video stage</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; }
+    canvas { display: block; width: 1920px; height: 1080px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <script type="module">
+    import { renderFrame } from './scenes.js';
+    import { SUBTITLE_SAFE_BOTTOM } from './primitives.js';
+    import { installProbe, probeStart, probeStop, analyzeProbe } from './probe.js';
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (new URLSearchParams(location.search).has('probe')) installProbe(ctx);
+    let storyboard = null;
+
+    window.renderAt = (t) => renderFrame(ctx, storyboard, t);
+
+    window.probeAt = (t) => {
+      probeStart();
+      renderFrame(ctx, storyboard, t);
+      const report = probeStop();
+      return { issues: report.issues, ...analyzeProbe(report, { subtitleSafeY: 1080 - SUBTITLE_SAFE_BOTTOM }) };
+    };
+
+    window.ready = (async () => {
+      const res = await fetch('/storyboard.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Failed to fetch storyboard: ${res.status}`);
+      storyboard = await res.json();
+      await document.fonts.ready;
+      window.renderAt(0);
+      return true;
+    })();
+  </script>
+</body>
+</html>
