@@ -32,6 +32,35 @@ Measured on 2026-12-23 against version `0e920e07` at `https://slopcera.nskrvyt.w
 
 Every route stays under 10 ms. The course overview and lesson pages are static assets. In 210 requests to a lesson page, the tail recorded no Worker invocation, so those pages use no Worker CPU time and do not count toward the daily request limit.
 
+## Ticket #7 routes
+
+Measured on 2026-12-26 against version `228e3eb9`, on the seed course, from Thailand. Every response body was checked for errors. An earlier run with too few samples saw one `get_verification` request at 7 ms.
+
+| Route | Requests | Status | CPU median (ms) | CPU max (ms) | Wall median (ms) |
+| --- | --- | --- | --- | --- | --- |
+| POST /mcp `tools/list` | 9 | 200 | 3 | 5 | 4 |
+| POST /mcp `list_courses` | 8 | 200 | 2 | 2 | 38 |
+| POST /mcp `get_course` | 9 | 200 | 2 | 3 | 73 |
+| POST /mcp `get_lesson` | 9 | 200 | 2 | 4 | 74 |
+| POST /mcp `get_verification` | 9 | 200 | 2 | 4 | 73 |
+| POST /mcp `search_chunks` | 7 | 200 | 2 | 2 | 37 |
+| POST /mcp, unknown token | 10 | 401 | 0 | 1 | 35 |
+| `/api/courses/:slug/bundle.md` | 8 | 200 | 2 | 3 | 108 |
+| `/api/courses/:slug/bundle.md`, matching ETag | 7 | 304 | 0 | 1 | 35 |
+
+The seed course is small, with three lessons. A larger course costs more for the bundle.
+
+The signed-in routes below ran once each, on the same version, while an Antigravity CLI client went through a learner session. One sample shows the order of size and gives no median.
+
+| Route | Requests | Status | CPU (ms) | Wall (ms) |
+| --- | --- | --- | --- | --- |
+| POST /mcp `record_quiz_attempt` | 1 | 200 | 7 | 289 |
+| POST /mcp `record_lesson_complete` | 1 | 200 | 4 | 114 |
+| POST /mcp `add_note` | 1 | 200 | 5 | 229 |
+| POST /mcp `get_my_progress` | 1 | 200 | 5 | 85 |
+| `/account/tokens/revoke` | 1 | 303 | 2 | 77 |
+| `/account`, signed in | 3 | 200 | 2 max | 75 max |
+
 ## Not yet measured
 
 Ticket #3 added these on-demand routes. They need a deploy and a `wrangler tail` run before they get a row above. Each does one D1 batch and small JSON or HTML work, but that is unmeasured.
@@ -70,10 +99,7 @@ Ticket #5 added these routes and the compile Workflow. They also need a deploy a
   - `replace`: one lesson's rows in one batch.
   - `ready`: one D1 update.
 
-Ticket #7 added these routes. They also need a deploy and a `wrangler tail` run. What should dominate each:
+Ticket #7 added these, which need a signed-in user or a token and are not measured yet:
 
-- `POST /mcp`: the bearer lookup (one SHA-256 and one D1 read), building the `McpServer` with 12 tool schemas on every request, then each tool's D1 work. `tools/list` also converts 12 zod schemas to JSON Schema. `run_slop_check` runs the same lesson check as `POST /create/:course/:lesson/check`, including KaTeX.
-- `GET /api/courses/:slug/bundle.md`: one D1 read for the version, and a 304 on a matching ETag. Otherwise one batch for the whole course, then string building that grows with course size.
-- `POST /account/tokens`: one SHA-256 and one guarded insert.
-- `POST /account/tokens/revoke`: one small D1 write.
-- `/account`: one more D1 read, for the token list.
+- `POST /mcp` creator tools (`create_draft_course`, `update_draft_lesson`, `run_slop_check`). `run_slop_check` runs the same lesson check as the web check route, including KaTeX.
+- `POST /account/tokens`, which creates a token.
