@@ -21,6 +21,15 @@ export function setupPrompt(origin: string, course?: { slug: string; title: stri
   ].join('\n');
 }
 
+/** The setup prompt, aimed at making a video for one lesson. */
+export function videoPrompt(origin: string, course: string, lesson: string): string {
+  return [
+    `Set up Slopsera for me. Read ${origin}${SETUP_PATH} and follow it.`,
+    `I want to make a video for the lesson at ${origin}/courses/${course}/${lesson}/.`,
+    `Ask me before you install anything on this computer.`,
+  ].join('\n');
+}
+
 export function starterPrompt(course: { slug: string; title: string }, via: 'bundle' | 'mcp'): string {
   const source =
     via === 'bundle'

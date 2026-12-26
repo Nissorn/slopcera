@@ -3,6 +3,7 @@ import skill from '../../skills/slopsera-course/SKILL.md?raw';
 import { seedCourse } from '../../seed';
 import { fakeGoogle } from '../fakes/google';
 import { app, signIn } from '../support';
+import { html, importAs, lessonPath } from './creator';
 import { page, scan } from './page';
 
 const slug = seedCourse('gradient-descent-primer')!.meta.slug;
@@ -18,6 +19,7 @@ describe('the setup instructions an agent reads', () => {
       expect(text).toContain(`${origin}/mcp`);
       expect(text).toContain(`${origin}/agent/course.mjs`);
       expect(text).toContain(`${origin}/agent/SKILL.md`);
+      expect(text).toContain(`${origin}/agent/slopsera-vid.tar.gz`);
       expect(text).toContain(`${origin}/account#tokens`);
       expect(text).not.toMatch(/slop_[A-Za-z0-9_-]{8}/);
     }
@@ -65,6 +67,14 @@ describe('the files the setup downloads', () => {
     expect(code.length).toBeGreaterThan(100_000);
     expect(code).not.toMatch(/^import[^;]*from\s*["'](?!node:)/m);
   });
+
+  it('serve the lesson video skill as a gzip archive', async () => {
+    const res = await app('/agent/slopsera-vid.tar.gz');
+    expect(res.status).toBe(200);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    expect([bytes[0], bytes[1]]).toEqual([0x1f, 0x8b]);
+    expect(bytes.length).toBeGreaterThan(5_000);
+  });
 });
 
 describe('the pages that offer the setup prompt', () => {
@@ -77,5 +87,15 @@ describe('the pages that offer the setup prompt', () => {
     const [steps] = await scan(html, 'details.agent-steps', ['open']);
     expect(steps!.attrs.open).toBeNull();
     expect(steps!.text).toContain('token --server http://example.com/mcp');
+  });
+
+  it('puts a copy-prompt button for a lesson video next to the Video link field', async () => {
+    const sid = await signIn(fakeGoogle().person());
+    await importAs(sid, 'vid-prompt');
+    const text = await html(lessonPath('vid-prompt', 'one'), sid);
+    expect(await scan(text, 'button[data-copy="#video-prompt"]')).toHaveLength(1);
+    const [prompt] = await scan(text, '#video-prompt');
+    expect(prompt!.text).toContain('http://example.com/agent/setup.md');
+    expect(prompt!.text).toContain('http://example.com/courses/vid-prompt/one/');
   });
 });
