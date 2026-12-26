@@ -90,6 +90,11 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
                     <div class="passage" data-chunk={p.chunkId} data-page={p.page}>
                       <div class="srcl">{p.docTitle} · page {p.page}</div>
                       <div class="srcp" set:html={p.html} />
+                      {p.long && (
+                        <details class="more">
+                          <summary><span class="when-closed">Show full passage</span><span class="when-open">Show less</span></summary>
+                        </details>
+                      )}
                     </div>
                   ))
                 )}
