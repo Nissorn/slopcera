@@ -56,7 +56,7 @@ The creator runs `node "$HOME/.slopsera/course.mjs" token --server <the site's /
 When the creator cannot save a token in your terminal, do steps 1 to 4 as written, then do this in place of 5 and 6.
 
 1. `node "$HOME/.slopsera/course.mjs" export <folder>` checks the course and writes `<folder>/course.json`. Errors name the file to fix.
-2. Give the creator that file. Their steps: open the site's `/create/` page, choose the file under **Import a course**, press **Import**, then open each lesson and press **Re-check this lesson**.
+2. Get the file to the creator: attach it to the chat as a download. When the chat cannot attach files, post the whole file in one code block. Their steps: open the site's `/create/` page, then under **Import a course** choose the file (or paste the text), press **Import**, open each lesson, and press **Re-check this lesson**.
 3. Ask them to send you what a lesson still flags. Fix it, export again, and they import the new file, which replaces the draft. Three fix rounds on a lesson at most.
 
 Then report as in step 7, with what they told you still fails.
