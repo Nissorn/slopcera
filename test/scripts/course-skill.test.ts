@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
+// @ts-expect-error pdfjs-dist ships no types for its worker module
 import * as pdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plainTextDoc } from '~/ai/ingest';
