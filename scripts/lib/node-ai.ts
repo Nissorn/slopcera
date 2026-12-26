@@ -71,13 +71,19 @@ function direct(url: string, init: RequestInit): [string, RequestInit] {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const REQUEST_TIMEOUT_MS = 240_000;
 const BACKOFF_MS = [5_000, 15_000, 30_000, 60_000];
 
 const directFetch: typeof fetch = async (input, init = {}) => {
   const [url, request] = direct(String(input), init);
   const stream = request.body instanceof ReadableStream;
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, stream ? ({ ...request, duplex: 'half' } as RequestInit) : request);
+    // A hung model call would otherwise wait for undici's 5 minute headers timeout, then crash the script.
+    const res = await fetch(url, stream ? ({ ...request, duplex: 'half' } as RequestInit) : { ...request, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }).catch((e: unknown) => {
+      if (stream || !(e instanceof Error) || e.name !== 'TimeoutError') throw e;
+      console.warn(`${new URL(url).host} gave no answer in ${REQUEST_TIMEOUT_MS / 1000}s`);
+      return new Response(null, { status: 503 });
+    });
     // A chat 429 is left to the client, which moves to the fallback model. A stream body cannot be resent.
     const busy = res.status === 503 || (res.status === 429 && url.endsWith('/decisions'));
     if (!res.ok) console.warn(`${new URL(url).host} HTTP ${res.status}`);
@@ -93,8 +99,19 @@ export interface NodeAi {
   touched: ReadonlySet<string>;
 }
 
-export function nodeAi(recordFile: string, bucket: Pick<R2Bucket, 'get'> = { get: async () => null }): NodeAi {
-  (globalThis as Record<string, unknown>).FixedLengthStream ??= class extends TransformStream {};
+/** Models to use instead of the ones in `config/models.json`, for a free-tier model that is overloaded or hangs. */
+export type ModelOverrides = Partial<Record<ModelStep, string>>;
+
+export function nodeAi(recordFile: string, bucket: Pick<R2Bucket, 'get'> = { get: async () => null }, overrides: ModelOverrides = {}): NodeAi {
+  const steps = Object.fromEntries(
+    Object.entries(models.steps).map(([step, route]) => [step, { ...route, model: overrides[step as ModelStep] ?? route.model }]),
+  );
+  (globalThis as Record<string, unknown>).FixedLengthStream ??= class extends TransformStream {
+    // The Workers class takes the byte length. A Node TransformStream would read it as the transformer.
+    constructor(_size: number) {
+      super();
+    }
+  };
   const touched = new Set<string>();
   const app = appEnv({
     ...envFile('.env'),
@@ -103,7 +120,7 @@ export function nodeAi(recordFile: string, bucket: Pick<R2Bucket, 'get'> = { get
     DB: recordedDb(recordFile, touched),
     BUCKET: bucket,
     DEMO_MODE: 'false',
-    MODEL_REGISTRY: { ...models, gateway: { baseUrl: GATEWAY, accountId: 'direct', gatewayId: 'direct' } },
+    MODEL_REGISTRY: { ...models, steps, gateway: { baseUrl: GATEWAY, accountId: 'direct', gatewayId: 'direct' } },
   });
   return { ai: createAiClient(app, directFetch), app, touched };
 }

@@ -28,6 +28,14 @@ const Edit = z.union([
   z.strictObject({ lesson: z.string(), block: z.string(), text: z.string().min(1), cites: z.array(z.string()).optional(), origin: z.enum(['quoted', 'derived']).optional() }),
   z.strictObject({ lesson: z.string(), block: z.string(), drop: z.literal(true) }),
   z.strictObject({ lesson: z.string(), quiz: z.string(), drop: z.literal(true) }),
+  z.strictObject({
+    lesson: z.string(),
+    quiz: z.string(),
+    stem: z.string().optional(),
+    explanation: z.string().optional(),
+    correct: z.enum(['A', 'B', 'C', 'D']).optional(),
+    options: z.partialRecord(z.enum(['A', 'B', 'C', 'D']), z.string()).optional(),
+  }),
 ]);
 type Edit = z.infer<typeof Edit>;
 
@@ -82,7 +90,8 @@ console.log(`scanned ${pages.length} pages of ${pdfPath} (sha ${sha8})`);
 const bucket = {
   get: async (key: string) => (key === `pdf/${sha256}` ? { body: new Response(bytes).body!, size: bytes.length } : null),
 } as unknown as R2Bucket;
-const { ai: live, touched } = nodeAi(recordFile, bucket);
+const generation = process.env.SEED_GENERATION_MODEL;
+const { ai: live, touched } = nodeAi(recordFile, bucket, generation ? { outline: generation, lesson: generation, quiz: generation } : {});
 const hasOcr = () => existsSync(recordFile) && (JSON.parse(readFileSync(recordFile, 'utf8')) as { kind: string }[]).some((r) => r.kind === 'ocr');
 // The upload is the one live call made before the cache is asked. Once the OCR answer is recorded it is never needed.
 const ai: typeof live = { ...live, upload: async (step, file) => (hasOcr() ? { uri: 'replayed', mimeType: file.mimeType } : live.upload(step, file)) };
@@ -111,7 +120,10 @@ function applyEdit(all: Lesson[], edit: Edit): Lesson[] {
   let next: Lesson;
   if ('quiz' in edit) {
     if (!lesson.quiz.some((q) => q.id === edit.quiz)) stop(`curation: ${edit.lesson} has no quiz item ${edit.quiz}`);
-    next = { ...lesson, quiz: lesson.quiz.filter((q) => q.id !== edit.quiz) };
+    const item = lesson.quiz.find((q) => q.id === edit.quiz)!;
+    const patched = 'drop' in edit ? null : { ...item, stem: edit.stem ?? item.stem, explanation: edit.explanation ?? item.explanation, correct: edit.correct ?? item.correct };
+    if (patched) patched.options = item.options.map((o) => ({ ...o, text: edit.options?.[o.id] ?? o.text })) as typeof item.options;
+    next = { ...lesson, quiz: lesson.quiz.flatMap((q) => (q.id !== edit.quiz ? [q] : patched ? [patched] : [])) };
   } else {
     const block = lesson.blocks.find((b) => b.id === edit.block) ?? stop(`curation: ${edit.lesson} has no block ${edit.block}`);
     if ('drop' in edit) {
@@ -133,6 +145,13 @@ const parsed = parseDraftCourse({
 });
 if (!parsed.ok) stop(`the curated course is not a valid draft:\n${parsed.errors.map((e) => `  ${e.path}: ${e.message}`).join('\n')}`);
 const draft: DraftCourse = parsed.course;
+writeReview(draft);
+// A model that writes "\f", "\t" or "\r" in its JSON hands over a control character or a newline inside a math span, and the command is lost.
+const strings = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
+for (const text of strings(draft.lessons)) {
+  const bad = /[\u0000-\u0009\u000b-\u001f]|(?<=\$)\n/.exec(text);
+  if (bad) stop(`a generated string holds control character U+${bad[0].charCodeAt(0).toString(16).padStart(4, '0')}: ${JSON.stringify(text.slice(Math.max(0, bad.index - 40), bad.index + 40))}. Fix it with an edit.`);
+}
 console.log(`applied ${curation.edits.length} edits`);
 
 // Check: the real slop check, with the real judge.
@@ -200,6 +219,24 @@ for (const h of highlights) {
 }
 
 console.log(`pruned ${pruneRecorded(recordFile, touched)} stale rows from ${recordFile}`);
+
+/** A reading copy for the human curator, in .generated/ where it is not committed: the lessons beside the passages they cite. */
+function writeReview(course: DraftCourse) {
+  const lines: string[] = [`# ${course.meta.title}`, '', course.meta.summary, ''];
+  for (const l of course.lessons) {
+    lines.push(`## ${l.slug}: ${l.title}`, `needs: ${l.prerequisites.join(', ') || 'nothing'}`, '');
+    for (const b of l.blocks) lines.push(`### block ${b.id} (${b.kind}${b.kind === 'equation' ? `, ${b.origin}` : ''}) cites ${b.cites.join(' ')}`, '', b.kind === 'prose' ? b.md : b.kind === 'equation' ? `$$${b.latex}$$` : b.code, '');
+    for (const q of l.quiz) {
+      lines.push(`### quiz ${q.id} cites ${q.cites.join(' ')}`, '', q.stem, '');
+      for (const o of q.options) lines.push(`- ${o.id}${o.id === q.correct ? ' (key)' : ''}: ${o.text}${o.misconception ? ` [misconception: ${o.misconception.note}; block ${o.misconception.block}]` : ''}`);
+      lines.push('', `explanation: ${q.explanation}`, '');
+    }
+  }
+  lines.push('# Source chunks', '');
+  for (const { chunk } of chunkIndex(course).values()) lines.push(`## ${chunk.id} (${chunk.kind})`, '', chunk.md, '');
+  mkdirSync('.generated/review', { recursive: true });
+  writeFileSync(`.generated/review/${course.meta.slug}.md`, `${lines.join('\n')}\n`);
+}
 
 function printCounts(report: readonly LessonVerification[]) {
   const claims = report.flatMap((l) => l.claims);
