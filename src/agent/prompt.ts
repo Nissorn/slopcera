@@ -18,7 +18,7 @@ export function setupPrompt(origin: string, course?: { slug: string }): string {
     `Set up Slopsera for me. Read ${origin}${SETUP_PATH} and follow it.`,
     // The slug only. A title is free text from any creator, and this prompt reaches an agent that runs commands.
     ...(course ? [`I am looking at the course with slug ${course.slug}.`] : []),
-    `Ask me what I want to do before you change anything on this computer.`,
+    `Show me every choice it offers, then wait for my pick.`,
   ].join('\n');
 }
 
@@ -27,7 +27,7 @@ export function videoPrompt(origin: string, course: string, lesson: string): str
   return [
     `Set up Slopsera for me. Read ${origin}${SETUP_PATH} and follow it.`,
     `I want to make a video for the lesson at ${origin}/courses/${course}/${lesson}/.`,
-    `Ask me before you install anything on this computer.`,
+    `Ask me before you install anything.`,
   ].join('\n');
 }
 

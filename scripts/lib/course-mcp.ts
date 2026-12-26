@@ -71,9 +71,15 @@ const lessonOf = (course: DraftCourse, slug: string) => {
   return lesson;
 };
 
-export async function uploadCourse(files: CourseFiles, server: Server) {
+/** The assembled course, refused when it fails a check that needs no server. */
+export function checkedCourse(files: CourseFiles): DraftCourse {
   const course = assembled(files);
   passCodeChecks(files, course, course.lessons);
+  return course;
+}
+
+export async function uploadCourse(files: CourseFiles, server: Server) {
+  const course = checkedCourse(files);
   const reply = await callTool(server, 'create_draft_course', { course });
   if (!reply.isError) return reply.structuredContent as { slug: string; result: 'created' | 'replaced'; lessons: string[]; review: string };
 
