@@ -11,7 +11,7 @@ import { check, editBlock, get, html, lessonPath, publish } from '../http/creato
 import { attr, page, scan } from '../http/page';
 import { app } from '../support';
 
-// The fixture plants one sentence and one equation. A real course must plant the same two kinds.
+// The plan names a course, a lesson, and blocks; everything else here is read from the planted draft.
 const planted = plantedDraft(seedCourses().find((c) => c.meta.slug === plantedPlan().course)!);
 const SLUG = planted.draft.meta.slug;
 const LESSON = planted.draft.lessons[0]!.slug;
@@ -19,7 +19,12 @@ const here = lessonPath(SLUG, LESSON);
 const blocks = planted.draft.lessons[0]!.blocks;
 const PROSE = blocks.find((b) => b.planted && b.kind === 'prose')!;
 const EQUATION = blocks.find((b) => b.planted && b.kind === 'equation')!;
-const [SENTENCE_CLAIM, EQUATION_CLAIM] = plantedClaimIds(planted);
+// The claim ids and the restore buttons come in the order the blocks sit in the lesson, which the page lists them in.
+const PLANTED_CLAIMS = plantedClaimIds(planted);
+const [SENTENCE_CLAIM] = PLANTED_CLAIMS.filter((c) => !c.endsWith('#eq'));
+const [EQUATION_CLAIM] = PLANTED_CLAIMS.filter((c) => c.endsWith('#eq'));
+const IN_PAGE_ORDER = blocks.filter((b) => b.planted).map((b) => b.id);
+const pageOf = (b: (typeof blocks)[number]) => planted.draft.sources.flatMap((s) => s.chunks).find((c) => c.id === b.cites[0])!.page;
 
 let judge: ReturnType<typeof fakeDecisions>;
 let sid: string;
@@ -80,22 +85,23 @@ describe('the planted-error demo with DEMO_MODE on and no provider keys', () => 
   });
 
   it('opens the draft with the planted rows and blocks labelled before any check', async () => {
-    expect(await plantedRows()).toEqual([SENTENCE_CLAIM, EQUATION_CLAIM]);
-    expect(await restoreButtons()).toEqual([PROSE.id, EQUATION.id]);
+    expect(await plantedRows()).toEqual(PLANTED_CLAIMS);
+    expect(await restoreButtons()).toEqual(IN_PAGE_ORDER);
     expect(Object.values(await statuses()).every((s) => s === 'unchecked')).toBe(true);
   });
 
   it('flags the planted equation and sentence red beside their source passages, and refuses to publish', async () => {
     expect((await check(sid, SLUG, LESSON)).status).toBe(303);
     const flagged = (await rows()).filter((r) => r.attrs['data-status'] === 'contradicted');
-    expect(flagged.map((r) => r.attrs['data-claim'])).toEqual([SENTENCE_CLAIM, EQUATION_CLAIM]);
+    expect(flagged.map((r) => r.attrs['data-claim'])).toEqual(PLANTED_CLAIMS);
+    const pages = new Map([[SENTENCE_CLAIM, pageOf(PROSE)], [EQUATION_CLAIM, pageOf(EQUATION)]]);
     for (const r of flagged) {
       expect(r.text).toContain('Planted for the demo');
-      expect(r.text).toContain('page 5');
+      expect(r.text).toContain(`page ${pages.get(r.attrs['data-claim']!)}`);
     }
     const others = Object.entries(await statuses()).filter(([claim]) => !flagged.some((f) => f.attrs['data-claim'] === claim));
     expect(others.length).toBeGreaterThan(0);
-    expect(others.every(([, status]) => status === 'supported')).toBe(true);
+    expect(others.every(([, status]) => status === 'supported' || status === 'verbatim')).toBe(true);
 
     const refused = await publish(sid, SLUG);
     expect(refused.status).toBe(409);
@@ -147,7 +153,7 @@ describe('the planted-error demo with DEMO_MODE on and no provider keys', () => 
   });
 
   it('says a new edit is not available offline and stores no check for it', async () => {
-    await editBlock(sid, SLUG, LESSON, PROSE.id, 'Momentum is a rumour. It was never recorded.');
+    await editBlock(sid, SLUG, LESSON, PROSE.id, 'This sentence was never recorded.');
     const res = await check(sid, SLUG, LESSON);
     expect(res.status).toBe(503);
     expect(await res.text()).toContain('not available offline');
@@ -162,7 +168,7 @@ describe('the planted-error demo with DEMO_MODE on and no provider keys', () => 
 
     await resetDraft();
     expect((await page(`/courses/${SLUG}/`)).status).toBe(404);
-    expect(await plantedRows()).toEqual([SENTENCE_CLAIM, EQUATION_CLAIM]);
+    expect(await plantedRows()).toEqual(PLANTED_CLAIMS);
     expect(await lessonState()).toEqual(['unchecked']);
     expect(await publishDisabled()).toEqual(['']);
   });

@@ -1,0 +1,30 @@
+[
+  {
+    "key": "2704be3d5e334bda4e4fdffd4529a0f63598cfb1776ea362474cb16a2a27b6b0",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.006399054140954642,\"supported\":0.9564188939762156,\"unsupported\":0.03718205188282977}},\"q1\":{\"choice\":\"B\",\"probabilities\":{\"D\":0.0006762447019184694,\"A\":0.0007275083828169561,\"C\":0.0007356980312249002,\"B\":0.9978605488840397}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"D\":0.0005114493924490552,\"A\":0.9980550541567889,\"B\":0.0008253284531555802,\"C\":0.0006081679976064223}},\"c1\":{\"choice\":\"contradicted\",\"probabilities\":{\"contradicted\":0.9830363653038194,\"supported\":0.006757700122589194,\"unsupported\":0.010205934573591298}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "47848c4d4d94742f18865a0ca7ac48ee22ecaa23938b77ace0b2d50b7af44d29",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"q1\":{\"choice\":\"B\",\"probabilities\":{\"C\":0.0006034044614879421,\"D\":0.0007153806448060284,\"A\":0.0007225994478491581,\"B\":0.997958615445857}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"A\":0.9980647821635519,\"D\":0.000511776591829427,\"B\":0.0008123799809683848,\"C\":0.0006110612636504523}},\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9564188939762156,\"unsupported\":0.03718205188282977,\"contradicted\":0.006399054140954642}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "d64978258b20aaed46bc2c694eef17e4e0d6eb235c7c933910c3cdafc4d8d8bd",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"q0\":{\"choice\":\"A\",\"probabilities\":{\"B\":0.0006535251717570939,\"C\":0.0005202085190055631,\"A\":0.9984394065084109,\"D\":0.0003868598008266}},\"c1\":{\"choice\":\"contradicted\",\"probabilities\":{\"supported\":0.007329554156624272,\"contradicted\":0.9777663897967549,\"unsupported\":0.014904056046620819}},\"c0\":{\"choice\":\"contradicted\",\"probabilities\":{\"unsupported\":0.011611337958672792,\"contradicted\":0.9852374095869563,\"supported\":0.0031512524543711702}},\"q1\":{\"choice\":\"B\",\"probabilities\":{\"A\":0.0006231313400838316,\"B\":0.9981127636862788,\"D\":0.0006288288889197761,\"C\":0.0006352760847176134}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "e3ce9e1914d725ca00a92f55edb7b0d2cf9d570206b40aebab95f2646e7ef889",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c0\":{\"choice\":\"contradicted\",\"probabilities\":{\"contradicted\":0.9852374095869563,\"unsupported\":0.011611337958672792,\"supported\":0.0031512524543711702}},\"q1\":{\"choice\":\"B\",\"probabilities\":{\"A\":0.0007322930104231599,\"B\":0.9977614527920506,\"D\":0.0007503755413387466,\"C\":0.0007558786561875238}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"D\":0.00044634373228414443,\"B\":0.0006829622209067404,\"C\":0.0005582548775825148,\"A\":0.9983124391692265}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  }
+]
