@@ -126,7 +126,7 @@
           "page": 2,
           "ordinal": 7,
           "kind": "text",
-          "md": "where $\\theta$ represents the set of all trainable parameters.\n\nGiven data in the form of input-output pairs \\{x_i, y_i\\}_{i=1}^N$ we can learn the parameters of the network by minimizing the mean squared error (MSE) loss function",
+          "md": "where $\\theta$ represents the set of all trainable parameters.\n\nGiven data in the form of input-output pairs $\\{x_i, y_i\\}_{i=1}^N$ we can learn the parameters of the network by minimizing the mean squared error (MSE) loss function",
           "flags": []
         },
         {
@@ -908,20 +908,10 @@
           "id": "total-loss-def",
           "cites": [
             "9e11170f-p3-c6",
-            "9e11170f-p4-c6",
-            "9e11170f-p4-c7"
+            "9e11170f-p4-c6"
           ],
           "kind": "prose",
-          "md": "This penalty term is added to the overall loss. We expect that penalizing spikes in the physical loss makes predictions much less likely to adopt the trivial solution. Adding the penalty term to the overall loss function gives the total loss in the equation below."
-        },
-        {
-          "id": "eq-total-loss",
-          "cites": [
-            "9e11170f-p4-c7"
-          ],
-          "kind": "equation",
-          "latex": "\\mathcal{L}_p(\\theta) = \\frac{1}{N} \\sum_{i=1}^N \\left[ m \\frac{\\partial^2 \\Phi(0; \\theta)}{\\partial t^2} + k \\Phi(0; \\theta) \\right]^2 + \\max_{i=1, \\dots, N} \\left[ \\left( m \\frac{\\partial^3 \\Phi(t_i; \\theta)}{\\partial t^3} + k \\frac{\\partial \\Phi(t_i; \\theta)}{\\partial t} \\right)^2 \\right] + \\left[ \\frac{\\partial \\Phi(0; \\theta)}{\\partial t} \\right]^2 + [ -2 - \\Phi(0; \\theta) ]^2 \\, .",
-          "origin": "quoted"
+          "md": "This penalty term is added to the overall loss. We expect that penalizing spikes in the physical loss makes predictions much less likely to adopt the trivial solution."
         },
         {
           "id": "training-improvement",
@@ -929,7 +919,7 @@
             "9e11170f-p4-c8"
           ],
           "kind": "prose",
-          "md": "Training the model with this loss function and the same 32 collocation points gives a significant improvement. The physical loss is clearly smoothed out by penalizing the maximum of its gradient, so the prediction no longer degenerates and jumps to the trivial solution as it did before."
+          "md": "Adding the gradient penalty to the loss and training with the same 32 collocation points gives a significant improvement. The physical loss is clearly smoothed out by penalizing the maximum of its gradient, so the prediction no longer degenerates and jumps to the trivial solution as it did before."
         }
       ],
       "quiz": [
@@ -1110,13 +1100,13 @@
             "9e11170f-p6-c1"
           ],
           "kind": "prose",
-          "md": "Instead of using random approaches like Latin Hypercube sampling, placing points on an equidistant grid in data-scarce regimes helps achieve good results with just 12 collocation points. However, regular grid sampling is suspected to perform poorly in higher-dimensional settings, which leads to future experiments with Sparse Grid sampling or Sobol sequences."
+          "md": "Instead of using random approaches like Latin Hypercube sampling, placing points on an equidistant grid in data-scarce regimes, in combination with the gradient penalty term, made the difference between not being able to train a good prediction with just 12 collocation points and getting a reasonably good result. However, regular grid sampling is suspected to perform poorly in higher-dimensional settings, which leads to future experiments with Sparse Grid sampling or Sobol sequences."
         }
       ],
       "quiz": [
         {
           "id": "q1",
-          "stem": "What sampling method is used instead of random approaches to successfully achieve good results with just 12 collocation points in data-scarce regimes?",
+          "stem": "Together with the gradient penalty, what sampling method is used instead of random approaches to get a reasonably good prediction with just 12 collocation points in data-scarce regimes?",
           "options": [
             {
               "id": "A",
@@ -1149,7 +1139,7 @@
             }
           ],
           "correct": "A",
-          "explanation": "Placing points on an equidistant regular grid enables successful training with just 12 collocation points.",
+          "explanation": "Placing points on an equidistant regular grid, in combination with the gradient penalty, gives a reasonably good result with just 12 collocation points.",
           "cites": [
             "9e11170f-p4-c9",
             "9e11170f-p6-c0"
@@ -1239,7 +1229,7 @@
     }
   ],
   "verification": {
-    "checkedAt": "2026-12-26T06:17:50.103Z",
+    "checkedAt": "2026-12-26T06:48:17.547Z",
     "judge": {
       "model": "google-ai-studio/gemini-decision-2",
       "promptVersion": "judge-v1"
@@ -1310,7 +1300,7 @@
               "9e11170f-p2-c8"
             ],
             "label": "supported",
-            "p": 0.9781760275138486,
+            "p": 0.9820450099160979,
             "reason": null,
             "accepted": null
           },
@@ -1589,11 +1579,10 @@
             "text": "This penalty term is added to the overall loss.",
             "cites": [
               "9e11170f-p3-c6",
-              "9e11170f-p4-c6",
-              "9e11170f-p4-c7"
+              "9e11170f-p4-c6"
             ],
             "label": "supported",
-            "p": 0.9658613569526515,
+            "p": 0.9707621159754957,
             "reason": null,
             "accepted": null
           },
@@ -1603,37 +1592,22 @@
             "text": "We expect that penalizing spikes in the physical loss makes predictions much less likely to adopt the trivial solution.",
             "cites": [
               "9e11170f-p3-c6",
-              "9e11170f-p4-c6",
-              "9e11170f-p4-c7"
+              "9e11170f-p4-c6"
             ],
             "label": "supported",
-            "p": 0.9822698697640084,
-            "reason": null,
-            "accepted": null
-          },
-          {
-            "claimId": "total-loss-def#s2",
-            "blockId": "total-loss-def",
-            "text": "Adding the penalty term to the overall loss function gives the total loss in the equation below.",
-            "cites": [
-              "9e11170f-p3-c6",
-              "9e11170f-p4-c6",
-              "9e11170f-p4-c7"
-            ],
-            "label": "supported",
-            "p": 0.9465978550962355,
+            "p": 0.9865200596698739,
             "reason": null,
             "accepted": null
           },
           {
             "claimId": "training-improvement#s0",
             "blockId": "training-improvement",
-            "text": "Training the model with this loss function and the same 32 collocation points gives a significant improvement.",
+            "text": "Adding the gradient penalty to the loss and training with the same 32 collocation points gives a significant improvement.",
             "cites": [
               "9e11170f-p4-c8"
             ],
             "label": "supported",
-            "p": 0.9786542150723914,
+            "p": 0.9648991936547799,
             "reason": null,
             "accepted": null
           },
@@ -1645,7 +1619,7 @@
               "9e11170f-p4-c8"
             ],
             "label": "supported",
-            "p": 0.9820659444968081,
+            "p": 0.9800024052466705,
             "reason": null,
             "accepted": null
           }
@@ -1655,13 +1629,6 @@
             "blockId": "eq-pgrad",
             "status": "verbatim",
             "matchedChunkId": "9e11170f-p3-c5",
-            "judged": null,
-            "accepted": null
-          },
-          {
-            "blockId": "eq-total-loss",
-            "status": "verbatim",
-            "matchedChunkId": "9e11170f-p4-c7",
             "judged": null,
             "accepted": null
           }
@@ -1769,13 +1736,13 @@
           {
             "claimId": "conclusion-sampling#s0",
             "blockId": "conclusion-sampling",
-            "text": "Instead of using random approaches like Latin Hypercube sampling, placing points on an equidistant grid in data-scarce regimes helps achieve good results with just 12 collocation points.",
+            "text": "Instead of using random approaches like Latin Hypercube sampling, placing points on an equidistant grid in data-scarce regimes, in combination with the gradient penalty term, made the difference between not being able to train a good prediction with just 12 collocation points and getting a reasonably good result.",
             "cites": [
               "9e11170f-p6-c0",
               "9e11170f-p6-c1"
             ],
             "label": "supported",
-            "p": 0.8341901318591877,
+            "p": 0.97696880445319,
             "reason": null,
             "accepted": null
           },
@@ -1788,7 +1755,7 @@
               "9e11170f-p6-c1"
             ],
             "label": "supported",
-            "p": 0.9775550999743029,
+            "p": 0.9782441035628403,
             "reason": null,
             "accepted": null
           }

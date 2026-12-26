@@ -3,6 +3,14 @@
   "nonce": "seed-pinns-1",
   "background": "cs",
   "prerequisitesNote": "Comfort with training a neural network by gradient descent. Introductory calculus and differential equations help.",
+  "transcription": [
+    {
+      "chunk": "9e11170f-p2-c7",
+      "find": "pairs \\{x_i, y_i\\}",
+      "replace": "pairs $\\{x_i, y_i\\}",
+      "reason": "The OCR answer lost the opening $ of the math span, so the set of input-output pairs showed as raw backslashes."
+    }
+  ],
   "source": {
     "title": "How to Avoid Trivial Solutions in Physics-Informed Neural Networks (Leiteritz & Pflüger, 2021)",
     "url": "https://arxiv.org/abs/2112.05620",
@@ -13,7 +21,9 @@
       "lesson": "introduction-to-pinns",
       "block": "total-loss-prose",
       "text": "The physical loss term is added to the MSE loss function. The result is a physics-informed loss.",
-      "cites": ["9e11170f-p3-c0"]
+      "cites": [
+        "9e11170f-p3-c0"
+      ]
     },
     {
       "lesson": "introduction-to-pinns",
@@ -24,13 +34,21 @@
     {
       "lesson": "penalizing-physical-loss-gradients",
       "block": "total-loss-def",
-      "text": "This penalty term is added to the overall loss. We expect that penalizing spikes in the physical loss makes predictions much less likely to adopt the trivial solution. Adding the penalty term to the overall loss function gives the total loss in the equation below.",
-      "cites": ["9e11170f-p3-c6", "9e11170f-p4-c6", "9e11170f-p4-c7"]
+      "text": "This penalty term is added to the overall loss. We expect that penalizing spikes in the physical loss makes predictions much less likely to adopt the trivial solution.",
+      "cites": [
+        "9e11170f-p3-c6",
+        "9e11170f-p4-c6"
+      ]
+    },
+    {
+      "lesson": "penalizing-physical-loss-gradients",
+      "block": "eq-total-loss",
+      "drop": true
     },
     {
       "lesson": "penalizing-physical-loss-gradients",
       "block": "training-improvement",
-      "text": "Training the model with this loss function and the same 32 collocation points gives a significant improvement. The physical loss is clearly smoothed out by penalizing the maximum of its gradient, so the prediction no longer degenerates and jumps to the trivial solution as it did before."
+      "text": "Adding the gradient penalty to the loss and training with the same 32 collocation points gives a significant improvement. The physical loss is clearly smoothed out by penalizing the maximum of its gradient, so the prediction no longer degenerates and jumps to the trivial solution as it did before."
     },
     {
       "lesson": "penalizing-physical-loss-gradients",
@@ -47,6 +65,17 @@
       "lesson": "regular-grid-sampling",
       "block": "success-ratio",
       "text": "We can define the portion $\\rho$ of successful runs as those with an MSE below 0.01, for both regular grid and random sampling. For regular grid sampling, the ratio reaches 1 much earlier than for the random sampling approach, which demonstrates the robustness of the prediction under limited computational resources."
+    },
+    {
+      "lesson": "regular-grid-sampling",
+      "block": "conclusion-sampling",
+      "text": "Instead of using random approaches like Latin Hypercube sampling, placing points on an equidistant grid in data-scarce regimes, in combination with the gradient penalty term, made the difference between not being able to train a good prediction with just 12 collocation points and getting a reasonably good result. However, regular grid sampling is suspected to perform poorly in higher-dimensional settings, which leads to future experiments with Sparse Grid sampling or Sobol sequences."
+    },
+    {
+      "lesson": "regular-grid-sampling",
+      "quiz": "q1",
+      "stem": "Together with the gradient penalty, what sampling method is used instead of random approaches to get a reasonably good prediction with just 12 collocation points in data-scarce regimes?",
+      "explanation": "Placing points on an equidistant regular grid, in combination with the gradient penalty, gives a reasonably good result with just 12 collocation points."
     }
   ],
   "accept": []
