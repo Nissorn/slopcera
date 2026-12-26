@@ -132,6 +132,8 @@ main.studio {
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
+  /* A long title pushes the form onto its own line. It then stays at the right edge, where it sits beside a short title. */
+  margin-left: auto;
 }
 
 .pubw small {
@@ -853,6 +855,7 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
   }
   .pubw {
     align-items: flex-start;
+    margin-left: 0;
   }
   .pubw small {
     text-align: left;
