@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env, exports } from 'cloudflare:workers';
+import { COMPILE_OFFLINE_MESSAGE } from '~/ai';
 import { currentUser } from '~/auth';
 import { CompileRequest } from '~/domain';
 import { appEnv } from '~/env';
@@ -17,6 +18,7 @@ export const POST: APIRoute = async ({ request }) => {
   const user = await currentUser(app.db, request);
   if (!user) return failure(401, 'Sign in to compile a course.');
   if (!sameOrigin(request)) return failure(400, 'Send this request from Slopsera.');
+  if (app.demoMode) return jsonResponse(503, { errors: [{ path: '', message: COMPILE_OFFLINE_MESSAGE }] });
   const length = Number(request.headers.get('content-length'));
   if (!request.headers.has('content-length') || !Number.isInteger(length) || length < 1) return failure(411, 'Send a Content-Length header.');
   if (length > MAX_BODY_BYTES) return failure(413, 'The page text of these PDFs is too large to compile.');

@@ -138,6 +138,14 @@ describe('agreement with the hand labels', () => {
     expect(text).toContain('9/10 (90%)');
     expect(text).toContain('Fallback step: not measured. Reason: the fallback model returned rate-limited');
   });
+
+  it('never calls AI labels hand labels', () => {
+    const r = labelReport({ sample: ten, labels, mutatedIds, labeller: 'Some Model', models: { decision2: verdicts('google/d2', { 0: 'unsupported' }), fallback: verdicts('or/glm', {}) } });
+    const text = formatLabelReport(r);
+    expect(text).toContain('The labels come from Some Model, not from a person.');
+    expect(text).toContain('Some Model rejected 3 of the 3 altered claims.');
+    expect(text.toLowerCase()).not.toContain('hand label');
+  });
 });
 
 describe('model verdicts', () => {

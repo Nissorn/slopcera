@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { exports } from 'cloudflare:workers';
+import { COMPILE_OFFLINE_MESSAGE } from '~/ai';
 import { failure, redirect } from '~/http';
 import { draftLessonContext, failCompileJob, startCompileJob } from '~/store';
 import { lessonPost } from '../../_post';
@@ -8,6 +9,7 @@ export const prerender = false;
 
 export const POST: APIRoute = (ctx) =>
   lessonPost(ctx, async ({ app, user, slug, lesson }) => {
+    if (app.demoMode) return failure(503, COMPILE_OFFLINE_MESSAGE);
     if (!(await draftLessonContext(app.db, user.id, slug, lesson))) return { kind: 'not-found' };
     const id = crypto.randomUUID();
     const started = await startCompileJob(app.db, {

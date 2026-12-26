@@ -10,6 +10,7 @@ export {
   type PromptPart,
   type UploadedFile,
   type UploadRequest,
+  COMPILE_OFFLINE_MESSAGE,
   OFFLINE_MESSAGE,
   createAiClient,
 } from './client';

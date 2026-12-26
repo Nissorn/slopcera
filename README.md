@@ -72,11 +72,15 @@ Read these numbers with their limits:
 - The 0 of 49 is close to guaranteed. Those items had already passed the same judge when the course was verified, so it does not measure the false-alarm rate on fresh text.
 - The judge and the generator are both Google models.
 
-**Agreement with hand labels** is not measured yet. `eval/sample.json` holds 30 claims, some real and some mutated. To label them and see how often Decision 2 and the fallback model agree with you, run this in a terminal. The fallback model is often rate-limited. The report then gives the Decision 2 result alone, and `./dev run npm run eval:label -- --report` retries the fallback later:
+**Agreement with a second model.** `eval/sample.json` holds 30 claims, 10 of them altered to be wrong. Claude Sonnet 5.5 labelled them from the cited passages only, without seeing which were altered or what Decision 2 said. The two agreed on 30 of 30 (95% interval 89% to 100%), and both rejected all 10 altered claims ([report](eval/results/ai-agreement.md)). This shows that two model families read the passages alike. It is not a check against a person.
+
+**Agreement with hand labels** is not measured. To label the claims yourself and compare, run this in a terminal:
 
 ```sh
 ./dev run npm run eval:label
 ```
+
+The fallback model is often rate-limited. The report then gives the Decision 2 result alone, and `./dev run npm run eval:label -- --report` retries the fallback later.
 
 ## Free-tier limits and the upgrade path
 

@@ -1,5 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
+import { COMPILE_OFFLINE_MESSAGE } from '~/ai';
 import { currentUser, signInPath } from '~/auth';
 import { BACKGROUND_LABELS, Background } from '~/domain';
 import { appEnv } from '~/env';
@@ -32,66 +33,72 @@ const NOTE_MAX = 600;
       </p>
     </div>
 
-    <section class="card pad data-warning" aria-labelledby="warn-h" data-upload-warning>
-      <h2 id="warn-h">Free-tier model providers may keep what you upload</h2>
-      <p>
-        Slopsera runs on free-tier model providers. They may use uploaded content to improve their products.
-        Do not upload private or confidential PDFs.
-      </p>
-    </section>
+    {app.demoMode ? (
+      <p class="refusal pad" data-compile-offline>{COMPILE_OFFLINE_MESSAGE} The seeded courses work without one.</p>
+    ) : (
+      <Fragment>
+        <section class="card pad data-warning" aria-labelledby="warn-h" data-upload-warning>
+          <h2 id="warn-h">Free-tier model providers may keep what you upload</h2>
+          <p>
+            Slopsera runs on free-tier model providers. They may use uploaded content to improve their products.
+            Do not upload private or confidential PDFs.
+          </p>
+        </section>
 
-    <form class="card pad compile-form" id="compile" data-remaining={remaining}>
-      <p class="quota">
-        <span class="pill" data-status={remaining === 0 ? 'unsupported' : 'supported'} data-quota>
-          {remaining} {remaining === 1 ? 'compile' : 'compiles'} left today
-        </span>
-        <span class="muted">of {cap}. The count resets at 00:00 UTC.</span>
-      </p>
-      <noscript><p class="refusal pad">Reading PDFs happens in your browser, so this page needs JavaScript.</p></noscript>
+        <form class="card pad compile-form" id="compile" data-remaining={remaining}>
+          <p class="quota">
+            <span class="pill" data-status={remaining === 0 ? 'unsupported' : 'supported'} data-quota>
+              {remaining} {remaining === 1 ? 'compile' : 'compiles'} left today
+            </span>
+            <span class="muted">of {cap}. The count resets at 00:00 UTC.</span>
+          </p>
+          <noscript><p class="refusal pad">Reading PDFs happens in your browser, so this page needs JavaScript.</p></noscript>
 
-      <fieldset class="fields" data-fields>
-        <legend class="sr">Compile settings</legend>
+          <fieldset class="fields" data-fields>
+            <legend class="sr">Compile settings</legend>
 
-        <h2>Sources</h2>
-        <ul class="upload-sources" data-sources aria-label="Sources to compile"></ul>
-        <p class="muted" data-adding role="status" hidden></p>
-        <p class="refusal pad" data-add-error role="alert" hidden></p>
-        <div class="add-row">
-          <label class="field">
-            <span>PDF file</span>
-            <input type="file" accept="application/pdf,.pdf" multiple data-file-input />
-          </label>
-          <div class="field">
-            <label for="arxiv">arXiv link or id</label>
-            <div class="inline">
-              <input id="arxiv" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="2401.01234v2 or hep-th/9901001" data-arxiv-input />
-              <button class="btn" type="button" data-arxiv-add>Add</button>
+            <h2>Sources</h2>
+            <ul class="upload-sources" data-sources aria-label="Sources to compile"></ul>
+            <p class="muted" data-adding role="status" hidden></p>
+            <p class="refusal pad" data-add-error role="alert" hidden></p>
+            <div class="add-row">
+              <label class="field">
+                <span>PDF file</span>
+                <input type="file" accept="application/pdf,.pdf" multiple data-file-input />
+              </label>
+              <div class="field">
+                <label for="arxiv">arXiv link or id</label>
+                <div class="inline">
+                  <input id="arxiv" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="2401.01234v2 or hep-th/9901001" data-arxiv-input />
+                  <button class="btn" type="button" data-arxiv-add>Add</button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <h2>Learners</h2>
-        <div class="field">
-          <label for="background">Who is this course for?</label>
-          <select id="background" name="background">
-            {Background.options.map((b) => <option value={b}>{BACKGROUND_LABELS[b]}</option>)}
-          </select>
-        </div>
-        <div class="field">
-          <label for="prereq">What should learners already know? <span class="muted">Optional</span></label>
-          <textarea id="prereq" name="prerequisitesNote" rows="3" maxlength={NOTE_MAX} placeholder="For example: linear algebra and basic probability."></textarea>
-          <span class="muted count" data-note-count aria-hidden="true">0 / {NOTE_MAX}</span>
-        </div>
+            <h2>Learners</h2>
+            <div class="field">
+              <label for="background">Who is this course for?</label>
+              <select id="background" name="background">
+                {Background.options.map((b) => <option value={b}>{BACKGROUND_LABELS[b]}</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="prereq">What should learners already know? <span class="muted">Optional</span></label>
+              <textarea id="prereq" name="prerequisitesNote" rows="3" maxlength={NOTE_MAX} placeholder="For example: linear algebra and basic probability."></textarea>
+              <span class="muted count" data-note-count aria-hidden="true">0 / {NOTE_MAX}</span>
+            </div>
 
-        <div class="start-row">
-          <button class="btn primary" type="submit" data-start disabled>Start compile</button>
-          <span class="muted" data-reason>
-            {remaining === 0 ? `You have used all ${cap} compiles for today. The count resets at 00:00 UTC.` : 'Add at least one PDF or arXiv paper to start.'}
-          </span>
-        </div>
-        <ul class="import-errors" data-errors role="alert" hidden></ul>
-      </fieldset>
-    </form>
+            <div class="start-row">
+              <button class="btn primary" type="submit" data-start disabled>Start compile</button>
+              <span class="muted" data-reason>
+                {remaining === 0 ? `You have used all ${cap} compiles for today. The count resets at 00:00 UTC.` : 'Add at least one PDF or arXiv paper to start.'}
+              </span>
+            </div>
+            <ul class="import-errors" data-errors role="alert" hidden></ul>
+          </fieldset>
+        </form>
+      </Fragment>
+    )}
 
     <p class="muted">Already have a course as JSON? <a class="link" href="/create/">Import it instead</a>.</p>
   </main>
@@ -112,6 +119,7 @@ const NOTE_MAX = 600;
 
   <script>
     import { mountCompileForm } from '~/client/compile-form';
-    mountCompileForm(document.getElementById('compile') as HTMLFormElement);
+    const form = document.getElementById('compile');
+    if (form) mountCompileForm(form as HTMLFormElement);
   </script>
 </Base>
