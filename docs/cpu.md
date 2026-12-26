@@ -50,6 +50,17 @@ Measured on 2026-12-26 against version `228e3eb9`, on the seed course, from Thai
 
 The seed course is small, with three lessons. A larger course costs more for the bundle.
 
+The signed-in routes below ran once each, on the same version, while an Antigravity CLI client went through a learner session. One sample shows the order of size and gives no median.
+
+| Route | Requests | Status | CPU (ms) | Wall (ms) |
+| --- | --- | --- | --- | --- |
+| POST /mcp `record_quiz_attempt` | 1 | 200 | 7 | 289 |
+| POST /mcp `record_lesson_complete` | 1 | 200 | 4 | 114 |
+| POST /mcp `add_note` | 1 | 200 | 5 | 229 |
+| POST /mcp `get_my_progress` | 1 | 200 | 5 | 85 |
+| `/account/tokens/revoke` | 1 | 303 | 2 | 77 |
+| `/account`, signed in | 3 | 200 | 2 max | 75 max |
+
 ## Not yet measured
 
 Ticket #3 added these on-demand routes. They need a deploy and a `wrangler tail` run before they get a row above. Each does one D1 batch and small JSON or HTML work, but that is unmeasured.
@@ -90,5 +101,5 @@ Ticket #5 added these routes and the compile Workflow. They also need a deploy a
 
 Ticket #7 added these, which need a signed-in user or a token and are not measured yet:
 
-- `POST /mcp` learner tools (`get_my_progress`, `record_lesson_complete`, `record_quiz_attempt`, `add_note`) and creator tools (`create_draft_course`, `update_draft_lesson`, `run_slop_check`). `run_slop_check` runs the same lesson check as the web check route, including KaTeX.
-- `POST /account/tokens`, `POST /account/tokens/revoke`, and the token list on `/account`.
+- `POST /mcp` creator tools (`create_draft_course`, `update_draft_lesson`, `run_slop_check`). `run_slop_check` runs the same lesson check as the web check route, including KaTeX.
+- `POST /account/tokens`, which creates a token.
