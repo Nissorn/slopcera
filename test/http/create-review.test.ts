@@ -306,7 +306,7 @@ describe('a new version of a published course', () => {
 });
 
 describe('a course built from a PDF’s plain text', () => {
-  const NOTE = "Built from the PDF's plain text because the PDF reader was unavailable. Equations and tables may be missing or garbled.";
+  const NOTE = "Built from the PDF's plain text. Equations and tables may be missing or garbled.";
   const plainTextCourse = (slug: string, ingest: string, doc: string) => {
     const course = JSON.parse(JSON.stringify(draftCourse(slug)).replaceAll(DOC, doc)) as DraftJson;
     Object.assign(course.sources[0]!, { ingest });

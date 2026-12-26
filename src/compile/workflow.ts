@@ -23,6 +23,7 @@ export class CompileWorkflow extends WorkflowEntrypoint<Env, { jobId: string }> 
 }
 
 function readable(e: unknown): string {
-  const message = e instanceof Error ? e.message : String(e);
+  // A step error that crosses the Workflow boundary carries its class name in the message.
+  const message = (e instanceof Error ? e.message : String(e)).replace(/^NonRetryableError: /, '');
   return message.trim() === '' ? 'The compile stopped with an unknown error.' : `The compile stopped. ${message}`;
 }

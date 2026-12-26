@@ -377,6 +377,7 @@ describe('the source a web compile builds from', () => {
     const theirs = await compiled(wf, second, sha);
     expect(theirs).toMatchObject({ status: 'failed', course: null });
     expect(theirs.error).toContain('is already stored as 1 page read by Slopsera, but your browser sent 2 pages');
+    expect(theirs.error).not.toContain('NonRetryableError');
     expect(models.callsFor('outline'), 'no model saw the truncated source').toHaveLength(outlines);
   });
 
