@@ -1,8 +1,8 @@
 {
-  "course": "gradient-descent-primer",
-  "lesson": "momentum",
+  "course": "stock-prices-geometric-brownian-motion",
+  "lesson": "solving-the-gbm-model-and-deriving-expectations",
   "edits": [
-    { "block": "idea", "text": "Momentum keeps a running velocity $v_k$ that accumulates past gradients. The point moves first, and then the velocity is updated. Steps along a steady direction grow, while steps that keep flipping sign partly cancel." },
-    { "block": "update", "text": "v_{k+1} = \\beta v_k - \\nabla f(x_k), \\qquad x_{k+1} = x_k + \\eta v_{k+1}" }
+    { "block": "int-prose", "text": "Integrating the stochastic differential equation above from $t$ to $t+1$, such that $t+1$ is later than the end time $T$." },
+    { "block": "log-eq", "text": "d(\\ln p) = \\left( \\mu + \\frac{\\sigma^2}{2} \\right) dt + \\sigma ds" }
   ]
 }
