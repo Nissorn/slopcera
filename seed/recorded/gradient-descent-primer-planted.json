@@ -1,0 +1,30 @@
+[
+  {
+    "key": "6721f64b56231786e57204939485945c9bf4799b586e868d229504776f725563",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.0025333147479044823,\"contradicted\":0.002125860211095267,\"supported\":0.9953408250410003}},\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9950518120248539,\"contradicted\":0.0021694463583157727,\"unsupported\":0.0027787416168304586}},\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9934327573841919,\"contradicted\":0.002766295215216414,\"unsupported\":0.0038009474005916573}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"C\":0.002106095248761967,\"B\":0.0031160403821343698,\"D\":0.003673673334502044,\"A\":0.9911041910346016}},\"c1\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9945625029260342,\"contradicted\":0.002510269627151338,\"unsupported\":0.002927227446814462}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "6a15ff1c5cbfb507cc6f1698ab96acf8357606f1b05c1b181dc065b855e0889b",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.002766295215216414,\"unsupported\":0.0038009474005916573,\"supported\":0.9934327573841919}},\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9950518120248539,\"contradicted\":0.0021694463583157727,\"unsupported\":0.0027787416168304586}},\"c4\":{\"choice\":\"contradicted\",\"probabilities\":{\"contradicted\":0.8047946667376242,\"supported\":0.1637414484449705,\"unsupported\":0.0314638848174053}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"B\":0.0035670539315132313,\"D\":0.004144829752139215,\"C\":0.00252769824076167,\"A\":0.9897604180755859}},\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9953408250410003,\"unsupported\":0.0025333147479044823,\"contradicted\":0.002125860211095267}},\"c1\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.002927227446814462,\"supported\":0.9945625029260342,\"contradicted\":0.002510269627151338}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "c0af27b8e591d418ce9132fa65f5ff30aba6fc8bb29651b2684afb689d454fd2",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.002125860211095267,\"supported\":0.9953408250410003,\"unsupported\":0.0025333147479044823}},\"c4\":{\"choice\":\"contradicted\",\"probabilities\":{\"supported\":0.13461352879004448,\"contradicted\":0.8276774520062516,\"unsupported\":0.03770901920370399}},\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.002428537416459432,\"unsupported\":0.003019332934988992,\"supported\":0.9945521296485517}},\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.0025258212144259264,\"supported\":0.9939080668406075,\"unsupported\":0.0035661119449665254}},\"c1\":{\"choice\":\"contradicted\",\"probabilities\":{\"unsupported\":0.0024701616956737697,\"contradicted\":0.9959148891888091,\"supported\":0.001614949115517164}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"A\":0.9891444257292882,\"D\":0.004461643561299681,\"B\":0.0037687434788825623,\"C\":0.002625187230529675}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
+    "key": "ffc81a9f55d0e26d3d72d0f9ec1b32c9966693c6ce19d426c19260d0ed42fa97",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.0035661119449665254,\"supported\":0.9939080668406075,\"contradicted\":0.0025258212144259264}},\"c1\":{\"choice\":\"contradicted\",\"probabilities\":{\"supported\":0.001614949115517164,\"unsupported\":0.0024701616956737697,\"contradicted\":0.9959148891888091}},\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9953408250410003,\"unsupported\":0.0025333147479044823,\"contradicted\":0.002125860211095267}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"A\":0.98929075476221,\"D\":0.0041460240407306375,\"C\":0.0027311812109882044,\"B\":0.0038320399860712153}},\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.003019332934988992,\"supported\":0.9945521296485517,\"contradicted\":0.002428537416459432}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  }
+]
