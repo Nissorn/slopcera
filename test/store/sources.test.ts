@@ -32,7 +32,7 @@ describe('stored source docs', () => {
     const me = await owner();
     expect(await storedSourceBySha(env.DB, d.sha256, me)).toEqual({ kind: 'none' });
     await putSourceDoc(env.DB, d, READ);
-    expect(await storedSourceBySha(env.DB, d.sha256, me)).toEqual({ kind: 'usable', id: d.id });
+    expect(await storedSourceBySha(env.DB, d.sha256, me)).toEqual({ kind: 'slopsera', id: d.id, pageCount: 3 });
     expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
   });
 

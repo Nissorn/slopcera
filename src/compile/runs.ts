@@ -59,38 +59,55 @@ async function pagesOf(app: AppEnv, jobId: string, sha256: string): Promise<Inge
   return obj.json();
 }
 
+const pageCount = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`;
+
+/** Everything of a doc that a course can show or a model can read, apart from the fields the first writer names. */
+const sourceText = (doc: SourceDoc) =>
+  JSON.stringify([doc.pageCount, Object.entries(doc.macros).sort(), doc.chunks.map((c) => [c.id, c.page, c.ordinal, c.kind, c.md, c.flags])]);
+
 async function readSource(ctx: RunContext, job: CourseJob, source: CompileInput['sources'][number], index: number): Promise<DocHash> {
   const sha8 = source.sha256.slice(0, 8);
   const total = job.input.sources.length;
-  const reusable = async () => {
+  const input = async (): Promise<IngestInput> => ({ ...source, pages: await pagesOf(ctx.app, job.id, source.sha256) });
+  const plainTextOf = async () => createIngestor(ctx.ai, ctx.app.bucket).plainText(await input());
+  const refusal = (reason: string) => new NonRetryableError(`"${source.title}" ${reason}, so this compile does not use it. Use a different copy of the PDF.`);
+
+  /** The stored doc for these bytes, or null when there is none. Throws when this compile may not build on the one there is. */
+  const reusableStoredDoc = async (): Promise<DocHash | null> => {
     const found = await storedSourceBySha(ctx.app.db, source.sha256, job.owner);
-    if (found.kind === 'taken') {
-      throw new NonRetryableError(`"${source.title}" is already stored with text that another creator supplied, so this compile does not use it. Use a different copy of the PDF.`);
+    if (found.kind === 'none') return null;
+    if (found.kind === 'own') return found.id;
+    if (found.kind === 'slopsera') {
+      // Another creator's browser said how many pages to read, so a shorter count would leave the rest of the PDF out.
+      if (found.pageCount === source.pageCount) return found.id;
+      throw refusal(`is already stored as ${pageCount(found.pageCount)} read by Slopsera, but your browser sent ${pageCount(source.pageCount)}`);
     }
-    return found.kind === 'usable' ? found.id : null;
+    // Text that equals what this browser read carries nothing this creator did not supply.
+    const [stored] = await readSourceDocs(ctx.app.db, [found.id]);
+    if (sourceText(stored!) === sourceText(await plainTextOf())) return found.id;
+    throw refusal('is already stored with text that another creator supplied, and it is not the text your browser read');
   };
   const stored = await ctx.step.do(`read:${sha8}`, STEP_RETRIES, async () => {
     await setCompileStep(ctx.app.db, job.id, { phase: 'read', done: index, total }, Date.now());
-    return reusable();
+    return reusableStoredDoc();
   });
   if (stored) return stored;
 
   // Another write can store this PDF between the read step and this one, so the stored doc is checked again.
-  const keep = async (doc: SourceDoc, provenance: Provenance) => {
+  const storeThenRecheck = async (doc: SourceDoc, provenance: Provenance) => {
     await putSourceDoc(ctx.app.db, doc, { provenance, suppliedBy: job.owner });
-    await reusable();
+    await reusableStoredDoc();
     return doc.id;
   };
 
-  const input = async (): Promise<IngestInput> => ({ ...source, pages: await pagesOf(ctx.app, job.id, source.sha256) });
   const plain = () =>
     // The browser extracted this text, so Slopsera has not read the file.
-    ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => keep(createIngestor(ctx.ai, ctx.app.bucket).plainText(await input()), 'creator'));
+    ctx.step.do(`plain:${sha8}`, STEP_RETRIES, async () => storeThenRecheck(await plainTextOf(), 'creator'));
   const ocr = await modelStep<DocHash | null>(modelCtx(ctx, job, { phase: 'read', done: index, total }), `ocr:${sha8}`, async (ai) => {
     const out = await createIngestor(ai, ctx.app.bucket).ocr(await input());
     if (out.kind === 'rate-limited') return { kind: 'ok', value: null };
     if (out.kind !== 'ok') return out;
-    return { kind: 'ok', value: await keep(out.value, 'slopsera') };
+    return { kind: 'ok', value: await storeThenRecheck(out.value, 'slopsera') };
   }).catch((e) => {
     console.warn(`ocr:${sha8} failed, using the browser text`, e);
     return null;

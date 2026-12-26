@@ -45,11 +45,11 @@ const PAGES = [
   { page: 2, text: 'The step size sets how far each step goes.', flags: [] },
 ];
 
-async function startCompile(cookie: string, sha: string): Promise<string> {
+async function startCompile(cookie: string, sha: string, pages = PAGES): Promise<string> {
   const body = JSON.stringify({
     background: 'cs',
     prerequisitesNote: null,
-    sources: [{ sha256: sha, title: 'Primer', url: 'https://example.com/primer.pdf', license: 'CC-BY-4.0', pages: PAGES }],
+    sources: [{ sha256: sha, title: 'Primer', url: 'https://example.com/primer.pdf', license: 'CC-BY-4.0', pages }],
   });
   const res = await app('/api/create/compiles', {
     method: 'POST',
@@ -295,9 +295,9 @@ describe('the source a web compile builds from', () => {
   const creator = () => signIn(google.person());
 
   /** Starts a compile, waits for its Workflow to end, and returns the job. */
-  async function compiled(wf: Awaited<ReturnType<typeof fastWorkflow>>, cookie: string, sha: string) {
+  async function compiled(wf: Awaited<ReturnType<typeof fastWorkflow>>, cookie: string, sha: string, pages = PAGES) {
     const started = (await wf.get()).length;
-    const id = await startCompile(cookie, sha);
+    const id = await startCompile(cookie, sha, pages);
     await (await wf.get())[started]!.waitForStatus('complete');
     return jobView(cookie, id);
   }
@@ -332,7 +332,7 @@ describe('the source a web compile builds from', () => {
     expect(await creatorLabels(second, theirs.course!.slug)).toEqual([]);
   });
 
-  it('is labeled when the browser text stood in, and only that creator can compile from it again', async () => {
+  it('is labeled when the browser text stood in, and another creator whose browser read the same text compiles from it', async () => {
     await using wf = await fastWorkflow();
     const [first, second] = [await creator(), await creator()];
     const sha = await upload(first);
@@ -345,8 +345,67 @@ describe('the source a web compile builds from', () => {
     expect(again, again.error ?? '').toMatchObject({ status: 'ready' });
 
     const theirs = await compiled(wf, second, sha);
+    expect(theirs, theirs.error ?? '').toMatchObject({ status: 'ready' });
+    expect(await creatorLabels(second, theirs.course!.slug)).toEqual([LABEL]);
+    expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(1);
+  });
+
+  it.each([
+    ['other words', [PAGES[0]!, { ...PAGES[1]!, text: 'The step size does not matter.' }]],
+    ['one page fewer', [PAGES[0]!]],
+    ['another scan warning', [PAGES[0]!, { ...PAGES[1]!, flags: ['hidden-text'] }]],
+  ])('refuses the stored browser text when another creator\'s browser read %s', async (_case, pages) => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+    models.script('ocr', sha.slice(0, 8), limited);
+    expect((await compiled(wf, first, sha)).status).toBe('ready');
+
+    const theirs = await compiled(wf, second, sha, pages);
     expect(theirs).toMatchObject({ status: 'failed', course: null });
     expect(theirs.error).toContain(REFUSED);
+    expect(theirs.error).toContain('not the text your browser read');
+  });
+
+  it('refuses a doc Slopsera read from fewer pages than this browser sent', async () => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+    expect((await compiled(wf, first, sha, [PAGES[0]!])).status).toBe('ready');
+    const outlines = models.callsFor('outline').length;
+
+    const theirs = await compiled(wf, second, sha);
+    expect(theirs).toMatchObject({ status: 'failed', course: null });
+    expect(theirs.error).toContain('is already stored as 1 page read by Slopsera, but your browser sent 2 pages');
+    expect(models.callsFor('outline'), 'no model saw the truncated source').toHaveLength(outlines);
+  });
+
+  /** A course a creator imports whose source is, field for field, what the plain-text split of `PAGES` gives. */
+  const copiedCourse = (slug: string, sha: string, macros: Record<string, string>) => {
+    const course = JSON.parse(
+      JSON.stringify(draftCourse(slug))
+        .replaceAll('abcdef12'.padEnd(64, '0'), sha)
+        .replaceAll('abcdef12-p2-c1', 'abcdef12-p2-c0')
+        .replaceAll('abcdef12', sha.slice(0, 8)),
+    ) as ReturnType<typeof draftCourse>;
+    const source = course.sources[0]!;
+    source.pageCount = PAGES.length;
+    source.macros = macros;
+    source.chunks = source.chunks.map((c, i) => ({ ...c, page: i + 1, ordinal: 0, kind: 'text', md: PAGES[i]!.text, flags: ['plain-text-fallback'] }));
+    return course;
+  };
+
+  it.each([
+    ['compiles from', {}, 'ready'],
+    ['refuses, for its added macro,', { '\\alpha': '\\beta' }, 'failed'],
+  ] as const)('%s imported text that is the same as the browser text', async (_case, macros, status) => {
+    await using wf = await fastWorkflow();
+    const [supplier, other] = [await creator(), await creator()];
+    const sha = await upload(other);
+    expect((await importCourse(supplier, copiedCourse(`copied-${status}`, sha, macros))).status).toBe(201);
+
+    const job = await compiled(wf, other, sha);
+    expect(job.status, job.error ?? '').toBe(status);
   });
 
   it('refuses text another creator imported for the PDF, also after that creator deletes their account', async () => {
@@ -367,10 +426,11 @@ describe('the source a web compile builds from', () => {
   it('compiles from a seeded source, and leaves it unlabeled', async () => {
     await using wf = await fastWorkflow();
     const sid = await creator();
-    const { sha256: sha } = seedCourse('gradient-descent-primer').sources[0]!;
+    const { sha256: sha, pageCount } = seedCourse('gradient-descent-primer').sources[0]!;
     await env.BUCKET.put(`pdf/${sha}`, '%PDF-1.4');
+    const everyPage = Array.from({ length: pageCount }, (_, i) => ({ page: i + 1, text: `Page ${i + 1}.`, flags: [] }));
 
-    const job = await compiled(wf, sid, sha);
+    const job = await compiled(wf, sid, sha, everyPage);
     expect(job, job.error ?? '').toMatchObject({ status: 'ready' });
     expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(0);
     expect(await creatorLabels(sid, job.course!.slug)).toEqual([]);

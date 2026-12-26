@@ -245,6 +245,17 @@ describe('starting a compile', () => {
     expect((await compile(sid, compileBody([source(sha)]), { 'content-type': 'text/plain' })).status).toBe(415);
   });
 
+  it.each([
+    ['one page called page 30', [{ ...PAGES[0]!, page: 30 }]],
+    ['a skipped page', [PAGES[0]!, { ...PAGES[1]!, page: 3 }]],
+    ['a repeated page', [PAGES[0]!, PAGES[0]!]],
+  ])('refuses %s, because the pages sent are counted as the whole PDF', async (_case, pages) => {
+    const sid = await creator();
+    const res = await compile(sid, compileBody([source(await upload(sid, _case), { pages })]));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ errors: [{ path: 'sources.0.pages' }] });
+  });
+
   it('refuses a body over 4 MB, or one that does not say how long it is, before reading it', async () => {
     const sid = await creator();
     const sha = await upload(sid, 'sized');
