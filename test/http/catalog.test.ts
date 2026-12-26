@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BACKGROUND_LABELS, summarize } from '~/domain';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 import { fakeGoogle } from '../fakes/google';
 import { app, signIn } from '../support';
 import { page, scan } from './page';
 
-const [fixture] = seedCourses();
+const fixture = seedCourse('gradient-descent-primer');
 
 afterEach(() => vi.unstubAllGlobals());
 

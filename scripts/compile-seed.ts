@@ -6,6 +6,7 @@ import { type AiOutcome, createExplainer, createGenerator, createIngestor, creat
 import {
   Background,
   type Block,
+  ChunkId,
   type Chunk,
   type CourseId,
   type DraftCourse,
@@ -156,7 +157,7 @@ function applyEdit(all: Lesson[], edit: Edit): Lesson[] {
     if ('drop' in edit) {
       next = { ...lesson, blocks: lesson.blocks.filter((b) => b !== block) };
     } else {
-      const set = { cites: edit.cites ?? block.cites };
+      const set = { cites: edit.cites?.map((c) => ChunkId.parse(c)) ?? block.cites };
       const replaced: Block =
         block.kind === 'prose' ? { ...block, ...set, md: edit.text } : block.kind === 'equation' ? { ...block, ...set, latex: edit.text, origin: edit.origin ?? block.origin } : { ...block, ...set, code: edit.text };
       next = { ...lesson, blocks: lesson.blocks.map((b) => (b === block ? replaced : b)) };

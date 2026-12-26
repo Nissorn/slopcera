@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { href } from '~/reader';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { signIn } from '../support';
 import { STEM, publishCourse } from './creator';
 import { page, scan } from './page';
 
-const [seed] = seedCourses();
+const seed = seedCourse('gradient-descent-primer');
 const seedSlug = seed!.meta.slug;
 const BUTTON = '[data-use-with-ai]';
 const attrs = ['data-use-with-ai', 'data-course-title'];
