@@ -432,6 +432,24 @@ main.studio {
   width: 100%;
 }
 
+.planted-tag {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  color: var(--unv);
+  background: var(--unvb);
+  border: 1px dashed currentColor;
+}
+
+.block-restore {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+
 .block-edit,
 .youtube {
   display: grid;

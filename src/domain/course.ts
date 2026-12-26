@@ -63,7 +63,10 @@ export const SourceDoc = z
   });
 export type SourceDoc = z.infer<typeof SourceDoc>;
 
-const blockBase = { id: BlockId, cites: z.array(ChunkId) };
+/** Marks a block whose text was changed on purpose for a demo. `original` is the text it should be restored to. */
+const Planted = z.object({ original: z.string().min(1) });
+
+const blockBase = { id: BlockId, cites: z.array(ChunkId), planted: Planted.optional() };
 
 export const Block = z.discriminatedUnion('kind', [
   z.object({
@@ -89,6 +92,11 @@ export type ProseBlock = Extract<Block, { kind: 'prose' }>;
 
 /** The text a block carries: Markdown, LaTeX source, or code. */
 export const blockText = (b: Block): string => (b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code);
+
+const normalized = (text: string) => text.replaceAll('\r\n', '\n').trim();
+
+/** True while a planted block's text still differs from its original, so restoring the text clears it with no other state. */
+export const isPlantedNow = (b: Block): boolean => b.planted !== undefined && normalized(blockText(b)) !== normalized(b.planted.original);
 
 export const QuizOption = z.object({
   id: OptionId,
