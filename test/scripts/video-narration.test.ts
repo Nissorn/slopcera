@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { narrationFrom } from '../../skills/slopsera-vid/scripts/lib/narration.mjs';
+import { narrationFrom, screenChanges } from '../../skills/slopsera-vid/scripts/lib/narration.mjs';
 import { storyboardFrom } from '../../skills/slopsera-vid/scripts/lib/storyboard.mjs';
 import type { AgentBlock, AgentLesson, SentenceMark } from '~/agent/lesson';
 import { course, lessons, slug } from '../http/learner';
@@ -101,6 +101,28 @@ describe('the narration filter of the video skill', () => {
     expect(n.lines.flatMap((l) => (l.sentence ? [l.sentence] : []))).toEqual(supported);
     expect(n.lines.some((l) => l.equation)).toBe(true);
     expect(n).toMatchObject({ course: slug, lesson: lessons[0]!.slug, title: lessons[0]!.title });
+  });
+});
+
+describe('the on-screen text of an edited narration script', () => {
+  const lesson = lessonOf(prose(sentence('First.'), sentence('Second.')), equation('a = 1'));
+  const script = narrationFrom(lesson);
+  const [first, second, third] = script.lines;
+
+  it('may have its words to say rewritten, and lines deleted or moved', () => {
+    const lines = [{ ...third!, say: 'a is one' }, { ...first!, say: 'My own words.' }];
+
+    expect(screenChanges({ ...script, lines }, lesson)).toEqual([]);
+  });
+
+  it.each([
+    ['a rewritten sentence', { lines: [first!, { ...second!, sentence: 'Second, and more.' }, third!] }, ['s02']],
+    ['a rewritten equation', { lines: [{ ...third!, equation: 'a = 2' }] }, ['e03']],
+    ['a sentence put where an equation was', { lines: [{ id: 'e03', sentence: 'a = 1', say: '' }] }, ['e03']],
+    ['a line of the creator\'s own', { lines: [{ id: 's09', sentence: 'Added.', say: '' }] }, ['s09']],
+    ['a rewritten title', { title: 'A better lesson' }, ['title']],
+  ])('is reported for %s', (_case, edit, changed) => {
+    expect(screenChanges({ ...script, ...edit }, lesson)).toEqual(changed);
   });
 });
 

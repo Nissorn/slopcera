@@ -23,12 +23,12 @@ Give the creator the fix printed under each `MISSING` line, and ask before you i
 node SKILL/scripts/narration.mjs <course> <lesson> DIR
 ```
 
-This reads the published lesson from Slopsera and writes `DIR/narration.json`. Tell the creator every "left out" line it prints, with the reason, so they know what the video does not cover.
+This reads the published lesson from Slopsera and writes `DIR/narration.json`, with a copy of the lesson in `DIR/lesson.json`. Tell the creator every "left out" line it prints, with the reason, so they know what the video does not cover.
 
 Each line in the file has:
 
 - `id`, used to name recordings.
-- `sentence` or `equation`: what appears on screen. Leave these as they are.
+- `sentence` or `equation`: what appears on screen. Leave these as they are. Step 3 refuses a changed one, and a changed `title`.
 - `say`: what is spoken and shown as the subtitle. This is the only field to edit.
 
 In `say`:

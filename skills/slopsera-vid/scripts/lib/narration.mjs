@@ -134,3 +134,14 @@ export function narrationFrom(lesson) {
   }
   return { course: lesson.course, lesson: lesson.slug, version: lesson.version, title: lesson.title, lines, leftOut };
 }
+
+/** The ids of the lines, and "title", whose on-screen text is not the lesson's own. Only `say` is the creator's to write. */
+export function screenChanges({ title, lines }, lesson) {
+  const own = narrationFrom(lesson);
+  const byId = new Map(own.lines.map((l) => [l.id, l]));
+  const changed = lines.filter((l) => {
+    const was = byId.get(l.id);
+    return !was || l.sentence !== was.sentence || l.equation !== was.equation;
+  });
+  return [...(title === own.title ? [] : ['title']), ...changed.map((l) => l.id)];
+}

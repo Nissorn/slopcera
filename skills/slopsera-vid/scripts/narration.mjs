@@ -39,8 +39,11 @@ if (!values.force && fs.existsSync(file)) {
   process.exit(1);
 }
 
-const narration = narrationFrom(await getLesson(values.site, course, lesson));
+const published = await getLesson(values.site, course, lesson);
+const narration = narrationFrom(published);
 fs.mkdirSync(path.dirname(file), { recursive: true });
+// voice.mjs checks the screen text of narration.json against this copy.
+fs.writeFileSync(path.join(path.dirname(file), 'lesson.json'), `${JSON.stringify(published, null, 2)}\n`);
 fs.writeFileSync(file, `${JSON.stringify(narration, null, 2)}\n`);
 console.log(`${narration.lines.length} lines -> ${file}`);
 for (const { text, why } of narration.leftOut) console.log(`  left out (${why}): ${text.replace(/\s+/g, ' ')}`);

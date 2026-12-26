@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { EQUATION_CUE, speech } from './lib/narration.mjs';
+import { EQUATION_CUE, screenChanges, speech } from './lib/narration.mjs';
 import { storyboardFrom } from './lib/storyboard.mjs';
 
 const RATE = 48_000;
@@ -46,6 +46,12 @@ if (!positionals[0]) {
 }
 const folder = path.resolve(positionals[0]);
 const narration = JSON.parse(fs.readFileSync(path.join(folder, 'narration.json'), 'utf8'));
+const lessonFile = path.join(folder, 'lesson.json');
+if (!fs.existsSync(lessonFile)) fail(`${lessonFile} is missing. Run narration.mjs again: --force replaces narration.json, so copy your "say" text first.`);
+const changed = screenChanges(narration, JSON.parse(fs.readFileSync(lessonFile, 'utf8')));
+if (changed.length) {
+  fail(`The on-screen text of ${changed.join(', ')} is not the lesson's own, so it would show unchecked text. Put back "title", "sentence", or "equation" and edit only "say", or delete the line.`);
+}
 const spoken = narration.lines.filter((l) => l.say.trim());
 
 const unread = spoken.filter((l) => /[$\\]/.test(l.say));
