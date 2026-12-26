@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type VerifiedCourse, lessonRowId } from '~/domain';
 import { href } from '~/reader';
 import { courseStatements, runStatements } from '~/store';
-import { SEED_PUBLISHED_AT, seedCourses } from '../../seed';
+import { SEED_PUBLISHED_AT, seedCourse } from '../../seed';
 import { fakeGoogle } from '../fakes/google';
 import { json, signIn } from '../support';
 import { enrollForm, enrolledCourse, userIdOf } from './learner';
 
 const SLUG = 'versioned-course';
-const [base] = seedCourses();
+const base = seedCourse('gradient-descent-primer');
 
 const lesson = (slug: string) => base!.lessons.find((l) => l.slug === slug)!;
 const verdicts = (slug: string) => base!.verification.lessons.find((l) => l.lesson === slug)!;

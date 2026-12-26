@@ -2,11 +2,11 @@ import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { VerifiedCourse } from '~/domain';
 import { courseStatements, runStatements } from '~/store';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 import { rawCourse } from '../domain/raw-course';
 import { page, scan } from './page';
 
-const [fixture] = seedCourses();
+const fixture = seedCourse('gradient-descent-primer');
 
 /** Second course, so that "finds X" also proves "does not return Y". */
 beforeAll(async () => {
@@ -37,7 +37,9 @@ describe('catalog search', () => {
     ['source title', 'primer'],
     ['mixed case and spacing', '  GRADIENT   Descent '],
   ])('finds the seeded course by %s and not the other course', async (_label, text) => {
-    expect(await search(q(text))).toEqual([fixture!.meta.slug]);
+    const found = await search(q(text));
+    expect(found).toContain(fixture.meta.slug);
+    expect(found).not.toContain('quantum-walks');
   });
 
   it('finds the other course by its own terms', async () => {

@@ -132,6 +132,8 @@ main.studio {
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
+  /* A long title pushes the form onto its own line. It then stays at the right edge, where it sits beside a short title. */
+  margin-left: auto;
 }
 
 .pubw small {
@@ -348,6 +350,7 @@ main.studio {
 
 .frow .k {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   font-size: 13.5px;
@@ -430,6 +433,24 @@ main.studio {
   padding: 7px 10px;
   font: inherit;
   width: 100%;
+}
+
+.planted-tag {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  color: var(--unv);
+  background: var(--unvb);
+  border: 1px dashed currentColor;
+}
+
+.block-restore {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
 }
 
 .block-edit,
@@ -835,6 +856,7 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
   }
   .pubw {
     align-items: flex-start;
+    margin-left: 0;
   }
   .pubw small {
     text-align: left;

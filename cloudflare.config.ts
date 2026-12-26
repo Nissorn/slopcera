@@ -10,7 +10,9 @@ export default defineConfig({
     entrypoint,
     exports: { CompileWorkflow: exports.workflow({ name: 'slopcera-compile' }) },
     env: {
-      DEMO_MODE: bindings.text('false'),
+      // A text binding is fixed when the Worker is built. `.dev.vars` and the process environment cannot change it, because
+      // only secrets read them. Build with `DEMO_MODE=true` for the offline demo (`npm run demo:build`).
+      DEMO_MODE: bindings.text(process.env.DEMO_MODE === 'true' ? 'true' : 'false'),
       MODEL_REGISTRY: bindings.json(models),
       DB: bindings.d1({ name: 'slopcera', id: pkg.config.d1 }),
       GOOGLE_CLIENT_ID: bindings.secret(),

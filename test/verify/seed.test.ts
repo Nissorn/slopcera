@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { scriptedJudge } from '~/ai';
 import { DraftCourse, VerifiedCourse, type ClaimId, type ClaimLabel, type OptionId, type QuizItemId } from '~/domain';
 import { checkCourse, mergeAcceptances } from '~/verify';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 
 describe('the seed course', () => {
-  const [seed] = seedCourses();
+  const seed = seedCourse('gradient-descent-primer');
   const course = DraftCourse.parse(seed);
 
   const labels = Object.fromEntries([

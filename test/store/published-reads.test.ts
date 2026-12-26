@@ -2,10 +2,10 @@ import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CourseSlug, DraftCourse, LessonSlug, type VerifiedCourse, lessonRowId, millis } from '~/domain';
 import { courseStatements, currentLesson, importDraft, publishedContent, publishedCourse, publishedLesson, runStatements, searchChunks, upsertGoogleUser } from '~/store';
-import { SEED_PUBLISHED_AT, SEED_VERSION, seedCourses } from '../../seed';
+import { SEED_PUBLISHED_AT, SEED_VERSION, seedCourse } from '../../seed';
 import { draftCourse } from '../http/creator';
 
-const [seed] = seedCourses();
+const seed = seedCourse('gradient-descent-primer');
 const SEED = seed!.meta.slug;
 const doc = seed!.sources[0]!;
 const chunk = (needle: string) => doc.chunks.find((c) => c.md.includes(needle))!;

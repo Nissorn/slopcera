@@ -25,6 +25,8 @@ export {
   VerifiedCourse,
   blockText,
   chunkIndex,
+  isPlantedNow,
+  storedText,
   type ProseBlock,
 } from './course';
 export {

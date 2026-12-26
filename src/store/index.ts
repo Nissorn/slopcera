@@ -1,4 +1,4 @@
-export { type Stmt, runStatements, toSqlScript } from './statements';
+export { type Stmt, runStatements, stmt, toSqlScript, toSqlScripts } from './statements';
 export { type CourseWrite, courseStatements } from './course-store';
 export { CatalogQuery, CourseCard, listCourses, toFtsMatch } from './catalog';
 export { putSourceDoc, readChunks, readMacros, readSourceDocs, storedSourceBySha } from './sources';

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { agentLesson } from '~/agent/lesson';
 import { chunkIndex } from '~/domain';
 import { publishedLesson } from '~/store';
-import { seedCourses } from '../../seed';
+import { seedCourse } from '../../seed';
 
-const [seed] = seedCourses();
+const seed = seedCourse('gradient-descent-primer');
 const slug = seed!.meta.slug;
 const chunks = chunkIndex(seed!);
 

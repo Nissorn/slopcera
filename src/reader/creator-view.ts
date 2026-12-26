@@ -6,6 +6,7 @@ import {
   type LessonVerification,
   type VerificationCounts,
   equationClaimId,
+  isPlantedNow,
   splitSentences,
 } from '~/domain';
 import type { DescribedBlocker, Passage } from '~/store';
@@ -26,6 +27,8 @@ export interface ReportRow {
   note: string | null;
   acceptedReason: string | null;
   acceptAs: string | null;
+  /** The creator changed this item on purpose for a demo, and has not restored it. */
+  planted: boolean;
   passages: readonly { chunkId: string; page: number; docTitle: string; html: string }[];
 }
 
@@ -59,9 +62,11 @@ export function reportRows(lesson: Lesson, state: LessonState, passages: Readonl
   const rows: ReportRow[] = [];
   for (const b of lesson.blocks) {
     if (b.kind === 'prose') {
+      const original = new Set(b.planted && isPlantedNow(b) ? splitSentences(b.id, b.planted.original).map((o) => o.md) : []);
       for (const s of splitSentences(b.id, b.md)) {
         const v = claims.get(s.claimId);
-        const base = { kind: 'claim' as const, id: s.claimId as string, html: inlineHtml(s.md), passages: sources(b.cites) };
+        const planted = original.size > 0 && !original.has(s.md);
+        const base = { kind: 'claim' as const, id: s.claimId as string, html: inlineHtml(s.md), planted, passages: sources(b.cites) };
         if (!v) {
           rows.push({ ...base, ...unchecked });
           continue;
@@ -78,7 +83,7 @@ export function reportRows(lesson: Lesson, state: LessonState, passages: Readonl
       }
     } else if (b.kind === 'equation') {
       const v = equations.get(b.id);
-      const base = { kind: 'equation' as const, id: equationClaimId(b.id) as string, html: texHtml(b.latex, true), passages: sources(b.cites) };
+      const base = { kind: 'equation' as const, id: equationClaimId(b.id) as string, html: texHtml(b.latex, true), planted: isPlantedNow(b), passages: sources(b.cites) };
       if (!v) {
         rows.push({ ...base, ...unchecked });
         continue;
@@ -101,7 +106,7 @@ export function reportRows(lesson: Lesson, state: LessonState, passages: Readonl
   }
   for (const q of lesson.quiz) {
     const v = quizzes.get(q.id);
-    const base = { kind: 'quiz' as const, id: q.id as string, html: inlineHtml(q.stem), passages: sources(q.cites) };
+    const base = { kind: 'quiz' as const, id: q.id as string, html: inlineHtml(q.stem), planted: false, passages: sources(q.cites) };
     if (!v) {
       rows.push({ ...base, ...unchecked });
       continue;

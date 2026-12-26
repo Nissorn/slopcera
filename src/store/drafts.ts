@@ -20,6 +20,7 @@ import {
   qualifiedClaimId,
   summarize,
   withCounts,
+  storedText,
 } from '~/domain';
 import {
   type Acceptance,
@@ -580,7 +581,7 @@ export async function replaceDraftLesson(
 const BLOCK_FIELD = { prose: 'md', equation: 'latex', code: 'code' } as const;
 
 export async function editBlock(db: D1Database, owner: string, slug: string, lesson: LessonSlug, blockId: string, text: string): Promise<EditResult> {
-  const value = text.replaceAll('\r\n', '\n').trim();
+  const value = storedText(text);
   if (value === '') return { kind: 'invalid', message: 'A block cannot be empty.' };
   const w = await ensureDraft(db, owner, slug);
   if (!w) return { kind: 'not-found' };

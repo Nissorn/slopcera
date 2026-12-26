@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import { currentUser, signInPath } from '~/auth';
-import { LessonSlug } from '~/domain';
+import { LessonSlug, isPlantedNow } from '~/domain';
 import { appEnv } from '~/env';
 import Base from '~/layouts/Base.astro';
 import { STATE_LABEL, codeCheckText, reportRows } from '~/reader/creator-view';
@@ -68,7 +68,7 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
           {rows.map((r) => (
             <div class="frow" role="row" data-kind={r.kind} data-claim={r.id} data-status={r.status}>
               <div role="cell">
-                <div class="k"><span class="pill" data-status={r.status === 'accepted' ? 'unsupported' : r.status}>{r.statusLabel}</span><span>{KIND_LABEL[r.kind]}</span></div>
+                <div class="k"><span class="pill" data-status={r.status === 'accepted' ? 'unsupported' : r.status}>{r.statusLabel}</span><span>{KIND_LABEL[r.kind]}</span>{r.planted && <span class="planted-tag" data-planted>Planted for the demo</span>}</div>
                 <div class="claim" set:html={r.html} />
                 {r.note && <div class="note">{r.note}</div>}
                 {r.acceptedReason && <div class="note accepted">Accepted: {r.acceptedReason}</div>}
@@ -98,12 +98,13 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
 
         <section class="card pad recompile" aria-labelledby="recompile-h">
           <h2 id="recompile-h">Recompile this lesson</h2>
+          {app.demoMode && <p class="muted" data-recompile-offline>Recompiling needs a live model, so it is off in demo mode. Edit a block instead.</p>}
           <p class="muted">
             Slopsera writes this lesson again from its source passages. It replaces this lesson's text and quiz, including any block you edited,
             and runs its slop check again. Other lessons stay as they are.
           </p>
           <form class="recompile-form" method="post" action={`${here}recompile`}>
-            <button class="btn" type="submit" disabled={recompiles === 0}>Recompile lesson</button>
+            <button class="btn" type="submit" disabled={app.demoMode || recompiles === 0}>Recompile lesson</button>
             <span class="muted" data-recompiles={recompiles}>
               {recompiles === 0
                 ? `You have used all ${recompilesCap} lesson recompiles for today. The count resets at 00:00 UTC.`
@@ -116,12 +117,22 @@ const KIND_LABEL = { claim: 'Claim', equation: 'Equation', quiz: 'Quiz question'
           <h2 id="edit-h">Edit blocks</h2>
           <p class="muted">Saving a block marks this lesson as edited. Re-check it before you publish. Citations stay as they are.</p>
           {report.lesson.blocks.map((b) => (
+            <>
             <form class="block-edit" method="post" action={`${here}blocks`} data-block={b.id}>
               <input type="hidden" name="block" value={b.id} />
               <label for={`edit-${b.id}`}>{b.kind === 'prose' ? 'Text' : b.kind === 'equation' ? 'LaTeX' : `Code (${b.lang})`} · {b.id}</label>
               <textarea id={`edit-${b.id}`} name="text" rows={b.kind === 'prose' ? 5 : 3} spellcheck={b.kind === 'prose' ? 'true' : 'false'}>{b.kind === 'prose' ? b.md : b.kind === 'equation' ? b.latex : b.code}</textarea>
               <button class="btn sm" type="submit">Save block</button>
             </form>
+            {isPlantedNow(b) && b.planted && (
+              <form class="block-restore" method="post" action={`${here}blocks`} data-block={b.id}>
+                <input type="hidden" name="block" value={b.id} />
+                <input type="hidden" name="text" value={b.planted.original} />
+                <span class="planted-tag" data-planted>Planted for the demo</span>
+                <button class="btn sm" type="submit">Restore original</button>
+              </form>
+            )}
+            </>
           ))}
         </section>
 

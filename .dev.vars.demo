@@ -1,0 +1,6 @@
+# Read instead of .dev.vars by a Worker built in mode `demo` (npm run demo:build). The provider keys are empty, so the
+# demo cannot reach a provider even on a machine that has the keys in .dev.vars. No secret belongs in this file.
+GEMINI_API_KEY=
+OPENROUTER_API_KEY=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

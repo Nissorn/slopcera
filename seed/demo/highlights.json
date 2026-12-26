@@ -1,0 +1,37 @@
+[
+  {
+    "course": "pinns-trivial-solutions",
+    "lesson": "introduction-to-pinns",
+    "text": "adding a residual term to the loss function"
+  },
+  {
+    "course": "pinns-trivial-solutions",
+    "lesson": "the-trivial-solution-problem",
+    "text": "physically valid, yet trivial solution"
+  },
+  {
+    "course": "pinns-trivial-solutions",
+    "lesson": "penalizing-physical-loss-gradients",
+    "text": "penalizing the maximum of its gradient"
+  },
+  {
+    "course": "stock-prices-geometric-brownian-motion",
+    "lesson": "log-returns-and-empirical-data-exploration",
+    "text": "time additive"
+  },
+  {
+    "course": "stock-prices-geometric-brownian-motion",
+    "lesson": "stochastic-differential-equations-and-itos-lemma",
+    "text": "expected rate of return"
+  },
+  {
+    "course": "stock-prices-geometric-brownian-motion",
+    "lesson": "solving-the-gbm-model-and-deriving-expectations",
+    "text": "Integrating the stochastic differential equation"
+  },
+  {
+    "course": "stock-prices-geometric-brownian-motion",
+    "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+    "text": "Maximum Likelihood Estimation"
+  }
+]

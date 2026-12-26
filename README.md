@@ -6,6 +6,93 @@ A community micro-course platform. Slopsera compiles dense papers into short, or
 - Design: [`docs/design.md`](docs/design.md). Research: [`docs/research/`](docs/research/).
 - Rules for AI coding agents: [`AGENTS.md`](AGENTS.md).
 
+## The problem
+
+People who move into a specialized field start from dense papers, and beginner courses for those topics often do not exist. AI tools can explain a paper, but they invent formulas and cite loosely, and a wrong equation that looks right is hard for a learner to spot.
+
+Slopsera turns up to three source documents into a short, ordered course. Before anyone can publish it, the **slop check** tests the schema, citations, LaTeX, quoted equations, and answer keys in code. An AI judge then labels every sentence against the passages it cites and answers every quiz question without seeing the key. Publishing stays blocked while any check fails.
+
+## Architecture
+
+One Cloudflare Worker serves an Astro app, its API, and the MCP server.
+
+| Part | What it does |
+| --- | --- |
+| Static assets | The seeded courses are prerendered HTML. |
+| D1 | The only database: courses, source passages with full-text search, drafts, progress, and saved model answers. |
+| R2 | Uploaded PDFs. |
+| Workflows | The compile job: OCR, outline, then one step per lesson and per quiz, then the slop check. |
+| Browser | Does the CPU-heavy work, KaTeX rendering and the pdf.js scan of an upload. |
+| AI Gateway | Every model call the Worker makes goes through it. |
+
+`config/models.json` names the model for each step. Gemini generates and explains, Gemini Decision 2 is the judge, and OpenRouter `z-ai/glm-5.3:free` is the fallback when a Gemini call is rate-limited.
+
+**Before live AI works on a deployment,** create an AI Gateway in the Cloudflare dashboard and put your account ID and gateway ID in `config/models.json`. The committed account ID is a placeholder. The seeded courses and the demo do not need it.
+
+## Seeded courses
+
+| Course | Source paper | License |
+| --- | --- | --- |
+| `pinns-trivial-solutions` | Leiteritz and Pflüger, [How to Avoid Trivial Solutions in Physics-Informed Neural Networks](https://arxiv.org/abs/2112.05620), 2021 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `stock-prices-geometric-brownian-motion` | Quayesam, Lotsi, and Mettle, [Modeling stock price dynamics on the Ghana Stock Exchange](https://arxiv.org/abs/2403.13192), 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Each course is an adaptation of its paper, shared under the same license as the paper. `gradient-descent-primer` is a small hand-written course that the tests use.
+
+`scripts/compile-seed.ts` built both courses through the real pipeline: Gemini OCR, outline, lessons, quizzes, and the slop check with Decision 2. Generation used `gemini-3.5-flash-lite` because the configured `gemini-3.8-flash` did not answer at compile time. We then edited the drafts, and `seed/curation/<slug>.json` lists every change:
+
+- Fixes where OCR had rewritten an equation into a different one than the paper prints.
+- Rewrites of sentences the slop check or our reading found wrong, and of quiz text whose math did not render.
+- Removal of two finance lessons, and of blocks built on formulas the paper misprints.
+
+The saved answers in `seed/recorded/` let a rerun replay without model calls:
+
+```sh
+./dev run npm run seed:compile -- seed/curation/<slug>.json path/to/paper.pdf
+```
+
+The offline scripts call Gemini and OpenRouter directly, not through AI Gateway, and read the keys from `.env`.
+
+## Measured accuracy
+
+`npm run eval:planted` copies a course, plants known errors, runs the slop check with the real judge, and counts what the publish gate blocks. The mutations are in `eval/mutations/` and the full results in `eval/results/`. Measured on 2026-12-26 with `gemini-decision-2` on both seeded courses:
+
+| Planted error | Planted | Caught |
+| --- | ---: | ---: |
+| Wrong equation | 14 | 14 |
+| Contradicted sentence | 19 | 19 |
+| Wrong answer key | 10 | 10 |
+| All | 43 | 43 |
+
+It blocked 0 of 49 items that nothing was planted in.
+
+Read these numbers with their limits:
+
+- The sample is small, and we wrote both the mutations and the checks. Many mutations are blunt, such as a flipped sign.
+- The exact-match code check catches any altered quoted equation on its own. The judge also flagged all 14.
+- The 0 of 49 is close to guaranteed. Those items had already passed the same judge when the course was verified, so it does not measure the false-alarm rate on fresh text.
+- The judge and the generator are both Google models.
+
+**Agreement with hand labels** is not measured yet. `eval/sample.json` holds 30 claims, some real and some mutated. To label them and see how often Decision 2 and the fallback model agree with you, run this in a terminal. The fallback model is often rate-limited. The report then gives the Decision 2 result alone, and `./dev run npm run eval:label -- --report` retries the fallback later:
+
+```sh
+./dev run npm run eval:label
+```
+
+## Free-tier limits and the upgrade path
+
+Everything runs on free tiers, so a limit returns an error and never a bill. These limits were read on 2026-12-23 ([research](docs/research/02-platform-architecture.md)) and can change.
+
+| Service | Free limit |
+| --- | --- |
+| Workers | 100,000 requests a day and 10 ms of CPU per request. Static assets are not counted. |
+| Workflows | 3,000 steps a day and 10 ms of CPU per step. |
+| D1 | 500 MB per database, 5 million rows read and 100,000 written a day. |
+| R2 | 10 GB of storage. |
+| Gemini Decision 2 | 200 requests a minute and 10,000 a day. |
+| OpenRouter free models | 20 requests a minute, and 50 a day until the account has bought $10 of credit. |
+
+To upgrade, change configuration, not code. Point a step in `config/models.json` at another model, or raise the daily caps under `limits` in the same file. Workers Paid ($5 a month) raises the CPU limit to 30 seconds per request. `docs/cpu.md` records the measured CPU time per route.
+
 ## Use with my AI
 
 Every published course has a **Use with my AI** button, on the course page and in the lesson sidebar. It opens a dialog with everything below, filled in for that course. You can take a course to your own AI agent in two ways.
@@ -93,7 +180,9 @@ Then install packages and set up the local database:
 ./dev run npm run db:local
 ```
 
-`db:local` applies the migrations in `migrations/` and loads the seeded course from `seed/courses/` into a local D1 database under `.cloudflare/state`. Run it again after you change a migration or a seed course.
+`db:local` applies the migrations in `migrations/` and loads the seeded courses from `seed/courses/`, with their saved model answers from `seed/recorded/`, into a local D1 database under `.cloudflare/state`. Run it again after you change a migration or a seed course.
+
+To run the demo from a fresh clone, install packages as above and then see [Run the demo with no AI provider](#run-the-demo-with-no-ai-provider). It needs no keys and no `.env`.
 
 ### Cloudflare credentials
 
@@ -189,8 +278,39 @@ Run `./dev run npx wrangler secret put GOOGLE_CLIENT_ID --name slopcera` and the
 | `./dev run npx vitest run test/http/lesson.test.ts` | Run one test file. Run `npm run build` first, because the HTTP tests use the built Worker. |
 | `./dev run npm run typecheck` | Type-check the TypeScript and Astro files. |
 | `./dev run npm run check:model-ids` | Fail if a model ID from `config/models.json` appears in `src/`. |
+| `./dev run npm run test:e2e` | Build the demo Worker, then run the demo script in headless Chromium on a new database under `.generated/e2e/`. Your local database, `.dev.vars`, and `.env` are not used. Screenshots of each step land in `.generated/e2e-shots/`. |
+
+`test:e2e` needs Chromium, which the dev container image installs. If your container was built before this change, run `./dev up` once to rebuild it.
 
 CI runs the same checks on every push (`.github/workflows/ci.yml`).
+
+### Run the demo with no AI provider
+
+`DEMO_MODE` makes every model call answer from the saved answers in the database and never reach a provider. Set it when the Worker is built, because a plain Worker variable cannot be changed from `.dev.vars` or the environment. This one command builds that way, loads the database, writes the planted-error draft, and serves the Worker on port 8787:
+
+```sh
+./dev run npm run demo
+```
+
+It prints a line that starts with `document.cookie =`. Open `http://localhost:8787`, paste that line into the browser console, and reload to sign in as the demo presenter. No Google account is needed. For a new take, stop the server and run it again. That resets the demo presenter, the planted draft, and the presenter's progress.
+
+The demo build is made in Vite mode `demo`, so the Worker reads `.dev.vars.demo` and not `.dev.vars`. That file holds empty provider keys, so the demo cannot reach a provider even where your keys are set. The demo steps are, in order:
+
+1. Browse the catalog and open a course without signing in.
+2. Sign in, enroll, study a lesson, and answer a quiz question wrong. Follow the "Likely misconception" link to the block it names.
+3. Select a phrase from `seed/demo/highlights.json` and read the saved explanation.
+4. Open the planted-error draft in the Creator studio. The slop check flags the planted equation and sentence in red. Press **Restore original** on each, **Re-check this lesson**, and **Publish**.
+5. Create a token on the Account page, call `search_chunks` and `record_quiz_attempt` at `/mcp` with it, and watch the dashboard on **My learning** change.
+
+`npm run test:e2e` runs these steps.
+
+**On the deployed site.** The deploy job builds with `DEMO_MODE=true`, so live compile and new explanations answer that they are not available. To turn live AI on, create the AI Gateway described in [Architecture](#architecture), then set the repository variable `DEMO_MODE` to `false`. By hand, run `./dev run sh -c 'DEMO_MODE=true npm run build'` before `npm run deploy`.
+
+To give yourself the planted-error draft on the deployed site, sign in there with Google once, then run this with your Cloudflare token in `.env`:
+
+```sh
+./dev run npm run demo:draft:remote -- you@example.com
+```
 
 ### Deploy
 
@@ -221,6 +341,8 @@ The D1 database ID is in `package.json` under `config.d1`. `cloudflare.config.ts
 | `config/models.json` | Which provider and model each AI step uses, plus limits. Model IDs live only here. |
 | `migrations/` | D1 schema for the full data model. |
 | `seed/courses/` | Seeded courses. Each file becomes static pages and D1 rows. |
+| `seed/recorded/`, `seed/curation/`, `seed/demo/` | Saved model answers, the edits made after compile, and the demo's planted errors and highlights. |
+| `scripts/`, `eval/` | Offline compile, demo, and accuracy scripts, with the accuracy inputs and results. |
 | `test/` | Tests at the Worker HTTP seam, the AI client, the store, and the domain schemas. |
 
 ### Clean up when you finish

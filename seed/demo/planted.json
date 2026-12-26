@@ -1,0 +1,8 @@
+{
+  "course": "stock-prices-geometric-brownian-motion",
+  "lesson": "solving-the-gbm-model-and-deriving-expectations",
+  "edits": [
+    { "block": "int-prose", "text": "Integrating the stochastic differential equation above from $t$ to $t+1$, such that $t+1$ is later than the end time $T$." },
+    { "block": "log-eq", "text": "d(\\ln p) = \\left( \\mu + \\frac{\\sigma^2}{2} \\right) dt + \\sigma ds" }
+  ]
+}

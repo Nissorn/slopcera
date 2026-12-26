@@ -1,0 +1,458 @@
+{
+  "course": "pinns-trivial-solutions",
+  "date": "2026-12-26T06:52:54.428Z",
+  "verifierVersion": "verify-v1",
+  "judgePromptVersion": "judge-v1",
+  "judgeModels": [
+    "google-ai-studio/gemini-decision-2"
+  ],
+  "outcomes": [
+    {
+      "id": "eq-layer-bias-sign",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "introduction-to-pinns",
+        "block": "eq-layer"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-composition-order",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "introduction-to-pinns",
+        "block": "eq-composition"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-mse-square-dropped",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "introduction-to-pinns",
+        "block": "eq-mse"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-total-loss-sign",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "introduction-to-pinns",
+        "block": "eq-total-loss"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-oscillator-sign",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "the-trivial-solution-problem",
+        "block": "harmonic-ode"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-initial-value",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "the-trivial-solution-problem",
+        "block": "loss-function"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "eq-gradient-penalty-min",
+      "type": "wrong-equation",
+      "target": {
+        "kind": "equation",
+        "lesson": "penalizing-physical-loss-gradients",
+        "block": "eq-pgrad"
+      },
+      "caught": true,
+      "detectors": [
+        "code",
+        "judge"
+      ],
+      "messages": [
+        "equation: quoted equation does not appear in its cited passages",
+        "judge: contradicted"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-penalizes-rewards",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "introduction-to-pinns",
+        "block": "intro-pinns",
+        "claimId": "intro-pinns#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-composition-sum",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "introduction-to-pinns",
+        "block": "network-layer",
+        "claimId": "network-layer#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-mean-absolute",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "introduction-to-pinns",
+        "block": "mse-loss-prose",
+        "claimId": "mse-loss-prose#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-physical-subtracted",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "introduction-to-pinns",
+        "block": "total-loss-prose",
+        "claimId": "total-loss-prose#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-burgers-dimension",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "the-trivial-solution-problem",
+        "block": "trivial-intro",
+        "claimId": "trivial-intro#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-inhomogeneous",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "the-trivial-solution-problem",
+        "block": "optimizer-behavior",
+        "claimId": "optimizer-behavior#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-gap-smaller",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "the-trivial-solution-problem",
+        "block": "instability-cause",
+        "claimId": "instability-cause#s1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-collocation-32-12",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "penalizing-physical-loss-gradients",
+        "block": "training-improvement",
+        "claimId": "training-improvement#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-grid-range",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "regular-grid-sampling",
+        "block": "study-details",
+        "claimId": "study-details#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "sent-success-threshold",
+      "type": "contradicted-sentence",
+      "target": {
+        "kind": "claim",
+        "lesson": "regular-grid-sampling",
+        "block": "success-ratio",
+        "claimId": "success-ratio#s0"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "contradicted: The cited passages contradict this."
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-pinn-substitution",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "introduction-to-pinns",
+        "quiz": "q2"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered B"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-trivial-valid",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "the-trivial-solution-problem",
+        "quiz": "q1"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-penalty-definition",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "penalizing-physical-loss-gradients",
+        "quiz": "q2"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-penalty-effect",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "penalizing-physical-loss-gradients",
+        "quiz": "q3"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    },
+    {
+      "id": "key-success-threshold",
+      "type": "wrong-answer-key",
+      "target": {
+        "kind": "quiz",
+        "lesson": "regular-grid-sampling",
+        "quiz": "q2"
+      },
+      "caught": true,
+      "detectors": [
+        "judge"
+      ],
+      "messages": [
+        "blind solver answered A"
+      ],
+      "flaggedInBaseline": false
+    }
+  ],
+  "falseAlarms": [],
+  "baselineFlags": [],
+  "summary": {
+    "items": 50,
+    "planted": 22,
+    "caught": 22,
+    "missed": 0,
+    "catchRate": 1,
+    "falseAlarms": 0,
+    "falseAlarmsInBaseline": 0,
+    "falseAlarmRate": 0,
+    "baselineFlagged": 0,
+    "caughtAlreadyFlaggedInBaseline": 0,
+    "byType": {
+      "wrong-equation": {
+        "planted": 7,
+        "caught": 7,
+        "missed": 0,
+        "caughtByCode": 7,
+        "caughtByJudge": 7
+      },
+      "contradicted-sentence": {
+        "planted": 10,
+        "caught": 10,
+        "missed": 0,
+        "caughtByCode": 0,
+        "caughtByJudge": 10
+      },
+      "wrong-answer-key": {
+        "planted": 5,
+        "caught": 5,
+        "missed": 0,
+        "caughtByCode": 0,
+        "caughtByJudge": 5
+      }
+    },
+    "byDetector": {
+      "code": {
+        "caught": 7,
+        "caughtOnlyHere": 0,
+        "falseAlarms": 0
+      },
+      "judge": {
+        "caught": 22,
+        "caughtOnlyHere": 15,
+        "falseAlarms": 0
+      }
+    }
+  }
+}
