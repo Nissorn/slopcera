@@ -1,5 +1,5 @@
 ---
-import { BACKGROUND_LABELS, type Background, type LessonSlug, type VerificationCounts } from '~/domain';
+import { BACKGROUND_LABELS, CREATOR_SOURCE_LABEL, type Background, type LessonSlug, type Provenance, type VerificationCounts } from '~/domain';
 import { href } from '~/reader';
 import Base from '~/layouts/Base.astro';
 import EnrollForm from './EnrollForm.astro';
@@ -18,7 +18,8 @@ export interface CourseOverviewData {
   targetBackground: Background;
   prerequisitesNote: string | null;
   counts: VerificationCounts;
-  sources: readonly { title: string; url: string | null; license: string }[];
+  /** A source with no provenance comes from the seed JSON, which Slopsera wrote. */
+  sources: readonly { title: string; url: string | null; license: string; provenance?: Provenance }[];
   lessons: readonly { slug: LessonSlug; title: string; prerequisites: readonly LessonSlug[] }[];
 }
 interface Props {
@@ -57,7 +58,10 @@ const titleOf = new Map(course.lessons.map((l) => [l.slug as string, l.title]));
       <h2 id="sources-h" class="section-title">Sources</h2>
       <ul class="source-list">
         {course.sources.map((d) => (
-          <li>{d.url ? <a href={d.url}>{d.title}</a> : d.title} <span class="license">({d.license})</span></li>
+          <li>
+            {d.url ? <a href={d.url}>{d.title}</a> : d.title} <span class="license">({d.license})</span>
+            {d.provenance === 'creator' && <span class="source-tag" data-creator-source>{CREATOR_SOURCE_LABEL}</span>}
+          </li>
         ))}
       </ul>
     </section>

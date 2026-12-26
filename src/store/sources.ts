@@ -1,13 +1,20 @@
 import type { Chunk, ChunkId, DocHash, SourceDoc } from '~/domain';
-import { type Guard, groupBySize, sourceChunkStatement, sourceChunks, sourceDocStatement } from './course-store';
+import { type Guard, type SourceOrigin, groupBySize, sourceChunkStatement, sourceChunks, sourceDocStatement } from './course-store';
 import { all } from './lesson-rows';
 import { runStatements, stmt } from './statements';
 
 const unguarded: Guard = (sqlFor, ...params) => stmt(sqlFor('true'), ...params);
 
-export async function storedSourceBySha(db: D1Database, sha256: string): Promise<DocHash | null> {
-  const row = await db.prepare(`SELECT id FROM source_doc WHERE sha256 = ?1`).bind(sha256).first<{ id: DocHash }>();
-  return row?.id ?? null;
+export type StoredSource = { kind: 'none' } | { kind: 'usable'; id: DocHash } | { kind: 'taken' };
+
+/** The doc stored for these bytes. `user` may build on its text only when Slopsera read it or they supplied it. */
+export async function storedSourceBySha(db: D1Database, sha256: string, user: string): Promise<StoredSource> {
+  const row = await db
+    .prepare(`SELECT id, provenance = 'slopsera' OR supplied_by = ?2 AS usable FROM source_doc WHERE sha256 = ?1`)
+    .bind(sha256, user)
+    .first<{ id: DocHash; usable: number | null }>();
+  if (!row) return { kind: 'none' };
+  return row.usable ? { kind: 'usable', id: row.id } : { kind: 'taken' };
 }
 
 async function assertSameDoc(db: D1Database, doc: SourceDoc): Promise<void> {
@@ -22,11 +29,11 @@ async function assertSameDoc(db: D1Database, doc: SourceDoc): Promise<void> {
  * The id is the first 8 hex digits of the sha256, so the check before the write keeps a colliding PDF's chunks out of the stored doc,
  * and the check after it catches a colliding write that landed in between.
  */
-export async function putSourceDoc(db: D1Database, doc: SourceDoc): Promise<void> {
+export async function putSourceDoc(db: D1Database, doc: SourceDoc, origin: SourceOrigin): Promise<void> {
   await assertSameDoc(db, doc);
   await runStatements(db, [
-    sourceDocStatement([doc], unguarded, 'nothing'),
-    ...groupBySize(sourceChunks([doc])).map((group) => sourceChunkStatement(group, unguarded, 'nothing')),
+    sourceDocStatement([doc], origin, unguarded, 'nothing'),
+    ...groupBySize(sourceChunks([doc])).map((group) => sourceChunkStatement(group, origin, unguarded, 'nothing')),
   ]);
   await assertSameDoc(db, doc);
 }

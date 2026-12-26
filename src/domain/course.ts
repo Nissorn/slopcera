@@ -63,6 +63,14 @@ export const SourceDoc = z
   });
 export type SourceDoc = z.infer<typeof SourceDoc>;
 
+/** Who vouches for a stored source's text. The server sets it, so it is not a `SourceDoc` field, which request bodies fill in. */
+export type Provenance = 'slopsera' | 'creator';
+
+export const CREATOR_SOURCE_LABEL = 'Source text supplied by the creator';
+
+/** Spread into a passage an agent reads: `sourceLabel` is there only when the creator supplied the text. */
+export const sourceLabel = (provenance: Provenance): { sourceLabel?: string } => (provenance === 'creator' ? { sourceLabel: CREATOR_SOURCE_LABEL } : {});
+
 /** Marks a block whose text was changed on purpose for a demo. `original` is the text it should be restored to. */
 const Planted = z.object({ original: z.string().min(1) });
 

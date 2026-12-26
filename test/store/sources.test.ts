@@ -22,46 +22,49 @@ const doc = (hex: string, extra: Partial<SourceDoc> = {}) =>
     ...extra,
   });
 
+const READ = { provenance: 'slopsera', suppliedBy: null } as const;
+
 const owner = async () => (await upsertGoogleUser(env.DB, { sub: `src-${crypto.randomUUID()}`, email: 'src@example.com', name: 'Source Owner' }, millis(1))).id;
 
 describe('stored source docs', () => {
   it('finds a doc by its sha256 only after it is stored, and reads it back as written', async () => {
     const d = doc('0a1b2c3d');
-    expect(await storedSourceBySha(env.DB, d.sha256)).toBeNull();
-    await putSourceDoc(env.DB, d);
-    expect(await storedSourceBySha(env.DB, d.sha256)).toBe(d.id);
+    const me = await owner();
+    expect(await storedSourceBySha(env.DB, d.sha256, me)).toEqual({ kind: 'none' });
+    await putSourceDoc(env.DB, d, READ);
+    expect(await storedSourceBySha(env.DB, d.sha256, me)).toEqual({ kind: 'usable', id: d.id });
     expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
   });
 
   it('keeps the first write when the same doc is stored again with different text', async () => {
     const d = doc('1a2b3c4d');
-    await putSourceDoc(env.DB, d);
-    await putSourceDoc(env.DB, d);
-    await putSourceDoc(env.DB, doc('1a2b3c4d', { title: 'Changed', chunks: [{ ...d.chunks[0]!, md: 'Other text.' }] }));
+    await putSourceDoc(env.DB, d, READ);
+    await putSourceDoc(env.DB, d, READ);
+    await putSourceDoc(env.DB, doc('1a2b3c4d', { title: 'Changed', chunks: [{ ...d.chunks[0]!, md: 'Other text.' }] }), READ);
     expect(await readSourceDocs(env.DB, [d.id])).toEqual([d]);
   });
 
   it('refuses a second PDF whose sha256 starts with the same 8 hex digits as a stored one', async () => {
     const first = doc('9a0b1c2d');
-    await putSourceDoc(env.DB, first);
+    await putSourceDoc(env.DB, first, READ);
     const other = doc('9a0b1c2d', { sha256: `9a0b1c2d${'f'.repeat(56)}` });
-    await expect(putSourceDoc(env.DB, other)).rejects.toThrow(/9a0b1c2d already holds a different PDF/);
+    await expect(putSourceDoc(env.DB, other, READ)).rejects.toThrow(/9a0b1c2d already holds a different PDF/);
     expect(await readSourceDocs(env.DB, [first.id]), 'the stored doc is untouched').toEqual([first]);
-    expect(await storedSourceBySha(env.DB, other.sha256)).toBeNull();
+    expect(await storedSourceBySha(env.DB, other.sha256, await owner())).toEqual({ kind: 'none' });
   });
 
   it('reads docs in the order asked for, and throws for one that is not stored', async () => {
     const [a, b] = [doc('2a3b4c5d'), doc('3a4b5c6d')];
-    await putSourceDoc(env.DB, a);
-    await putSourceDoc(env.DB, b);
+    await putSourceDoc(env.DB, a, READ);
+    await putSourceDoc(env.DB, b, READ);
     expect((await readSourceDocs(env.DB, [b.id, a.id])).map((x) => x.id)).toEqual([b.id, a.id]);
     await expect(readSourceDocs(env.DB, [a.id, DocHash.parse('4a5b6c7d')])).rejects.toThrow('4a5b6c7d is not stored');
   });
 
   it('reads only the chunks asked for, in the order asked for, and the macros of only the docs asked for', async () => {
     const [a, b] = [doc('7a8b9c0d', { macros: { '\\R': '\\mathbb{R}' } }), doc('8a9b0c1d', { macros: { '\\N': '\\mathbb{N}' } })];
-    await putSourceDoc(env.DB, a);
-    await putSourceDoc(env.DB, b);
+    await putSourceDoc(env.DB, a, READ);
+    await putSourceDoc(env.DB, b, READ);
     const ids = [ChunkId.parse(`${b.id}-p2-c1`), ChunkId.parse(`${a.id}-p1-c0`), ChunkId.parse(`${a.id}-p9-c9`)];
     expect(await readChunks(env.DB, ids), 'a chunk that is not stored is left out').toEqual([b.chunks[1], a.chunks[0]]);
     expect(await readChunks(env.DB, [])).toEqual([]);
@@ -76,7 +79,7 @@ describe('stored source docs', () => {
       return { id: `${hex}-p${page}-c${i}`, page, ordinal: i, kind: 'text', md: `Chunk ${i}. ${'x'.repeat(2000)}` };
     });
     const long = doc(hex, { pageCount: 40, chunks: chunks as SourceDoc['chunks'] });
-    await putSourceDoc(env.DB, long);
+    await putSourceDoc(env.DB, long, READ);
     const [read] = await readSourceDocs(env.DB, [long.id]);
     expect(read!.chunks).toHaveLength(1200);
     expect(read).toEqual(SourceDoc.parse(long));
@@ -102,7 +105,7 @@ describe('stored source docs', () => {
 
   it('gives importDraft a doc it accepts as identical to the stored one, and still rejects an altered copy', async () => {
     const d = doc('ab12cd34');
-    await putSourceDoc(env.DB, d);
+    await putSourceDoc(env.DB, d, READ);
     const [stored] = await readSourceDocs(env.DB, [d.id]);
     const { verification: _v, ...raw } = JSON.parse(JSON.stringify(rawCourse()).replaceAll('abcdef12', d.id)) as ReturnType<typeof rawCourse>;
     const course = (sources: SourceDoc[]) => DraftCourse.parse({ ...raw, meta: { ...raw.meta, slug: `rt-${crypto.randomUUID().slice(0, 8)}` }, sources });
