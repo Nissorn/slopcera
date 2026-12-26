@@ -1,0 +1,13 @@
+{
+  "slug": "pinns-trivial-solutions",
+  "nonce": "seed-pinns-1",
+  "background": "cs",
+  "prerequisitesNote": "Comfort with training a neural network by gradient descent. Introductory calculus and differential equations help.",
+  "source": {
+    "title": "How to Avoid Trivial Solutions in Physics-Informed Neural Networks (Leiteritz & Pflüger, 2021)",
+    "url": "https://arxiv.org/abs/2112.05620",
+    "license": "CC-BY-SA-4.0"
+  },
+  "edits": [],
+  "accept": []
+}

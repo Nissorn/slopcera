@@ -1,0 +1,13 @@
+{
+  "slug": "stock-prices-geometric-brownian-motion",
+  "nonce": "seed-gbm-1",
+  "background": "cs",
+  "prerequisitesNote": "Basic probability, including the normal distribution, and introductory calculus. No finance knowledge is assumed.",
+  "source": {
+    "title": "Modeling stock price dynamics on the Ghana Stock Exchange: A Geometric Brownian Motion approach (Quayesam, Lotsi & Mettle, 2024)",
+    "url": "https://arxiv.org/abs/2403.13192",
+    "license": "CC-BY-4.0"
+  },
+  "edits": [],
+  "accept": []
+}

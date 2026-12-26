@@ -15,7 +15,7 @@ export interface Recorded {
 }
 
 /** Answers the two statements `src/store/ai-cache.ts` issues from a JSON file instead of D1. */
-function recordedDb(file: string): D1Database {
+function recordedDb(file: string, touched: Set<string>): D1Database {
   const rows = new Map<string, Recorded>(
     existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Recorded[]).map((r) => [r.key, r]) : [],
   );
@@ -28,10 +28,12 @@ function recordedDb(file: string): D1Database {
   const prepare = () => ({
     bind: (key: string, kind: ModelStep, lessonId: string | null, responseJson: string, model: string) => ({
       async first() {
+        touched.add(key);
         const row = rows.get(key);
         return row ? { response_json: row.responseJson, model: row.model } : null;
       },
       async run() {
+        touched.add(key);
         if (!rows.has(key)) {
           rows.set(key, { key, kind, lessonId, responseJson, model });
           save();
@@ -87,18 +89,29 @@ const directFetch: typeof fetch = async (input, init = {}) => {
 export interface NodeAi {
   ai: AiClient;
   app: AppEnv;
+  /** Keys this process read or wrote, so a finished script can drop recorded rows nothing asks for any more. */
+  touched: ReadonlySet<string>;
 }
 
 export function nodeAi(recordFile: string, bucket: Pick<R2Bucket, 'get'> = { get: async () => null }): NodeAi {
   (globalThis as Record<string, unknown>).FixedLengthStream ??= class extends TransformStream {};
+  const touched = new Set<string>();
   const app = appEnv({
     ...envFile('.env'),
     ...envFile('.dev.vars'),
     ...process.env,
-    DB: recordedDb(recordFile),
+    DB: recordedDb(recordFile, touched),
     BUCKET: bucket,
     DEMO_MODE: 'false',
     MODEL_REGISTRY: { ...models, gateway: { baseUrl: GATEWAY, accountId: 'direct', gatewayId: 'direct' } },
   });
-  return { ai: createAiClient(app, directFetch), app };
+  return { ai: createAiClient(app, directFetch), app, touched };
+}
+
+/** Rewrites the record file with only the rows in `keep`. Call it after a run that completed. */
+export function pruneRecorded(file: string, keep: ReadonlySet<string>): number {
+  const rows = JSON.parse(readFileSync(file, 'utf8')) as Recorded[];
+  const kept = rows.filter((r) => keep.has(r.key));
+  writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);
+  return rows.length - kept.length;
 }
