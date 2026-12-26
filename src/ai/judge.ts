@@ -1,4 +1,4 @@
-import { ClaimLabel, OptionId } from '~/domain';
+import { ClaimLabel, OptionId, type TokenUsage } from '~/domain';
 import type { AiClient, AiOutcome, DecisionAnswers, DecisionQuestion } from './client';
 import type { Judge, JudgeInput, JudgeOutput } from './providers';
 import { passages, quoted } from './quote';
@@ -14,21 +14,51 @@ const CLAIM_CRITERIA: Record<ClaimLabel, string> = {
   contradicted: 'The passages state something that conflicts with the claim.',
 };
 
-function questionsFor(input: JudgeInput): Record<string, DecisionQuestion> {
-  const questions: Record<string, DecisionQuestion> = {};
-  input.claims.forEach((claim, i) => {
-    questions[`c${i}`] = {
-      instructions: `${quoted('claim', claim.text)}\n\n${passages(claim.chunks)}\n\nJudge the claim only against these passages.`,
+// A question that repeats its passages is billed for them again, and a long lesson then exceeds the free tier's input
+// tokens per minute in one request, so no wait can get it through. Below this size the one request stays as it was.
+const ONE_REQUEST_MAX_CHARS = 40_000;
+
+interface Item {
+  id: string;
+  asked: string;
+  passages: string;
+  task: string;
+  criteria: Record<string, string>;
+}
+
+function itemsFor(input: JudgeInput): Item[] {
+  return [
+    ...input.claims.map((claim, i) => ({
+      id: `c${i}`,
+      asked: quoted('claim', claim.text),
+      passages: passages(claim.chunks),
+      task: 'Judge the claim only against these passages.',
       criteria: CLAIM_CRITERIA,
-    };
-  });
-  input.quizzes.forEach((quiz, i) => {
-    questions[`q${i}`] = {
-      instructions: `${quoted('question', quiz.stem)}\n\n${passages(quiz.chunks)}\n\nAnswer the question using only these passages.`,
+    })),
+    ...input.quizzes.map((quiz, i) => ({
+      id: `q${i}`,
+      asked: quoted('question', quiz.stem),
+      passages: passages(quiz.chunks),
+      task: 'Answer the question using only these passages.',
       criteria: Object.fromEntries(quiz.options.map((o) => [o.id, o.text])),
-    };
+    })),
+  ];
+}
+
+interface Batch {
+  key: readonly string[];
+  input: string;
+  questions: Record<string, DecisionQuestion>;
+}
+
+function batchesFor(lesson: string, items: readonly Item[]): Batch[] {
+  const inline = Object.fromEntries(items.map((q) => [q.id, { instructions: `${q.asked}\n\n${q.passages}\n\n${q.task}`, criteria: q.criteria }]));
+  if (JSON.stringify(inline).length <= ONE_REQUEST_MAX_CHARS) return [{ key: [lesson, JSON.stringify(inline)], input: PREAMBLE, questions: inline }];
+  return [...Map.groupBy(items, (q) => q.passages)].map(([shared, group]) => {
+    const input = `${PREAMBLE}\n\n${shared}`;
+    const questions = Object.fromEntries(group.map((q) => [q.id, { instructions: `${q.asked}\n\n${q.task}`, criteria: q.criteria }]));
+    return { key: [lesson, input, JSON.stringify(questions)], input, questions };
   });
-  return questions;
 }
 
 type Chosen = { ok: true; choice: string; p: number } | { ok: false; issue: string };
@@ -65,17 +95,24 @@ export function createJudge(ai: AiClient): Judge {
     promptVersion: JUDGE_PROMPT_VERSION,
     async judgeLesson(input): Promise<AiOutcome<JudgeOutput>> {
       if (input.claims.length === 0 && input.quizzes.length === 0) throw new Error('judgeLesson needs at least one claim or quiz question');
-      const questions = questionsFor(input);
-      const out = await ai.decide({
-        step: 'judge',
-        key: [input.lesson, JSON.stringify(questions)],
-        promptVersion: JUDGE_PROMPT_VERSION,
-        input: PREAMBLE,
-        questions,
-      });
-      if (out.kind !== 'ok') return out;
-      const mapped = mapBack(input, questions, out.value);
-      return 'issues' in mapped ? { kind: 'invalid', issues: mapped.issues, modelRef: out.modelRef } : { ...out, value: mapped };
+      const questions: Record<string, DecisionQuestion> = {};
+      const answers: DecisionAnswers = {};
+      const models = new Set<string>();
+      let cached = true;
+      let usage = null as TokenUsage | null;
+      // One at a time: a rate limit stops the rest, and the answers already given are cached for the next try.
+      for (const batch of batchesFor(input.lesson, itemsFor(input))) {
+        const out = await ai.decide({ step: 'judge', promptVersion: JUDGE_PROMPT_VERSION, ...batch });
+        if (out.kind !== 'ok') return out;
+        Object.assign(questions, batch.questions);
+        Object.assign(answers, out.value);
+        models.add(out.modelRef);
+        cached &&= out.cached;
+        if (out.usage) usage = { input: (usage?.input ?? 0) + out.usage.input, output: (usage?.output ?? 0) + out.usage.output };
+      }
+      const mapped = mapBack(input, questions, answers);
+      const modelRef = [...models].join(', ');
+      return 'issues' in mapped ? { kind: 'invalid', issues: mapped.issues, modelRef } : { kind: 'ok', value: mapped, modelRef, cached, usage };
     },
   };
 }

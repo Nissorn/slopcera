@@ -4,7 +4,7 @@ import { appEnv } from '~/env';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { signIn } from '../support';
-import { SENTENCE, STEM, check, draftCourse, importCourse, lessonStates } from './creator';
+import { DOC, SENTENCE, STEM, check, draftCourse, importCourse, lessonStates } from './creator';
 import { userIdOf } from './learner';
 import { mcp, mcpOk, mintToken } from './mcp';
 
@@ -60,6 +60,19 @@ describe('the daily slop check cap on the web check', () => {
     expect(await res.text()).toBe(CAPPED);
     expect(judge.requests).toHaveLength(1);
     expect((await lessonStates(sid, 'cap-web-b')).one).toBe('unchecked');
+  });
+
+  it('counts a check once when the lesson is too long for one judge request', async () => {
+    const { sid, id } = await creator();
+    const course = unseen('cap-long');
+    course.sources[0]!.chunks[0]!.md += ' It takes one step at a time.'.repeat(1500);
+    course.sources[0]!.id = 'cccc0001';
+    Object.assign(course.lessons[0]!.blocks[1]!, { origin: 'derived' });
+    expect((await importCourse(sid, JSON.parse(JSON.stringify(course).replaceAll(DOC, 'cccc0001')))).status).toBe(201);
+    await spend(id, cap - 1);
+
+    expect((await check(sid, 'cap-long', 'one')).status).toBe(303);
+    expect(judge.requests.length, 'the check needed more than one request').toBeGreaterThan(1);
   });
 
   it('does not count a check answered from cache, and still answers it at the cap', async () => {

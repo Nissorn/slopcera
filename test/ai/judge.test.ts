@@ -118,6 +118,42 @@ describe('createJudge', () => {
     expect(requests).toHaveLength(2);
   });
 
+  describe('a lesson too long for one request', () => {
+    const long = chunk('abcdef12-p1-c0', 1, `Gradient descent follows the negative gradient. ${'x'.repeat(30_000)}`);
+    const short = chunk('abcdef12-p2-c1', 2, 'A step size sets how far it goes.');
+    const lesson = () =>
+      input({
+        claims: [
+          { claimId: ClaimId.parse('intro#s0'), text: 'It walks downhill.', chunks: [long] },
+          { claimId: ClaimId.parse('intro#s1'), text: 'It uses a step size.', chunks: [short] },
+          { claimId: ClaimId.parse('intro#s2'), text: 'It follows the gradient down.', chunks: [long] },
+        ],
+        quizzes: [],
+      });
+    const first = answerWith({ c0: 'supported', c2: 'supported' });
+    const second = answerWith({ c1: 'unsupported' });
+
+    it('sends each set of passages once, with only the questions that cite it', async () => {
+      const { judge, requests } = judgeWith([first, second]);
+      const out = await judge.judgeLesson(lesson());
+      expect(requests.map((r) => Object.keys(r.body.questions))).toEqual([['c0', 'c2'], ['c1']]);
+      expect(requests[0]!.body.input).toContain('<chunk id="abcdef12-p1-c0"');
+      expect(requests[0]!.body.input).not.toContain('abcdef12-p2-c1');
+      expect(JSON.stringify(requests[0]!.body.questions)).not.toContain('<chunk');
+      expect(requests[1]!.body.input).not.toContain('abcdef12-p1-c0');
+      expect(out).toMatchObject({ kind: 'ok', value: { claims: [{ label: 'supported' }, { label: 'unsupported' }, { label: 'supported' }] } });
+    });
+
+    it('keeps the answers it got before a rate limit, and asks only for the rest next time', async () => {
+      const { judge, requests } = judgeWith([first, { status: 429 }, { status: 429 }, second]);
+      const same = lesson();
+      expect(await judge.judgeLesson(same)).toMatchObject({ kind: 'rate-limited' });
+      expect(await judge.judgeLesson(same)).toMatchObject({ kind: 'ok', cached: false });
+      expect(requests).toHaveLength(4);
+      expect(Object.keys(requests[3]!.body.questions)).toEqual(['c1']);
+    });
+  });
+
   it('passes a rate limit through once both Decisions models are limited', async () => {
     const { judge } = judgeWith([{ status: 429 }, { status: 429 }]);
     expect(await judge.judgeLesson(input())).toEqual({ kind: 'rate-limited', step: 'judge' });
