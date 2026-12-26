@@ -3,12 +3,31 @@
   "nonce": "seed-gbm-2",
   "background": "cs",
   "prerequisitesNote": "Basic probability, including the normal distribution, and introductory calculus. No finance knowledge is assumed.",
+  "transcription": [
+    {
+      "chunk": "872c9cec-p2-c8",
+      "find": "\\frac{dG}{dt} + \\frac{1}{2}\\frac{d^2G}{dp^2}\\sigma^2p^2 \\right)",
+      "replace": "\\frac{dG}{dt} + \\frac{d^2G}{dp^2} \\right)",
+      "reason": "Page 2 equation (3) prints the second-derivative term as d^2G/dp^2 with no factor 1/2 and no sigma^2 p^2. The OCR answer wrote the textbook form."
+    },
+    {
+      "chunk": "872c9cec-p3-c9",
+      "find": ". (\\exp(\\sigma^2 \\Delta t) - 1)",
+      "replace": ".(\\exp \\sigma 2\\Delta - 1)",
+      "reason": "Page 3 equation (5) prints the last factor as (exp sigma 2 Delta - 1), with no superscript and no t. The OCR answer wrote exp(sigma^2 Delta t) - 1."
+    }
+  ],
   "source": {
     "title": "Modeling stock price dynamics on the Ghana Stock Exchange: A Geometric Brownian Motion approach (Quayesam, Lotsi & Mettle, 2024)",
     "url": "https://arxiv.org/abs/2403.13192",
     "license": "CC-BY-4.0"
   },
   "edits": [
+    {
+      "lesson": "stochastic-differential-equations-and-itos-lemma",
+      "block": "itos-lemma-eq",
+      "drop": true
+    },
     {
       "lesson": "solving-the-gbm-model-and-deriving-expectations",
       "title": "Solving the GBM Model for Log Returns"
@@ -110,6 +129,11 @@
       "notes": {
         "B": "Thinking the p-values are above the 0.05 threshold, so a unit root remains."
       }
+    },
+    {
+      "lesson": "maximum-likelihood-estimation-for-gbm-parameters",
+      "block": "parameters-meaning",
+      "text": "The variable $\\sigma$ represents the standard deviation of the log returns and is often interpreted as the volatility of the asset's returns. The drift of the log returns is typically the mean rate of return of the asset minus half the variance of the returns."
     }
   ],
   "accept": [],

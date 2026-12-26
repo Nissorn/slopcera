@@ -125,7 +125,7 @@
           "page": 2,
           "ordinal": 8,
           "kind": "equation",
-          "md": "$$dG = \\left( \\frac{dG}{dp}\\mu p + \\frac{dG}{dt} + \\frac{1}{2}\\frac{d^2G}{dp^2}\\sigma^2p^2 \\right) dt + \\frac{dG}{dp}\\sigma p ds$$",
+          "md": "$$dG = \\left( \\frac{dG}{dp}\\mu p + \\frac{dG}{dt} + \\frac{d^2G}{dp^2} \\right) dt + \\frac{dG}{dp}\\sigma p ds$$",
           "flags": []
         },
         {
@@ -205,7 +205,7 @@
           "page": 3,
           "ordinal": 9,
           "kind": "equation",
-          "md": "$$var(p_{t+1}) = p_t^2 \\exp(2\\mu + \\sigma^2 \\Delta t). (\\exp(\\sigma^2 \\Delta t) - 1)$$",
+          "md": "$$var(p_{t+1}) = p_t^2 \\exp(2\\mu + \\sigma^2 \\Delta t).(\\exp \\sigma 2\\Delta - 1)$$",
           "flags": []
         },
         {
@@ -804,15 +804,6 @@
           "kind": "equation",
           "latex": "dp = \\mu p dt + \\sigma p ds \\quad 0 \\le t < T",
           "origin": "quoted"
-        },
-        {
-          "id": "itos-lemma-eq",
-          "cites": [
-            "872c9cec-p2-c8"
-          ],
-          "kind": "equation",
-          "latex": "dG = \\left( \\frac{dG}{dp}\\mu p + \\frac{dG}{dt} + \\frac{1}{2}\\frac{d^2G}{dp^2}\\sigma^2p^2 \\right) dt + \\frac{dG}{dp}\\sigma p ds",
-          "origin": "quoted"
         }
       ],
       "quiz": [
@@ -1103,7 +1094,7 @@
             "872c9cec-p3-c14"
           ],
           "kind": "prose",
-          "md": "The variable $\\sigma$ represents the standard deviation of the log returns and is often interpreted as the volatility of the asset's returns. Meanwhile, the variable $\\mu$ represents the drift of the log returns and is typically the mean rate of return of the asset minus half the variance of the returns."
+          "md": "The variable $\\sigma$ represents the standard deviation of the log returns and is often interpreted as the volatility of the asset's returns. The drift of the log returns is typically the mean rate of return of the asset minus half the variance of the returns."
         }
       ],
       "quiz": [
@@ -1373,7 +1364,7 @@
     }
   ],
   "verification": {
-    "checkedAt": "2026-12-26T06:23:07.672Z",
+    "checkedAt": "2026-12-26T06:47:23.631Z",
     "judge": {
       "model": "google-ai-studio/gemini-decision-2",
       "promptVersion": "judge-v1"
@@ -1562,13 +1553,6 @@
             "matchedChunkId": "872c9cec-p2-c6",
             "judged": null,
             "accepted": null
-          },
-          {
-            "blockId": "itos-lemma-eq",
-            "status": "verbatim",
-            "matchedChunkId": "872c9cec-p2-c8",
-            "judged": null,
-            "accepted": null
           }
         ],
         "quizzes": [
@@ -1699,12 +1683,12 @@
           {
             "claimId": "parameters-meaning#s1",
             "blockId": "parameters-meaning",
-            "text": "Meanwhile, the variable $\\mu$ represents the drift of the log returns and is typically the mean rate of return of the asset minus half the variance of the returns.",
+            "text": "The drift of the log returns is typically the mean rate of return of the asset minus half the variance of the returns.",
             "cites": [
               "872c9cec-p3-c14"
             ],
             "label": "supported",
-            "p": 0.9877494003364065,
+            "p": 0.9936977072979943,
             "reason": null,
             "accepted": null
           }

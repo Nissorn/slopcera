@@ -14,20 +14,6 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
-    "key": "09170ecd13ace2f9600ce5def530ba6af70cbcb5a9a79f610be8f1f8a6dbf53f",
-    "kind": "explainer",
-    "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
-    "responseJson": "{\"md\":\"In computer science terms, think of a stock price process governed by a stochastic differential equation as a state transition function influenced by random noise. Here, $p$ is the state variable, $\\\\mu$ is the expected rate of return, and $\\\\sigma$ is the volatility. When you compute a function $G$ over this state $p$, It&#xF4;'s lemma acts like a chain rule for stochastic systems, allowing you to derive the differential $dG$ by incorporating both first-order derivatives and an extra second-order correction term due to the variance.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
-    "model": "google-ai-studio/gemini-3.5-flash-lite"
-  },
-  {
-    "key": "24ba5a18907a45bb1e2578e7ef430c13ac3c962483612e65cae2f8de568f7e35",
-    "kind": "explainer",
-    "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
-    "responseJson": "{\"md\":\"Just like how you use calculus in high school to find how a function changes when its input changes, Itô's lemma helps us find the change in a function $G$ when that function depends on a stock price $p$ following a stochastic process. The formula for $dG$ combines the rates of change with respect to both the stock price and time, along with an extra term involving the volatility $\\\\sigma$.\",\"cites\":[\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
-    "model": "google-ai-studio/gemini-3.5-flash-lite"
-  },
-  {
     "key": "253e6ab8c207b0117bbd9c715e24efb8e4246fcf7c7932eb385c62488391dda1",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/log-returns-and-empirical-data-exploration",
@@ -56,10 +42,17 @@
     "model": "google-ai-studio/gemini-decision-2"
   },
   {
-    "key": "37ebd7dd6e251fc36a799f876e2d4f174279c3ca98f7c5c856600b6f07fef785",
+    "key": "36b1db99e6d71ee1c24a96f97820fb04a7bd1cc9ed10abb45c80200b3f0a83be",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
-    "responseJson": "{\"md\":\"In biology, you are likely familiar with how systems change over time due to both predictable trends and random fluctuations, much like population growth models that include stochastic environmental noise. In financial mathematics, the stock price process is represented by a stochastic differential equation, where $\\\\mu$ is the expected rate of return and $\\\\sigma$ is the volatility. When you are looking at a function $G$ of this stock price $p$ and want to understand how that function behaves under the Itô process, you apply Itô's lemma. This gives you the differential $dG$, combining partial derivatives with respect to the stock price and time, along with the variance term scaled by $\\\\frac{1}{2}\\\\frac{d^2G}{dp^2}\\\\sigma^2p^2$.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
+    "responseJson": "{\"md\":\"In physics, you are familiar with equations of motion that describe how a physical quantity evolves over time, often containing deterministic drift and random fluctuations. Similarly, in finance, the stock price process is modeled using a stochastic differential equation where $\\\\mu$ represents the expected rate of return and $\\\\sigma$ denotes the volatility of the stock price.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
+    "key": "39be72631ddb15cbe87effee5a863b685beadc34278c26267935a11df7c1561e",
+    "kind": "explainer",
+    "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
+    "responseJson": "{\"md\":\"Think of the stock price process as a way to model how a stock's value changes over time. In this model, the expected rate of return, represented by $\\\\mu$, tells us the anticipated growth rate of the stock price, while $\\\\sigma$ measures its volatility within a given time period from $0$ to $T$.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -73,7 +66,7 @@
     "key": "3efd3cdf5e8bf2397739335adcefefe61f408fb78540cbdecdf873efd6d8c79f",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/maximum-likelihood-estimation-for-gbm-parameters",
-    "responseJson": "{\"md\":\"When you have a set of data and want to find the most likely parameters for a theoretical model, you can use a technique called Maximum Likelihood Estimation (MLE). For a Geometric Brownian Motion (GBM), the unknown parameters are $\\\\theta = (\\\\mu, \\\\sigma)$, representing the drift and the volatility of the log returns. MLE uses a log likelihood function based on the probability density function of the random variable $R_t$, assuming independence and normality, to estimate these values.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c14\"]}",
+    "responseJson": "{\"md\":\"In statistics, when you want to find the unknown parameters of a model, you can use a method called Maximum Likelihood Estimation, or MLE. For our geometric Brownian motion model, the unknown parameters are written as $\\\\theta = (\\\\mu, \\\\sigma)$. Once independence and normality assumptions are met, we use a log likelihood function $L(\\\\theta) = \\\\sum_{t=1}^{N} \\\\ln (f_\\\\theta(R_t))$ to estimate these parameters based on the probability density function of our random variables.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -112,10 +105,17 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
+    "key": "633ebecd5c1946bce2bd29537287f150116d5e5b6ce1ab534e301d303af308ad",
+    "kind": "explainer",
+    "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
+    "responseJson": "{\"md\":\"Think of the expected rate of return, denoted by $\\\\mu$, like an expected value or average growth rate in a computational model over time steps $dt$. In the stochastic differential equation governing the stock price $p$, $\\\\mu$ represents this expected rate of return alongside the volatility $\\\\sigma$.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
     "key": "6f2e60a5cadded5d7e8174e757a84afcc8081064971e036c83e471c799aeb63d",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/maximum-likelihood-estimation-for-gbm-parameters",
-    "responseJson": "{\"md\":\"In computer science terms, Maximum Likelihood Estimation (MLE) is an optimization technique used to find the model parameters $\\\\theta = (\\\\mu, \\\\sigma)$ that maximize the likelihood of observing our data. Assuming our data points are independent and normally distributed, we sum the log probabilities of each observed log return $R_t$ using the log likelihood function $L(\\\\theta) = \\\\sum_{t=1}^{N} \\\\ln (f_\\\\theta(R_t))$. Here, $f_\\\\theta(R_t)$ is the probability density function defined by the volatility $\\\\sigma$ and the drift $\\\\mu$.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c13\"]}",
+    "responseJson": "{\"md\":\"In computer science terms, Maximum Likelihood Estimation (MLE) is an optimization technique used to find the model parameters $\\\\theta = (\\\\mu, \\\\sigma)$ that maximize the likelihood of observing our data. Under independence and normality assumptions, we optimize the log likelihood function $L(\\\\theta)$, defined as the sum of the log probabilities of our individual log return observations $R_t$ given the probability density function $f_\\\\theta(R_t)$.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -136,14 +136,14 @@
     "key": "78d1f37a58a01aa7643004f709ac8b533c01e238c00b30606f9637a3cb477821",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/maximum-likelihood-estimation-for-gbm-parameters",
-    "responseJson": "{\"md\":\"In biology, you often use statistical models to estimate unknown parameters from observed data under specific assumptions like normality. Similarly, when modeling asset returns using Geometric Brownian Motion (GBM), we estimate the unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$ using the method of Maximum Likelihood Estimation (MLE) once independence and normality assumptions are met. This involves maximizing a log likelihood function summed over the probability density functions of the random variables.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\"]}",
+    "responseJson": "{\"md\":\"In biology, when you want to find the most likely parameters for a population distribution given a set of phenotypic measurements, you use Maximum Likelihood Estimation (MLE). Similarly, in finance, the unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$ in a Geometric Brownian Motion process are estimated using MLE once the independence and normality assumptions are satisfied. This involves maximizing the log likelihood function formed by summing the natural logarithms of the probability density function $f_\\\\theta(R_t)$ for each observation.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
     "key": "7d59435ec1375c25d0a0a7b5427a99d248d6b4788149470d569b5cceb1bca3f2",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/maximum-likelihood-estimation-for-gbm-parameters",
-    "responseJson": "{\"md\":\"In finance, when we want to fit a stochastic process like Geometric Brownian Motion (GBM) to market data, we need to estimate its unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$. Just as you might use statistical calibration techniques to fit models to historical asset prices, Maximum Likelihood Estimation (MLE) is used here to find the parameter values that maximize the likelihood of observing our sample log returns $R_t$. Under independence and normality assumptions, the log likelihood function aggregates the log of the probability density function across $N$ observations, where $\\\\sigma$ represents the volatility of the asset's returns and $\\\\mu$ represents the drift of the log returns.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c14\"]}",
+    "responseJson": "{\"md\":\"In finance, when we want to fit a stochastic process like Geometric Brownian Motion to historical asset data, we need to determine its unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$. Just as you might calibrate a pricing model to market data, Maximum Likelihood Estimation (MLE) provides a formal statistical framework to find the parameter values that maximize the likelihood of observing our sample of log returns $R_t$. Assuming independence and normality, we construct a log likelihood function $L(\\\\theta)$ by summing the natural logarithms of the probability density function for each observation, allowing us to estimate both the asset's volatility $\\\\sigma$ and its drift $\\\\mu$.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c13\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -161,6 +161,13 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
+    "key": "851d6b34cfe6b7bd75e06774df7bcf46509cbd2961d01c5f4a45f581d55264b0",
+    "kind": "explainer",
+    "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
+    "responseJson": "{\"md\":\"In finance, when modeling stock price processes via stochastic differential equations, the parameter $\\\\mu$ represents the expected rate of return of the stock price over time.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\"]}",
+    "model": "google-ai-studio/gemini-3.5-flash-lite"
+  },
+  {
     "key": "8929ccc0f8ff55779245218cba4c15812b2d03bad7107ab77eff5f05983663eb",
     "kind": "lesson",
     "lessonId": null,
@@ -168,24 +175,10 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
-    "key": "8c464b0671cc56ca5f7b4538c4ed5a55e8afb7569e0e96025c596e7cc55aa291",
-    "kind": "judge",
-    "lessonId": null,
-    "responseJson": "{\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9835342303740029,\"unsupported\":0.012857455818627546,\"contradicted\":0.0036083138073696986}},\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.0024372496046339513,\"supported\":0.9928339391801362,\"unsupported\":0.0047288112152300355}},\"q1\":{\"choice\":\"B\",\"probabilities\":{\"D\":0.0003576770846982887,\"C\":0.00029320191129900564,\"B\":0.998786238846884,\"A\":0.0005628821571186989}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"C\":0.0003007517068870859,\"A\":0.9988798519387686,\"B\":0.00048763869322637055,\"D\":0.00033175766111794816}},\"c1\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.012149322312696283,\"unsupported\":0.1240335159028093,\"supported\":0.8638171617844944}},\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9936430155068574,\"contradicted\":0.002406697152248245,\"unsupported\":0.003950287340894429}},\"c4\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9877494003364065,\"unsupported\":0.008897779286903837,\"contradicted\":0.003352820376689707}}}",
-    "model": "google-ai-studio/gemini-decision-2"
-  },
-  {
     "key": "8f89e0f7ab744c69139b06a6a2dc01485721e28d15acfe7b5eeaf2d5e62949f6",
     "kind": "lesson",
     "lessonId": null,
     "responseJson": "{\"blocks\":[{\"id\":\"model-spec\",\"kind\":\"prose\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\"],\"md\":\"The stock price process is represented by a stochastic differential equation. Here, $\\\\mu$ represents the expected rate of return and $\\\\sigma$ denotes the volatility of the stock price. If a function $G$ of $p$ follows the Itô's process, then we can apply Itô's lemma.\",\"latex\":null,\"origin\":null,\"lang\":null,\"code\":null},{\"id\":\"sde-eq\",\"kind\":\"equation\",\"cites\":[\"872c9cec-p2-c6\"],\"md\":null,\"latex\":\"dp = \\\\mu p dt + \\\\sigma p ds \\\\quad 0 \\\\le t < T\",\"origin\":\"quoted\",\"lang\":null,\"code\":null},{\"id\":\"itos-lemma-eq\",\"kind\":\"equation\",\"cites\":[\"872c9cec-p2-c8\"],\"md\":null,\"latex\":\"dG = \\\\left( \\\\frac{dG}{dp}\\\\mu p + \\\\frac{dG}{dt} + \\\\frac{1}{2}\\\\frac{d^2G}{dp^2}\\\\sigma^2p^2 \\\\right) dt + \\\\frac{dG}{dp}\\\\sigma p ds\",\"origin\":\"quoted\",\"lang\":null,\"code\":null}]}",
-    "model": "google-ai-studio/gemini-3.5-flash-lite"
-  },
-  {
-    "key": "9745c1ce98c7bfa6d73bf58728b67b38f83b3d893065186cada8860a669fce7a",
-    "kind": "explainer",
-    "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
-    "responseJson": "{\"md\":\"As someone with a background in physics, you can think of It%C3%B4's lemma as the stochastic counterpart to a Taylor expansion in calculus, similar to how we expand functions of fluctuating variables in statistical mechanics or quantum mechanics. Here, the stock price $p$ is governed by a stochastic differential equation where $\\\\mu$ is the expected rate of return and $\\\\sigma$ is the volatility, acting alongside a random increment $ds$. When you look at a function $G$ of this stochastic process, It%C3%B4's lemma gives its differential $dG$, incorporating both the first-order drift and time derivatives, as well as a second-order term involving $\\\\frac{1}{2}\\\\frac{d^2G}{dp^2}\\\\sigma^2p^2$ that arises from the non-negligible variance accumulated over infinitesimal time steps.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -199,7 +192,7 @@
     "key": "a3412075e601b03d4d3f58d0337dd3248ebbbc435ffe076832b29eadcd37ac15",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/maximum-likelihood-estimation-for-gbm-parameters",
-    "responseJson": "{\"md\":\"In physics, you are likely familiar with finding the most probable state or parameters of a system using probability distributions, much like using a Gaussian distribution for experimental errors. Here, Maximum Likelihood Estimation (MLE) is used to find the unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$ for Geometric Brownian Motion. Assuming the log returns $R_t$ are independent and normally distributed, the method maximizes the log likelihood function $L(\\\\theta) = \\\\sum_{t=1}^{N} \\\\ln (f_\\\\theta(R_t))$. The probability density function $f_\\\\theta(R_t)$ depends on the volatility $\\\\sigma$ and the drift $\\\\mu$, which characterizes the asset's mean rate of return and variance.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\",\"872c9cec-p3-c13\"]}",
+    "responseJson": "{\"md\":\"In physics, when you have experimental data and want to find the most likely physical parameters that generated your measurements assuming a normal distribution, you use Maximum Likelihood Estimation (MLE)—similar to $\\\\chi^2$ minimization. Here, the unknown parameters $\\\\theta = (\\\\mu, \\\\sigma)$ in the Geometric Brownian Motion process are estimated using MLE after satisfying independence and normality assumptions. The log likelihood function is expressed as the sum of the natural logarithms of the probability density functions $f_\\\\theta(R_t)$ for each observation $R_t$.\",\"cites\":[\"872c9cec-p3-c10\",\"872c9cec-p3-c11\",\"872c9cec-p3-c12\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
@@ -252,6 +245,13 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
+    "key": "cb854bbe1d3c07976f308c14d1f14035497ca2ea48a4f8e592bfde40e048e621",
+    "kind": "judge",
+    "lessonId": null,
+    "responseJson": "{\"c1\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.8638171617844944,\"contradicted\":0.012149322312696283,\"unsupported\":0.1240335159028093}},\"c4\":{\"choice\":\"supported\",\"probabilities\":{\"contradicted\":0.001849026227331503,\"unsupported\":0.004453266474674221,\"supported\":0.9936977072979943}},\"q1\":{\"choice\":\"B\",\"probabilities\":{\"C\":0.0003526935898432676,\"D\":0.00040114799998058366,\"A\":0.0006238608965580086,\"B\":0.9986222975136181}},\"q0\":{\"choice\":\"A\",\"probabilities\":{\"C\":0.00024162060610408896,\"D\":0.0003129183471225,\"B\":0.00041760481928297216,\"A\":0.9990278562274904}},\"c3\":{\"choice\":\"supported\",\"probabilities\":{\"unsupported\":0.0047288112152300355,\"contradicted\":0.0024372496046339513,\"supported\":0.9928339391801362}},\"c0\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9936430155068574,\"contradicted\":0.002406697152248245,\"unsupported\":0.003950287340894429}},\"c2\":{\"choice\":\"supported\",\"probabilities\":{\"supported\":0.9835342303740029,\"unsupported\":0.012857455818627546,\"contradicted\":0.0036083138073696986}}}",
+    "model": "google-ai-studio/gemini-decision-2"
+  },
+  {
     "key": "ccf0ed9665e979e95f6597d36a1a8257dbd1b0a36de152212aed82697171b6a0",
     "kind": "judge",
     "lessonId": null,
@@ -266,10 +266,10 @@
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
-    "key": "e60617f2b40cb245fb77b89d9f7275de37c159027d8cb8d0c3f0ed12c4c50952",
+    "key": "e5b585b6c3250408564e5abbb289ee005f3cf8d082887da257e43a4e37b7ec62",
     "kind": "explainer",
     "lessonId": "stock-prices-geometric-brownian-motion/v1/stochastic-differential-equations-and-itos-lemma",
-    "responseJson": "{\"md\":\"In finance, just as you use Taylor expansions to approximate changes in portfolio value based on underlying risk factors, Itô's lemma allows us to find the stochastic differential of a function $G$ of the stock price $p$. When the stock price follows a process given by $dp = \\\\mu p dt + \\\\sigma p ds$—where $\\\\mu$ is the expected rate of return and $\\\\sigma$ is the volatility—Itô's lemma defines the change in $G$ as $dG = \\\\left( \\\\frac{dG}{dp}\\\\mu p + \\\\frac{dG}{dt} + \\\\frac{1}{2}\\\\frac{d^2G}{dp^2}\\\\sigma^2p^2 \\\\right) dt + \\\\frac{dG}{dp}\\\\sigma p ds$.\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\",\"872c9cec-p2-c8\"]}",
+    "responseJson": "{\"md\":\"In biology, you are likely familiar with rates of growth or decay in populations or biochemical concentrations, often described by deterministic or stochastic models. In financial mathematics, the \\\"expected rate of return\\\" ($\\\\mu$) plays a parallel role by representing the anticipated percentage change over time in a stock price process ($p$), which is modeled as a stochastic differential equation alongside volatility ($\\\\sigma$).\",\"cites\":[\"872c9cec-p2-c5\",\"872c9cec-p2-c6\",\"872c9cec-p2-c7\"]}",
     "model": "google-ai-studio/gemini-3.5-flash-lite"
   },
   {
