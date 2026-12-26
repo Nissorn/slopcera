@@ -4,8 +4,9 @@ Slopsera is a community micro-course platform. It compiles dense papers into sho
 
 ## Where things are
 
-- **Spec**: GitHub issue #1 (`gh issue view 1 --repo Nissorn/slopcera`). Read it before any feature work. It owns the user stories, modules, data model, and test seams.
-- **Tickets**: issues #2 to #8, sub-issues of #1 with native "blocked by" links. Before you start a ticket, read its body and comments, and check that every blocker is closed.
+- **Specs**: GitHub issues #1 (the product) and #19 (courses written by the creator's own agent, lesson videos). `gh issue view 1 --repo Nissorn/slopcera`. Read #1 before any feature work: it owns the user stories, modules, data model, and test seams.
+- **Tickets**: sub-issues of a spec. Before you start one, read its body and comments, and check that every "blocked by" issue is closed.
+- **Agent-facing text**: `src/agent/` builds what a visitor's AI agent reads at `/agent/*.md`, and `skills/` holds the two skills the site serves.
 - **Design**: `docs/design.md`. Read it before you build or change any UI. It owns colors, the type scale, the nav, layout, and motion. The visual reference is prototype variant D on the `prototype/ui-design` branch.
 - **Research**: `docs/research/`. Read `02-platform-architecture.md` for Cloudflare free-tier limits and `03-ai-pipeline.md` for models, the slop check method, and prompt-injection handling.
 
@@ -24,13 +25,18 @@ These rules hold across every ticket. The spec explains why.
 
 - Work on one ticket per branch, cut from `main`. Open a PR that names the ticket, and check every acceptance criterion before you open it.
 - Test at the two seams the spec names: the slop check interface with a scripted fake judge, and the Worker's HTTP and MCP interface in the Cloudflare Workers test pool with a fake model gateway. Assert what a caller observes.
+- A change to agent-facing text is proven by a fresh agent that gets only the site's prompt. Run it twice: as an agent on the person's computer, and as a cloud bot whose terminal the person cannot reach. Unit tests see the text, not what a model does with it.
+- Every push to `main` deploys to production and runs D1 migrations. Merge when the user says to.
+- `npm test` builds, then tests. `npx vitest run` alone tests the last build.
 - The `prototype/ui-design` branch holds throwaway reference code. Rebuild components properly in the app, and keep that branch out of `main`.
 
 ## Dev environment
 
 Node, npm, and wrangler run only inside the OrbStack container, never on the Mac. Edit files on the Mac as usual; the repo is mounted at `/app`. This container-only rule is for developing this repo: the skills under `skills/` run on the creator's own machine.
 
-- Run every Node command through `./dev run`, for example `./dev run npm install` or `./dev run npx wrangler d1 migrations apply DB --local`. `./dev sh` opens a shell.
+- Run every Node command through `./dev run`, for example `./dev run npm install` or `./dev run npm test`. `./dev sh` opens a shell.
+- In a git worktree, use that worktree's `./dev`. Keep worktrees under `.worktrees/`, where the one shared container can see them.
+- `npm run demo` serves a local site on port 8787 with no API keys, seeds it, and prints a `sid=` cookie that signs you in as a creator. Model calls answer from saved outputs, so a new slop check does not run.
 - `node_modules`, `.wrangler`, the npm cache, and the wrangler login live in Docker volumes. Do not install anything globally on the Mac.
-- Bind dev servers to all interfaces so the Mac browser can reach them: `astro dev --host 0.0.0.0 --port 4321`, `wrangler dev --ip 0.0.0.0 --port 8787`. To expose a new port, add it to `compose.yaml`.
+- Bind dev servers to all interfaces so the Mac browser can reach them: `astro dev --host 0.0.0.0 --port 4321`, `astro preview --host 0.0.0.0 --port 8787`. To expose a new port, add it to `compose.yaml`.
 - Log in to Cloudflare with `./dev run npx wrangler login --device`, which needs no callback port, or put `CLOUDFLARE_API_TOKEN` in `.env`, which is gitignored.

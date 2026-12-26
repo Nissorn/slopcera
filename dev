@@ -3,8 +3,20 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# One container serves the whole clone. Compose run from a worktree would remount it onto that worktree,
+# so run compose from the main checkout and start the command in the caller's folder inside /app.
+here="$(pwd -P)"
+common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$here/.git")"
+root="$(cd "$(dirname "$common")" && pwd -P)"
+case "$here" in
+  "$root") workdir=/app ;;
+  "$root"/*) workdir="/app${here#"$root"}" ;;
+  *) echo "This worktree is outside $root, so the container cannot see it." >&2; exit 1 ;;
+esac
+cd "$root"
+
 # Allocate a TTY only when there is one. (macOS bash 3.2 errors on empty arrays under set -u.)
-if [[ -t 0 && -t 1 ]]; then exec_dev=(docker compose exec dev); else exec_dev=(docker compose exec -T dev); fi
+if [[ -t 0 && -t 1 ]]; then exec_dev=(docker compose exec -w "$workdir" dev); else exec_dev=(docker compose exec -T -w "$workdir" dev); fi
 
 ensure_up() {
   [[ -n "$(docker compose ps -q --status running dev 2>/dev/null)" ]] || docker compose up -d --build

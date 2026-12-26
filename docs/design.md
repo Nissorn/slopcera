@@ -23,6 +23,10 @@ The team rejected a Notion-style workspace layout for courses. Do not reintroduc
 | My learning | Course | Stat tiles, enrolled courses with progress rings and pace badges, and a weekly study chart drawn in CSS. |
 | Creator report | Course | Stat tiles for each slop check count, gate chips, and a two-column table of generated claim and source passage. Checks tick in one by one when the page opens. |
 
+## Audience
+
+Assume the visitor is not technical. A screen that asks them to use their own AI shows one action in everyday words, such as "Copy prompt" or "Download course file". Commands, keys, and server addresses go in a closed **Advanced** section.
+
 ## Color tokens
 
 | Token | Value | Use |
