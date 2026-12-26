@@ -4,7 +4,7 @@ import { seedCourse } from '../../seed';
 import { fakeDecisions } from '../fakes/decisions';
 import { fakeGoogle } from '../fakes/google';
 import { app, signIn } from '../support';
-import { STEM, accept, check, draftCourse, importCourse, publish, publishCourse, type DraftJson } from './creator';
+import { STEM, accept, check, draftCourse, importCourse, publish, publishCourse, setYoutube, type DraftJson } from './creator';
 import { mcpOk, mintToken } from './mcp';
 import { scan } from './page';
 
@@ -109,5 +109,17 @@ describe('the source label', () => {
     const seeded = `/courses/${seed.meta.slug}/${seed.lessons[0]!.slug}/`;
     expect((await scan(await text(seeded), '.source-chunk')).length).toBeGreaterThan(0);
     expect(await popoverLabels(seeded)).toEqual([]);
+  });
+});
+
+describe('the video label', () => {
+  it('sits with a lesson video, and is absent from a lesson with none', async () => {
+    const cookie = await creator();
+    expect((await importCourse(cookie, draftCourse('with-video'))).status).toBe(201);
+    expect((await setYoutube(cookie, 'with-video', 'one', 'https://youtu.be/dQw4w9WgXcQ')).status).toBe(303);
+    await publishDraft(cookie, 'with-video');
+
+    expect(await labels('/courses/with-video/one/', '[data-video-note]')).toEqual(['Video not slop checked']);
+    expect((await scan(await text('/courses/with-video/two/'), '[data-video-note]'))).toEqual([]);
   });
 });
