@@ -682,7 +682,14 @@
   overflow-wrap: anywhere;
 }
 
+.ai-setup-prompt {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .ai-steps {
+  list-style: decimal;
   margin: 0 0 10px;
   padding-left: 20px;
   font-size: 15px;

@@ -63,13 +63,14 @@ function fileBlock(course: AiDialogCourse): { node: HTMLElement; download: HTMLA
 }
 
 function agentBlock(course: AiDialogCourse): HTMLElement {
-  const text = el('textarea', { class: 'ai-prompt', readonly: true, rows: '4', 'aria-label': 'Prompt to paste into your AI agent' });
-  text.value = setupPrompt(course.origin, course);
+  // Not a textarea: the whole prompt must show at any width, so the person can read what they paste.
+  const prompt = setupPrompt(course.origin, course);
+  const text = el('div', { class: 'ai-prompt ai-setup-prompt' }, prompt);
   return section(
     'Using an AI agent? Copy this prompt and paste it.',
     steps('Copy the prompt.', 'Paste it into your agent.', 'Answer its questions. It asks before it installs anything.'),
     text,
-    el('div', { class: 'study-actions' }, copyButton('Copy prompt', () => text.value, text, true)),
+    el('div', { class: 'study-actions' }, copyButton('Copy prompt', () => prompt, text, true)),
   );
 }
 

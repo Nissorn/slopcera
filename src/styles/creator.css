@@ -888,7 +888,8 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
   font: 13px/1.5 var(--mono);
   background: var(--paper);
   color: var(--ink);
-  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .agent-steps summary {
@@ -898,6 +899,7 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
 }
 
 .agent-steps ol {
+  list-style: decimal;
   margin: 12px 0 0;
   padding-left: 20px;
 }
@@ -911,6 +913,7 @@ main.job[data-status='failed'] .phases li[data-state='current'] .dot::after {
 }
 
 .agent-quick {
+  list-style: decimal;
   margin: 0 0 12px;
   padding-left: 20px;
   line-height: 1.6;

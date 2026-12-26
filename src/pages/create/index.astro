@@ -62,7 +62,7 @@ const tokenCommand = `node "$HOME/.slopsera/course.mjs" token --server ${origin}
         <li>Paste it into your agent.</li>
         <li>Answer its questions. It asks before it installs anything.</li>
       </ol>
-      <textarea class="agent-prompt" id="agent-prompt" readonly rows="3" aria-label="Prompt to paste into your AI agent">{prompt}</textarea>
+      <div class="agent-prompt" id="agent-prompt">{prompt}</div>
       <p><button class="btn primary" type="button" data-copy="#agent-prompt">Copy prompt</button></p>
       <details class="agent-steps">
         <summary>Advanced: set it up yourself</summary>
