@@ -44,7 +44,7 @@ export function jobProgress(job: View): JobProgress {
   const fraction = job.status === 'ready' ? 1 : (current + inner) / order.length;
   const note =
     job.status === 'paused'
-      ? PAUSED_NOTE
+      ? (job.error ?? PAUSED_NOTE)
       : job.status === 'failed'
         ? (job.error ?? 'No reason was recorded.')
         : job.status === 'ready' && !job.review

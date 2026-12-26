@@ -34,6 +34,7 @@ export const ModelRegistry = z
       compilesPerCreatorPerDay: z.number().int().positive(),
       openFlagsPerLearner: z.number().int().positive(),
       recompilesPerCreatorPerDay: z.number().int().positive(),
+      judgeRequestsPerCreatorPerDay: z.number().int().positive(),
     }),
   })
   .superRefine((r, ctx) => {

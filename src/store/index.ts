@@ -4,6 +4,7 @@ export { CatalogQuery, CourseCard, listCourses, toFtsMatch } from './catalog';
 export { putSourceDoc, readChunks, readMacros, readSourceDocs, storedSourceBySha } from './sources';
 export { type CachedResponse, cacheGet, cachePut } from './ai-cache';
 export { reserveExplainCall } from './explain-meter';
+export { reserveJudgeCall } from './judge-meter';
 export * from './learner-store';
 export {
   type CompileJob,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createAiClient, createJudge } from '~/ai';
+import { createJudge } from '~/ai';
 import { agentLesson } from '~/agent/lesson';
 import { Block, BlockId, CourseSlug, LessonRef, LessonSlug, OptionId, QuizItem, QuizItemId, type Millis, type ProgressWrite, type UserId } from '~/domain';
 import type { AppEnv } from '~/env';
@@ -20,6 +20,7 @@ import {
   searchChunks,
 } from '~/store';
 import { parseDraftCourse, type SchemaError } from '~/verify';
+import { meteredJudge } from '~/verify/metered-judge';
 import { type ToolDef, type ToolOutcome, done, publicTool, refuse, tokenTool } from './tool';
 
 const READ_ONLY = { readOnlyHint: true } as const;
@@ -254,9 +255,10 @@ const runSlopCheck = tokenTool({
   input: { course: CourseSlug, lesson: LessonSlug },
   annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   async run({ course, lesson }, { app, user, now, origin }) {
-    const result = await checkDraftLesson(app.db, createJudge(createAiClient(app)), user.id, course, lesson, now);
+    const meter = meteredJudge(app, user.id);
+    const result = await checkDraftLesson(app.db, createJudge(meter.ai), user.id, course, lesson, now);
     if (result.kind === 'not-found') return refuse(`You have no lesson "${lesson}" in a course "${course}".`);
-    if (result.kind === 'judge-unavailable') return refuse(result.message);
+    if (result.kind === 'judge-unavailable') return refuse(meter.refusal() ?? result.message);
     const review = await courseReview(app.db, user.id, course);
     if (!review) return refuse(`You have no course "${course}".`);
     const checked = review.lessons.find((l) => l.slug === lesson);

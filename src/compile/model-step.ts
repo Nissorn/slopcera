@@ -6,7 +6,8 @@ import { pauseCompileJob, recordCompileCall, resumeCompileJob } from '~/store';
 
 export type Attempt<T> =
   | { kind: 'ok'; value: T }
-  | { kind: 'rate-limited' }
+  /** `note` replaces the model rate limit wording on the paused job. */
+  | { kind: 'rate-limited'; note?: string | null }
   | { kind: 'invalid'; issues: readonly string[] }
   | { kind: 'offline'; message: string };
 
@@ -62,7 +63,7 @@ export async function modelStep<T>(ctx: ModelStepContext, name: string, call: (a
       const out = await call(rec.ai);
       const now = Date.now();
       if (out.kind === 'rate-limited') {
-        await pauseCompileJob(ctx.db, ctx.jobId, now);
+        await pauseCompileJob(ctx.db, ctx.jobId, now, out.note);
         return { kind: 'rate-limited' };
       }
       const record = rec.last();
