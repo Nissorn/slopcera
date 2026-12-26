@@ -9,8 +9,10 @@ import {
   type LessonRowId,
   type LessonSlug,
   type LessonVerification,
+  type Provenance,
   type VerificationCounts,
   lessonRowId,
+  sourceLabel,
 } from '~/domain';
 import { toFtsMatch } from './catalog';
 import {
@@ -102,7 +104,7 @@ export interface PublishedCourse {
   version: number;
   seed: boolean;
   counts: VerificationCounts;
-  sources: { title: string; url: string | null; license: string }[];
+  sources: { title: string; url: string | null; license: string; provenance: Provenance }[];
   lessons: { slug: LessonSlug; title: string; prerequisites: LessonSlug[]; counts: VerificationCounts }[];
 }
 
@@ -118,7 +120,7 @@ const lessonClaims = (label: string) =>
 function courseQueries(db: D1Database, c: PublishedRow): D1PreparedStatement[] {
   return [
     db
-      .prepare(`SELECT d.title, d.url, d.license FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`)
+      .prepare(`SELECT d.title, d.url, d.license, d.provenance FROM source_doc d JOIN json_each(?1) j ON j.value = d.id ORDER BY j.key`)
       .bind(c.doc_ids_json),
     db
       .prepare(
@@ -151,7 +153,7 @@ function toPublishedCourse(c: PublishedRow, [sources, lessons]: readonly D1Resul
     version: c.version,
     seed: c.source_kind === 'seed',
     counts: countsOf(c),
-    sources: all<{ title: string; url: string | null; license: string }>(sources!),
+    sources: all<PublishedCourse['sources'][number]>(sources!),
     lessons: all<LessonSummaryRow>(lessons!).map((l) => ({
       slug: l.slug,
       title: l.title,
@@ -247,6 +249,7 @@ export interface ChunkHit {
   snippet: string;
   flags: Chunk['flags'];
   citation: string;
+  sourceLabel?: string;
 }
 
 export type ChunkSearch = { kind: 'hits'; hits: ChunkHit[] } | { kind: 'no_such_course' } | { kind: 'no_terms' };
@@ -257,6 +260,7 @@ interface HitRow {
   kind: Chunk['kind'];
   md: string;
   doc_title: string;
+  doc_provenance: Provenance;
   snippet: string;
   flags_json: string;
 }
@@ -271,7 +275,7 @@ export async function searchChunks(db: D1Database, course: CourseSlug, query: st
            JOIN course_version v ON v.course_id = c.id AND v.version = c.current_version AND v.published_at IS NOT NULL
            JOIN json_each(${DOC_IDS}) j
           WHERE c.id = ?1 AND c.status = 'published')
-       SELECT ch.id, ch.page, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, snippet(chunk_fts, 0, '«', '»', ' … ', 24) AS snippet
+       SELECT ch.id, ch.page, ch.kind, ch.md, ch.flags_json, d.title AS doc_title, d.provenance AS doc_provenance, snippet(chunk_fts, 0, '«', '»', ' … ', 24) AS snippet
          FROM chunk_fts
          JOIN source_chunk ch ON ch.rid = chunk_fts.rowid
          JOIN source_doc d ON d.id = ch.doc_id
@@ -295,6 +299,7 @@ export async function searchChunks(db: D1Database, course: CourseSlug, query: st
       snippet: r.snippet,
       flags: JSON.parse(r.flags_json),
       citation: `[${r.id}, p. ${r.page}]`,
+      ...sourceLabel(r.doc_provenance),
     })),
   };
 }

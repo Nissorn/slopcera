@@ -234,7 +234,7 @@ describe('untrusted text in a published bundle', () => {
     });
     const [p1, p2] = [`aaaa0012-p1-c0`, `aaaa0012-p2-c1`];
     expect(body).toContain(`### ${p1} · Primer, p. 1 · flagged: injection-pattern, hidden-text`);
-    expect(body).toContain(`### ${p2} · Primer, p. 2\n`);
+    expect(body).toContain(`### ${p2} · Primer, p. 2 · Source text supplied by the creator\n`);
 
     const lesson = await mcpOk('get_lesson', { course: 'export-flagged', lesson: 'one' });
     expect(lesson.passages.find((p: { chunkId: string }) => p.chunkId === p1).flags).toEqual(['injection-pattern', 'hidden-text']);

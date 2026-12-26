@@ -11,6 +11,7 @@ import {
   type SentenceStatus,
   type VerificationCounts,
   sentenceStatus,
+  sourceLabel,
   splitSentences,
   summarize,
 } from '~/domain';
@@ -57,7 +58,7 @@ export interface AgentLesson {
   position: number;
   blocks: AgentBlock[];
   quiz: AgentQuiz[];
-  passages: { chunkId: ChunkId; doc: string; page: number; md: string; flags: Chunk['flags'] }[];
+  passages: { chunkId: ChunkId; doc: string; page: number; md: string; flags: Chunk['flags']; sourceLabel?: string }[];
   counts: VerificationCounts;
 }
 
@@ -133,7 +134,7 @@ export function agentLesson(reader: ReaderLesson, opts: { answers: boolean }): A
     quiz,
     passages: [...reader.passages.values()]
       .filter((p) => cited.has(p.chunk.id))
-      .map((p) => ({ chunkId: p.chunk.id, doc: p.doc.title, page: p.chunk.page, md: p.chunk.md, flags: p.chunk.flags })),
+      .map((p) => ({ chunkId: p.chunk.id, doc: p.doc.title, page: p.chunk.page, md: p.chunk.md, flags: p.chunk.flags, ...sourceLabel(p.doc.provenance) })),
     counts: summarize([verification]),
   };
 }

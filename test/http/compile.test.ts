@@ -3,10 +3,12 @@ import { introspectWorkflow } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CallRecord, CompileJobView } from '~/domain';
 import { resolveRoute } from '~/ai';
+import { seedCourse } from '../../seed';
 import { appEnv } from '~/env';
 import { broken, defaultOutline, fakeCompile, hold, limited, reply } from '../fakes/compile';
 import { fakeGoogle } from '../fakes/google';
 import { app, form, signIn } from '../support';
+import { draftCourse, importCourse } from './creator';
 import { scan } from './page';
 
 const ORIGIN = 'http://example.com';
@@ -283,5 +285,116 @@ describe('compiling a course from an uploaded PDF', () => {
     expect(models.callsFor('lesson', 'downhill').map((c) => c.turns), 'the answer and its two repairs, with no Workflow retry').toEqual([2, 4, 6]);
     expect(models.callsFor('lesson', 'step-size')).toHaveLength(0);
     expect(models.callsFor('quiz', 'downhill')).toHaveLength(0);
+  });
+});
+
+describe('the source a web compile builds from', () => {
+  const LABEL = 'Source text supplied by the creator';
+  const REFUSED = 'is already stored with text that another creator supplied';
+  const creator = () => signIn(google.person());
+
+  /** Starts a compile, waits for its Workflow to end, and returns the job. */
+  async function compiled(wf: Awaited<ReturnType<typeof fastWorkflow>>, cookie: string, sha: string) {
+    const started = (await wf.get()).length;
+    const id = await startCompile(cookie, sha);
+    await (await wf.get())[started]!.waitForStatus('complete');
+    return jobView(cookie, id);
+  }
+
+  const creatorLabels = async (cookie: string, slug: string) =>
+    (await scan(await (await app(`/create/${slug}/preview/downhill/`, { headers: { cookie } })).text(), '.source-chunk [data-creator-source]')).map((n) => n.text);
+
+  /** A course a creator imports with their own text for the PDF `sha`, under chunk ids no OCR or plain split makes. */
+  const suppliedCourse = (slug: string, sha: string) => {
+    const course = JSON.parse(
+      JSON.stringify(draftCourse(slug))
+        .replaceAll('abcdef12'.padEnd(64, '0'), sha)
+        .replaceAll('abcdef12-p1-c0', 'abcdef12-p1-c8')
+        .replaceAll('abcdef12-p2-c1', 'abcdef12-p2-c9')
+        .replaceAll('abcdef12', sha.slice(0, 8)),
+    ) as ReturnType<typeof draftCourse>;
+    course.sources[0]!.chunks.forEach((c, i) => (c.ordinal = 8 + i));
+    return course;
+  };
+
+  it('is unlabeled when OCR read the PDF, and another creator compiles from it without a second OCR', async () => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+
+    const mine = await compiled(wf, first, sha);
+    expect(mine, mine.error ?? '').toMatchObject({ status: 'ready' });
+    const theirs = await compiled(wf, second, sha);
+    expect(theirs, theirs.error ?? '').toMatchObject({ status: 'ready' });
+
+    expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(1);
+    expect(await creatorLabels(second, theirs.course!.slug)).toEqual([]);
+  });
+
+  it('is labeled when the browser text stood in, and only that creator can compile from it again', async () => {
+    await using wf = await fastWorkflow();
+    const [first, second] = [await creator(), await creator()];
+    const sha = await upload(first);
+    models.script('ocr', sha.slice(0, 8), limited);
+
+    const mine = await compiled(wf, first, sha);
+    expect(mine, mine.error ?? '').toMatchObject({ status: 'ready' });
+    expect(await creatorLabels(first, mine.course!.slug)).toEqual([LABEL]);
+    const again = await compiled(wf, first, sha);
+    expect(again, again.error ?? '').toMatchObject({ status: 'ready' });
+
+    const theirs = await compiled(wf, second, sha);
+    expect(theirs).toMatchObject({ status: 'failed', course: null });
+    expect(theirs.error).toContain(REFUSED);
+  });
+
+  it('refuses text another creator imported for the PDF, also after that creator deletes their account', async () => {
+    await using wf = await fastWorkflow();
+    const [supplier, other] = [await creator(), await creator()];
+    const sha = await upload(other);
+    expect((await importCourse(supplier, suppliedCourse('supplied-first', sha))).status).toBe(201);
+
+    expect((await compiled(wf, other, sha)).error).toContain(REFUSED);
+
+    expect((await form('/account/delete', supplier, { confirm: 'delete' })).status).toBe(303);
+    const orphaned = await compiled(wf, other, sha);
+    expect(orphaned).toMatchObject({ status: 'failed', course: null });
+    expect(orphaned.error).toContain(REFUSED);
+    expect(models.callsFor('outline'), 'no model saw the supplied text').toHaveLength(0);
+  });
+
+  it('compiles from a seeded source, and leaves it unlabeled', async () => {
+    await using wf = await fastWorkflow();
+    const sid = await creator();
+    const { sha256: sha } = seedCourse('gradient-descent-primer').sources[0]!;
+    await env.BUCKET.put(`pdf/${sha}`, '%PDF-1.4');
+
+    const job = await compiled(wf, sid, sha);
+    expect(job, job.error ?? '').toMatchObject({ status: 'ready' });
+    expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(0);
+    expect(await creatorLabels(sid, job.course!.slug)).toEqual([]);
+  });
+
+  it('stops, and adds nothing to their source, when another creator stores the PDF while OCR reads it', async () => {
+    await using wf = await fastWorkflow();
+    const [supplier, other] = [await creator(), await creator()];
+    const sha = await upload(other);
+    const gate = hold();
+    models.script('ocr', sha.slice(0, 8), gate.reply);
+    const theirs = suppliedCourse('supplied-during-ocr', sha);
+
+    try {
+      const id = await startCompile(other, sha);
+      const [instance] = await wf.get();
+      await vi.waitFor(async () => expect(models.callsFor('ocr', sha.slice(0, 8))).toHaveLength(1));
+      expect((await importCourse(supplier, theirs)).status).toBe(201);
+      gate.release();
+      await instance!.waitForStatus('complete');
+
+      expect((await jobView(other, id)).error).toContain(REFUSED);
+    } finally {
+      gate.release();
+    }
+    expect((await importCourse(supplier, theirs)).status, 'the stored source still matches what its creator sent').toBe(200);
   });
 });

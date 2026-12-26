@@ -1,4 +1,4 @@
-import { type Chunk, type DocHash, type DraftCourse, type SourceDoc, type VerifiedCourse, equationClaimId, qualifiedClaimId, withCounts } from '~/domain';
+import { type Chunk, type DocHash, type DraftCourse, type Provenance, type SourceDoc, type VerifiedCourse, equationClaimId, qualifiedClaimId, withCounts } from '~/domain';
 import { type Stmt, stmt } from './statements';
 
 export type CourseWrite =
@@ -7,6 +7,12 @@ export type CourseWrite =
 
 /** Wraps a statement's SQL in the caller's write guard, which supplies the parameters after the ones passed here. */
 export type Guard = (sqlFor: (owned: string) => string, ...params: (string | number | null)[]) => Stmt;
+
+/** Who wrote a source doc. Callers pass it from the server, never from a request body. */
+export interface SourceOrigin {
+  provenance: Provenance;
+  suppliedBy: string | null;
+}
 
 export type SourceChunk = Chunk & { docId: DocHash };
 export const sourceChunks = (sources: readonly SourceDoc[]): SourceChunk[] => sources.flatMap((d) => d.chunks.map((c) => ({ ...c, docId: d.id })));
@@ -30,30 +36,33 @@ export function groupBySize(chunks: readonly SourceChunk[]): SourceChunk[][] {
 }
 
 // SQLite needs a WHERE after INSERT ... SELECT so ON CONFLICT is not parsed as a join condition.
-export function sourceDocStatement(sources: readonly SourceDoc[], guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
+export function sourceDocStatement(sources: readonly SourceDoc[], origin: SourceOrigin, guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
   const docs = sources.map(({ chunks: _chunks, ...doc }) => doc);
   return guarded(
-    (owned) => `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest)
+    (owned) => `INSERT INTO source_doc (id, title, url, sha256, page_count, license, macros_json, ingest, provenance, supplied_by)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.title'), json_extract(value, '$.url'),
               json_extract(value, '$.sha256'), json_extract(value, '$.pageCount'), json_extract(value, '$.license'),
-              json_extract(value, '$.macros'), json_extract(value, '$.ingest')
+              json_extract(value, '$.macros'), json_extract(value, '$.ingest'), ?2, ?3
          FROM json_each(?1) WHERE ${owned}
        ON CONFLICT(id) DO ${onConflict === 'update' ? `UPDATE SET title = excluded.title, url = excluded.url, page_count = excluded.page_count,
-         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest` : 'NOTHING'}`,
-    JSON.stringify(docs),
+         license = excluded.license, macros_json = excluded.macros_json, ingest = excluded.ingest,
+         provenance = excluded.provenance, supplied_by = excluded.supplied_by` : 'NOTHING'}`,
+    JSON.stringify(docs), origin.provenance, origin.suppliedBy,
   );
 }
 
-export function sourceChunkStatement(chunks: readonly SourceChunk[], guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
+// A chunk is written only into a doc of the same origin, so a write that lost a race adds nothing to another writer's doc.
+export function sourceChunkStatement(chunks: readonly SourceChunk[], origin: SourceOrigin, guarded: Guard, onConflict: 'update' | 'nothing'): Stmt {
   return guarded(
     (owned) => `INSERT INTO source_chunk (id, doc_id, page, ordinal, kind, md, flags_json)
        SELECT json_extract(value, '$.id'), json_extract(value, '$.docId'), json_extract(value, '$.page'),
               json_extract(value, '$.ordinal'), json_extract(value, '$.kind'), json_extract(value, '$.md'),
               json_extract(value, '$.flags')
          FROM json_each(?1) WHERE ${owned}
+          AND EXISTS (SELECT 1 FROM source_doc d WHERE d.id = json_extract(value, '$.docId') AND d.provenance = ?2 AND d.supplied_by IS ?3)
        ON CONFLICT(id) DO ${onConflict === 'update' ? `UPDATE SET page = excluded.page, ordinal = excluded.ordinal, kind = excluded.kind,
          md = excluded.md, flags_json = excluded.flags_json` : 'NOTHING'}`,
-    JSON.stringify(chunks),
+    JSON.stringify(chunks), origin.provenance, origin.suppliedBy,
   );
 }
 
@@ -121,9 +130,10 @@ export function courseStatements(write: CourseWrite): Stmt[] {
   );
 
   const onConflict = seed ? 'update' : 'nothing';
+  const origin: SourceOrigin = seed ? { provenance: 'slopsera', suppliedBy: null } : { provenance: 'creator', suppliedBy: write.ownerUserId };
   out.push(
-    sourceDocStatement(course.sources, guarded, onConflict),
-    ...groupBySize(sourceChunks(course.sources)).map((group) => sourceChunkStatement(group, guarded, onConflict)),
+    sourceDocStatement(course.sources, origin, guarded, onConflict),
+    ...groupBySize(sourceChunks(course.sources)).map((group) => sourceChunkStatement(group, origin, guarded, onConflict)),
   );
   if (seed) {
     out.push(

@@ -76,7 +76,8 @@ export function renderBundle(content: CourseContent, origin: string): string {
   out.push('', '## Source chunks');
   for (const p of chunks) {
     const flagged = p.flags.length > 0 ? ` · flagged: ${p.flags.join(', ')}` : '';
-    out.push('', `### ${p.chunkId} · ${oneLine(p.doc)}, p. ${p.page}${flagged}`, '', quote(p.md));
+    const supplied = p.sourceLabel ? ` · ${p.sourceLabel}` : '';
+    out.push('', `### ${p.chunkId} · ${oneLine(p.doc)}, p. ${p.page}${flagged}${supplied}`, '', quote(p.md));
   }
 
   out.push('', '## Answer key');
