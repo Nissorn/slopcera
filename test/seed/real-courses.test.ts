@@ -4,6 +4,7 @@ import { Background, type CourseId, lessonRowId, normalizeSelection, summarize }
 import highlights from '../../seed/demo/highlights.json';
 import { SEED_VERSION, seedCourse } from '../../seed';
 import { seedCacheStatements } from '../../seed/cache';
+import { page, scan } from '../http/page';
 
 const REAL = [
   { slug: 'pinns-trivial-solutions', license: 'CC-BY-SA-4.0', url: 'https://arxiv.org/abs/2112.05620', authors: 'Leiteritz & Pflüger' },
@@ -20,6 +21,16 @@ describe.each(REAL)('seed course $slug', ({ slug, license, url, authors }) => {
     const [source] = course.sources;
     expect(source).toMatchObject({ license, url });
     expect(source!.title).toContain(authors);
+  });
+
+  it('shows the credit on the course page: title with authors, a link to the paper, and the license', async () => {
+    const { status, html } = await page(`/courses/${slug}/`);
+    expect(status).toBe(200);
+    const [credit] = await scan(html, 'span.license');
+    const [link] = await scan(html, 'a[href^="https://arxiv.org"]', ['href']);
+    expect(link!.attrs.href).toBe(url);
+    expect(link!.text.replaceAll('&amp;', '&')).toContain(authors);
+    expect(credit!.text).toBe(`(${license})`);
   });
 
   it('is fully verified: nothing contradicted, every unsupported sentence accepted with a reason, every quiz key agreed', () => {
