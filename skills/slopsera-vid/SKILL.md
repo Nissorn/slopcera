@@ -48,6 +48,14 @@ Ask the creator which voice to use.
   node SKILL/scripts/voice.mjs DIR --takes <folder>
   ```
 
+- **A speech API**, when the creator has a key. They put it in `SKILL/.env` themselves; do not ask for it in the chat and do not print that file.
+
+  ```sh
+  node SKILL/scripts/voice.mjs DIR --tts [--voice <name>]
+  ```
+
+  `TTS_API_KEY` is the only line needed for Google Gemini (`GEMINI_API_KEY` also works). For a service with OpenAI's `/audio/speech` route, add `TTS_PROVIDER=openai`, and `TTS_BASE_URL`, `TTS_MODEL`, and `TTS_VOICE` when they differ from OpenAI's. Tell the creator that the `say` text goes to that service. Each line is kept in `DIR/tts/`, so an edited script sends only the changed lines.
+
 - **macOS text-to-speech**: tell them that Slopsera has not checked Apple's terms for publishing a system voice.
 
   ```sh

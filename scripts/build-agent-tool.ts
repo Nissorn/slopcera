@@ -53,6 +53,6 @@ const file = `${outDir}/course.mjs`;
 writeFileSync(file, `${notices()}\n${readFileSync(file, 'utf8')}`);
 
 // The lesson video skill is plain files plus a lockfile, so it ships as an archive without node_modules.
-execFileSync('tar', ['-czf', `${outDir}/slopsera-vid.tar.gz`, '--exclude', 'node_modules', '-C', `${root}skills`, 'slopsera-vid'], {
+execFileSync('tar', ['-czf', `${outDir}/slopsera-vid.tar.gz`, '--exclude', 'node_modules', '--exclude', '.env', '-C', `${root}skills`, 'slopsera-vid'], {
   env: { ...process.env, COPYFILE_DISABLE: '1' },
 });
