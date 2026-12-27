@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Makes the audio for a narration script, one clip for each line, and builds the storyboard from the clip lengths.
-// Usage: voice.mjs <folder> [--takes <folder of your recordings>] [--voice <macOS voice>]
+// Usage: voice.mjs <folder> [--takes <folder of your recordings> | --tts] [--voice <macOS voice>]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { EQUATION_CUE, screenChanges, speech } from './lib/narration.mjs';
 import { storyboardFrom } from './lib/storyboard.mjs';
+import { speechFile, ttsConfig } from './lib/tts.mjs';
 
 const RATE = 48_000;
 const BYTES_PER_SEC = RATE * 2;
@@ -39,11 +41,12 @@ function wav(pcm) {
   return Buffer.concat([header, pcm]);
 }
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { takes: { type: 'string' }, voice: { type: 'string' } } });
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { takes: { type: 'string' }, tts: { type: 'boolean' }, voice: { type: 'string' } } });
 if (!positionals[0]) {
-  console.error('Usage: voice.mjs <folder> [--takes <folder>] [--voice <name>]');
+  console.error('Usage: voice.mjs <folder> [--takes <folder> | --tts] [--voice <name>]');
   process.exit(2);
 }
+if (values.takes && values.tts) fail('Use --takes or --tts, not both.');
 const folder = path.resolve(positionals[0]);
 const narration = JSON.parse(fs.readFileSync(path.join(folder, 'narration.json'), 'utf8'));
 const lessonFile = path.join(folder, 'lesson.json');
@@ -69,6 +72,18 @@ try {
     const missing = spoken.filter((l) => !takeFor(l.id));
     if (missing.length) fail(`No recording in ${values.takes} for:\n${missing.map((l) => `  ${l.id}: ${l.say}`).join('\n')}`);
     for (const l of spoken) clips.set(l.id, decode(path.join(values.takes, takeFor(l.id))));
+  } else if (values.tts) {
+    const envFile = fileURLToPath(new URL('../.env', import.meta.url));
+    if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+    try {
+      const config = ttsConfig({ ...process.env, ...(values.voice && { TTS_VOICE: values.voice }) });
+      console.log(`Speech from ${config.base} (${config.model}, ${config.voice}). The "say" text is sent there.`);
+      for (const l of spoken) clips.set(l.id, decode(await speechFile(config, l.say, path.join(folder, 'tts'))));
+    } catch (e) {
+      // `finally` does not run after process.exit, so the temporary folder is removed here.
+      fs.rmSync(temp, { recursive: true, force: true });
+      fail(e.message);
+    }
   } else {
     for (const l of spoken) {
       const file = path.join(temp, `${l.id.replace(/\W/g, '')}.aiff`);

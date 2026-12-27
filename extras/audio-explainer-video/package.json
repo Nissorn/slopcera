@@ -1,0 +1,7 @@
+{
+  "name": "audio-explainer-video",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": { "playwright-core": "1.64.1" }
+}

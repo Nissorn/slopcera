@@ -1,0 +1,14 @@
+{
+  "s": 4,
+  "e": 8,
+  "type": "worked_derivation",
+  "title": "เข้าใจสูตรผ่านตัวเลขทันที",
+  "givens": [
+    { "k": "\\eta", "v": "0.1" }
+  ],
+  "lines": [
+    { "m": "\\Delta \\theta = -0.1 \\cdot \\nabla L", "note": "ก้าวสวนทางความชัน" }
+  ],
+  "result": { "label": "อัปเดต", "m": "\\theta_1 = \\theta_0 + \\Delta \\theta" },
+  "steps": [4.6, 5.8, 7.0]
+}

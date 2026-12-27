@@ -1,0 +1,143 @@
+{
+  "title": "Sample: Pollo Two-Branch PINN + 2RC formulas (technical archetypes)",
+  "audioPath": null,
+  "silent": true,
+  "fps": 30,
+  "duration": 170,
+  "scenes": [
+    {
+      "s": 0, "e": 8, "act": "navy", "type": "hook_hero", "chapter": "EP4 · Pollo 2RC",
+      "icon": "bolt", "title": "ทำไมแรงดันถึง “โกหก” ตอนมีโหลด?", "sub": "V(t) ≠ SoC(t) เมื่อมีกระแสไหล",
+      "pills": ["2RC ECM", "Coulomb Counting", "Two-Branch PINN"],
+      "steps": [2.0, 3.2, 4.4]
+    },
+    {
+      "s": 8, "e": 34, "act": "indigo", "type": "equation_dissection", "chapter": "1 · 2RC ECM",
+      "title": "สมการแรงดันขั้ว 2RC", "sub": "Formula A · ถอดทีละเทอม",
+      "note": "I > 0 = คายประจุ",
+      "terms": [
+        { "m": "V_t(t)", "tone": "primary", "meaning": "แรงดันที่เซนเซอร์อ่านได้จริง", "py": "v_measured", "unit": "V" },
+        "=",
+        { "m": "\\text{OCV}(SoC)", "tone": "secondary", "meaning": "แรงดันพัก: S-curve ตาม SoC", "py": "ocv_lookup(soc)", "unit": "V" },
+        "-",
+        { "m": "I(t) \\cdot R_0", "tone": "warn", "meaning": "ดรอปทันทีตอนเปิดโหลด", "py": "current_a * r_ohm", "unit": "V" },
+        "-",
+        { "m": "V_1(t)", "tone": "primary", "meaning": "โพลาไรเซชันเร็ว (τ₁ ≈ 10 s)", "py": "v_rc1", "unit": "V" },
+        "-",
+        { "m": "V_2(t)", "tone": "danger", "meaning": "โพลาไรเซชันช้า (τ₂ ≈ 100 s)", "py": "v_rc2", "unit": "V" }
+      ],
+      "takeaway": "V(t) ปนทั้ง I·R₀ และ V₁, V₂ → ต้องป้อน [V, I, T] พร้อมกัน",
+      "steps": [10.0, 13.5, 17.5, 21.5, 25.0, 29.0]
+    },
+    {
+      "s": 34, "e": 60, "act": "teal", "type": "circuit_signal_lab", "chapter": "1 · 2RC ECM",
+      "title": "เปิดโหลด 3 A แล้วดูแรงดันตอบสนอง", "sub": "simulated 2RC · τ₁ 10 s · τ₂ 120 s",
+      "circuit": "2rc", "simSec": 180,
+      "params": { "r0": 0.05, "r1": 0.015, "c1": 700, "r2": 0.025, "c2": 4800, "capAh": 3.0, "soc0": 0.9 },
+      "profile": [[0, 0], [10, 3], [100, 0]],
+      "plots": ["I", "V", "SoC"],
+      "signNote": "I > 0 = คายประจุ (Formula A)",
+      "focus": [
+        { "part": "R0", "at": 10.5, "label": "ดรอปทันที I·R₀" },
+        { "part": "RC1", "at": 30, "label": "V₁ ไล่ตามเร็ว (τ₁)" },
+        { "part": "SoC", "at": 70, "label": "SoC ลดเป็นเส้นตรง" },
+        { "part": "RC2", "at": 99, "label": "V₂ ยังค้างอยู่ (τ₂)" },
+        { "part": "V", "at": 140, "label": "ตัดโหลด: ค่อยๆ เด้งกลับ" }
+      ],
+      "steps": [37.0, 41.5, 46.0, 50.0, 54.0]
+    },
+    {
+      "s": 60, "e": 84, "act": "plum", "type": "math_code_split", "chapter": "2 · RC = EMA",
+      "title": "ODE ของ RC = EMA หนึ่งบรรทัด", "sub": "Euler step ใน Python",
+      "file": "rc_branch.py", "mathLabel": "FORMULA B",
+      "terms": [
+        { "m": "\\frac{d V_k}{d t}", "tone": "primary" },
+        "=",
+        { "m": "-\\frac{V_k}{R_k C_k}", "tone": "secondary" },
+        "+",
+        { "m": "\\frac{I(t)}{C_k}", "tone": "warn" }
+      ],
+      "code": [
+        "tau_k = r_k * c_k              # seconds (RC1 ~10s)",
+        "v_k = torch.zeros(batch, 1)",
+        "for i in range(steps):",
+        "    dv = -v_k / tau_k + current_a[i] / c_k",
+        "    v_k = v_k + dt * dv        # Euler = EMA update",
+        "    v_hist.append(v_k)"
+      ],
+      "links": [
+        { "term": 2, "line": 0, "var": "tau_k", "shape": "[]", "value": "tensor(10.5000)", "note": "τ = R·C คือ “ความหน่วง” ของฟิลเตอร์" },
+        { "term": 4, "line": 3, "var": "current_a[i] / c_k", "shape": "[B, 1]", "value": "tensor([[0.0043]])", "note": "กระแสค่อยๆ ชาร์จตัวเก็บประจุ" },
+        { "term": 0, "line": 4, "var": "v_k", "shape": "[B, 1]", "value": "tensor([[0.0412]])", "note": "อัปเดตทีละ dt = low-pass filter" }
+      ],
+      "steps": [63.0, 69.0, 75.0]
+    },
+    {
+      "s": 84, "e": 112, "act": "emerald", "type": "worked_derivation", "chapter": "3 · Coulomb Counting",
+      "title": "แทนตัวเลขจริง: ชาร์จ 3 A นาน 70 s", "sub": "Pollo Eq. 1",
+      "givens": [
+        { "k": "I", "v": "3\\,\\text{A}", "note": "ชาร์จ (I > 0)" },
+        { "k": "N", "v": "70\\,\\text{s}" },
+        { "k": "C_{rated}", "v": "3\\,\\text{Ah}" }
+      ],
+      "lines": [
+        { "m": "SoC_p = SoC(t) + \\frac{1}{C_{rated}} \\int_t^{t+N} I(\\tau)\\, d\\tau", "note": "Pollo Eq. 1: I > 0 = ชาร์จ" },
+        { "m": "\\int_t^{t+N} I\\, d\\tau = I \\cdot N = 3 \\cdot 70 = 210\\,\\text{C}", "note": "กระแสคงที่ → พื้นที่สี่เหลี่ยม" },
+        { "m": "C_{rated} = 3\\,\\text{Ah} \\times 3600 = 10800\\,\\text{C}", "note": "1 Ah = 3600 C" },
+        { "m": "\\Delta SoC = \\frac{210}{10800} \\approx 0.0194", "tone": "secondary" }
+      ],
+      "result": { "label": "คำตอบ", "m": "\\Delta SoC \\approx +1.94\\%" },
+      "analogy": { "label": "ComEng Analogy", "text": "SoC คือ accumulator ที่บวกกระแสทุก dt", "m": "soc \\gets soc + i \\cdot dt / C" },
+      "trap": { "label": "Common Trap: หน่วย", "text": "ลืม ×3600 → ได้ 70 (= 7000%) ผิด!", "m": "\\frac{3 \\cdot 70}{3} = 70 \\;\\cross" },
+      "order": ["givens", "line", "line", "line", "trap", "line", "result", "analogy"],
+      "steps": [86.0, 89.0, 92.5, 96.0, 99.0, 102.0, 105.0, 108.0]
+    },
+    {
+      "s": 112, "e": 142, "act": "navy", "type": "arch_dataflow", "chapter": "4 · Two-Branch PINN",
+      "title": "Pollo Two-Branch: Now → Future", "sub": "2,322 params ≈ 9 KB",
+      "grid": { "cols": 5, "rows": 2 },
+      "nodes": [
+        { "id": "x", "kind": "input", "label": "เซนเซอร์", "m": "[V, I, T]_t", "at": [0, 0], "step": 0 },
+        { "id": "b1", "kind": "mlp", "label": "Branch 1 · Now", "sub": "3→16→32→16→1", "layers": [3, 16, 32, 16, 1], "at": [1, 0], "step": 0 },
+        { "id": "soc", "kind": "output", "m": "\\hat{SoC}(t)", "at": [2, 0], "step": 0 },
+        { "id": "plan", "kind": "input", "label": "แผน EMS", "m": "I_{avg},\\, T_{avg},\\, N", "at": [3, 1], "step": 1 },
+        { "id": "b2", "kind": "mlp", "label": "Branch 2 · Future", "sub": "4→16→32→16→1", "layers": [4, 16, 32, 16, 1], "at": [3, 0], "step": 1, "tone": "secondary" },
+        { "id": "out", "kind": "output", "m": "\\hat{SoC}(t+N)", "at": [4, 0], "step": 1 }
+      ],
+      "edges": [
+        { "from": "x", "to": "b1", "step": 0 },
+        { "from": "b1", "to": "soc", "step": 0 },
+        { "from": "plan", "to": "b2", "step": 1 },
+        { "from": "b2", "to": "out", "step": 1 },
+        { "from": "soc", "to": "b2", "kind": "stopgrad", "label": ".detach()", "step": 2 }
+      ],
+      "loop": { "from": "out", "to": "b2", "label": "k", "count": 4, "step": 3 },
+      "notes": [
+        "Branch 1 ประเมิน SoC “ตอนนี้” จาก V, I, T",
+        "Branch 2 ทำนายอนาคตจาก SoC + แผนกระแส + ขอบฟ้า N",
+        "Stop-gradient: error ของ Branch 2 ไม่ย้อนไปทำลาย Branch 1",
+        "Autoregressive: ป้อน SoC(t+N) กลับเป็นอินพุตรอบถัดไป"
+      ],
+      "steps": [114.0, 120.0, 127.0, 134.0]
+    },
+    {
+      "s": 142, "e": 162, "act": "amber", "type": "equation_dissection", "chapter": "5 · PINN Loss",
+      "title": "Loss รวมของ Branch 2", "sub": "Formula D · Pollo Eq. 2",
+      "terms": [
+        { "m": "L_{total}", "tone": "primary", "meaning": "ค่าที่ optimizer พยายามลด", "py": "loss_total" },
+        "=",
+        { "m": "\\text{MAE}(SoC, \\hat{SoC})_{data}", "tone": "secondary", "meaning": "เทียบ label จริง (N คงที่ เช่น 30 s)", "py": "loss_data" },
+        "+",
+        { "m": "\\text{MAE}(SoC_p, \\hat{SoC})_{phys}", "tone": "warn", "meaning": "เทียบ Coulomb Counting (สุ่ม Nₚ)", "py": "loss_phys" }
+      ],
+      "takeaway": "physics loss สร้างจุดฝึกได้ไม่จำกัด โดยไม่ต้องมี label",
+      "steps": [144.5, 148.5, 152.5, 157.0]
+    },
+    {
+      "s": 162, "e": 170, "act": "teal", "type": "hook_hero", "chapter": "Recap",
+      "icon": "check", "title": "ฟิสิกส์ + ข้อมูล = ทำนายได้ทุกขอบฟ้า N", "sub": "82% MAE ลดลงที่ N = 70 s (LG)",
+      "pills": ["ECM อธิบาย V", "Coulomb ล็อก SoC", "9 KB บน MCU"],
+      "steps": [163.5, 164.7, 165.9]
+    }
+  ]
+}
