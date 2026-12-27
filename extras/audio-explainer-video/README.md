@@ -1,6 +1,6 @@
 # Video from audio
 
-This skill turns a Thai or English learning recording into a 1080p animated explainer video. You give it the audio, such as a NotebookLM audio overview. Your agent writes the storyboard. The scripts transcribe, check the layout, and render on your Mac.
+This skill turns a Thai learning recording into a 1080p animated explainer video. It transcribes Thai only. You give it the audio, such as a NotebookLM audio overview. Your agent writes the storyboard. The scripts transcribe, check the layout, and render on your Mac.
 
 It was built first as a separate tool, VideoLearn, during ForgeHacks. Its visuals are not slop checked.
 

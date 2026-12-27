@@ -1,11 +1,11 @@
 ---
 name: audio-explainer-video
-description: "Convert Thai or English learning audio and optional glossary notes into a calm Flat-Vector animated 1080p30 MP4 explainer video with minimal text and low AI token usage, including typeset formulas, code, circuits, and neural-network diagrams for technical lessons. Use when asked to turn an .m4a/.mp3 lecture or study recording into an animated study video inside VideoLearn."
+description: "Convert Thai learning audio and optional glossary notes into a calm Flat-Vector animated 1080p30 MP4 explainer video with minimal text and low AI token usage, including typeset formulas, code, circuits, and neural-network diagrams for technical lessons. Use when asked to turn an .m4a/.mp3 lecture or study recording into an animated study video."
 ---
 
 # Audio Explainer Video
 
-Turns an existing Thai or English learning recording into a calm, tightly synced Flat-Vector 1080p30 MP4 using local sentence-level Whisper, a compact declarative `storyboard.json`, and a chunk-cached WebCodecs H.264 renderer on Apple Silicon.
+Turns an existing Thai learning recording (the transcriber is set to Thai) into a calm, tightly synced Flat-Vector 1080p30 MP4 using local sentence-level Whisper, a compact declarative `storyboard.json`, and a chunk-cached WebCodecs H.264 renderer on Apple Silicon.
 
 ## Visual Themes
 

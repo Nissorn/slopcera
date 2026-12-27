@@ -1,6 +1,6 @@
 # Token Optimization Architecture
 
-Generating a 32.6-minute animated video as per-scene HTML/React/Canvas code easily exceeds 150,000 LLM tokens. This skill keeps episode runs compact through four structural levers, measured on `episodes/buy-stock-behind-scenes/` (`1957.21 s`).
+Generating a 32.6-minute animated video as per-scene HTML/React/Canvas code easily exceeds 150,000 LLM tokens. This skill keeps episode runs compact through four structural levers, measured on a `1957.21 s` episode that is not in this repository.
 
 ## 1. Local Sentence-Level ASR (`0` LLM tokens to transcribe)
 

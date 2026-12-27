@@ -70,7 +70,7 @@ A skill is a folder of instructions and scripts that your agent follows. Both vi
 
 | | [`slopsera-vid`](skills/slopsera-vid/SKILL.md) | [`audio-explainer-video`](extras/audio-explainer-video/SKILL.md) |
 | --- | --- | --- |
-| **Starts from** | A published Slopsera lesson | Audio you already have, such as a NotebookLM audio overview or a recording |
+| **Starts from** | A published Slopsera lesson | Thai audio you already have, such as a NotebookLM audio overview or a recording |
 | **Voice** | Your recordings, a speech API, or the Mac system voice | The audio itself |
 | **Visuals** | Clean text and equation cards of checked sentences | Themes, diagrams, equations, circuits, and custom JavaScript scenes |
 | **Slop checked** | Yes, except words you change | No |
