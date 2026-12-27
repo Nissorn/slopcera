@@ -1,0 +1,43 @@
+{
+  "scenes": [
+    {
+      "s": 0,
+      "e": 4,
+      "type": "hook_hero",
+      "title": "ทำไมเทรนแล้วค่าไม่ลง?",
+      "sub": "จุดเริ่มสำคัญกว่าความเร็ว",
+      "icon": "chart",
+      "pills": ["LR ต่ำ", "LR พอดี", "LR สูง"],
+      "steps": [0.5, 2.0]
+    },
+    {
+      "s": 4,
+      "e": 8,
+      "type": "equation_dissection",
+      "title": "องค์ประกอบกฎอัปเดต",
+      "terms": [
+        {
+          "m": "\\theta_1",
+          "tone": "primary",
+          "meaning": "ค่าพารามิเตอร์ใหม่",
+          "py": "theta_new",
+          "unit": "scalar"
+        },
+        "=",
+        { "m": "\\theta_0", "tone": "muted" },
+        "-",
+        {
+          "m": "\\eta",
+          "tone": "warn",
+          "meaning": "อัตราการเรียนรู้",
+          "py": "lr",
+          "unit": "scalar"
+        },
+        "\\cdot",
+        { "m": "\\nabla L", "tone": "secondary" }
+      ],
+      "takeaway": "ลด Loss ด้วยความชันลบ",
+      "steps": [4.6, 5.8, 7.0]
+    }
+  ]
+}

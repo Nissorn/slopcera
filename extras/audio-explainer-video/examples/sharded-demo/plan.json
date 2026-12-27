@@ -1,0 +1,35 @@
+{
+  "title": "Demo: Sharded 2-Act Lecture",
+  "audioPath": null,
+  "silent": true,
+  "fps": 30,
+  "duration": 16,
+  "defaultTheme": "clean-whiteboard",
+  "hookFormula": "Divergence Gap",
+  "varietyBudget": {
+    "maxSharePerType": 0.5,
+    "maxConsecutive": 2
+  },
+  "glossary": {
+    "Loss": "ค่าความคลาดเคลื่อน",
+    "LR": "Learning Rate"
+  },
+  "acts": [
+    {
+      "id": "act-01",
+      "title": "แนวคิดหลัก",
+      "chapter": "1 · แนวคิด",
+      "start": 0,
+      "end": 8,
+      "goal": "เห็นภาพสมการและความหมายแต่ละตัวแปร"
+    },
+    {
+      "id": "act-02",
+      "title": "การประยุกต์",
+      "chapter": "2 · ประยุกต์",
+      "start": 8,
+      "end": 16,
+      "goal": "คำนวณจริงและเทียบกับดัก"
+    }
+  ]
+}

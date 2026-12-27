@@ -1,0 +1,84 @@
+{
+  "title": "Demo: Hybrid Declarative + Custom Vector Field",
+  "audioPath": null,
+  "silent": true,
+  "fps": 30,
+  "duration": 15,
+  "subtitles": [
+    {
+      "start": 0.0,
+      "end": 4.8,
+      "text": "การหาจุดต่ำสุดของฟังก์ชันการสูญเสียต้องอาศัยความชันลบเพื่อค่อยๆ ปรับพารามิเตอร์อย่างแม่นยำ"
+    },
+    {
+      "start": 5.0,
+      "end": 9.8,
+      "text": "บนสนามเวกเตอร์ ลูกศรชี้สวนทางความชันพาจุดเริ่มต้นไหลเข้าหาจุดต่ำสุด"
+    },
+    {
+      "start": 10.0,
+      "end": 14.8,
+      "text": "แนวคิดพลวัตเดียวกันใช้อธิบายแรงดันตกทันทีและการคลายตัวของวงจร 2RC ECM"
+    }
+  ],
+  "scenes": [
+    {
+      "s": 0,
+      "e": 5,
+      "theme": "clean-whiteboard",
+      "type": "worked_derivation",
+      "chapter": "1 · Gradient Descent",
+      "title": "กฎอัปเดตพารามิเตอร์ทีละก้าว",
+      "sub": "เดินสวนทางความชันเพื่อลด Loss",
+      "camera": [
+        { "at": 0.0, "x": 960, "y": 540, "zoom": 1.0 },
+        { "at": 4.8, "x": 960, "y": 555, "zoom": 1.02 }
+      ],
+      "givens": [
+        { "k": "\\theta_0", "v": "2.0" },
+        { "k": "\\eta", "v": "0.1" }
+      ],
+      "lines": [
+        { "m": "\\theta_1 = \\theta_0 - \\eta \\nabla L(\\theta_0)", "note": "ก้าวตามความชันลบ" },
+        { "m": "\\theta_1 = 2.0 - 0.1(2.4) = 1.76", "tone": "secondary" }
+      ],
+      "result": { "label": "จุดถัดไป", "m": "\\theta_1 = 1.76" },
+      "trap": {
+        "label": "กับดัก Learning Rate",
+        "text": "ถ้า η ใหญ่เกินไป ค่าจะแกว่งหลุดจุดต่ำสุด",
+        "m": "\\eta = 1.5 \\;\\cross"
+      },
+      "steps": [0.5, 1.5, 2.5, 3.5, 4.2]
+    },
+    {
+      "s": 5,
+      "e": 10,
+      "theme": "clean-whiteboard",
+      "type": "custom",
+      "module": "scenes/vector_field.js",
+      "transition": "crossdissolve",
+      "chapter": "2 · สนามเวกเตอร์",
+      "title": "Gradient Descent บนสนามเวกเตอร์",
+      "sub": "ไหลตามความชันลบสู่จุดต่ำสุด",
+      "steps": [5.8, 7.8]
+    },
+    {
+      "s": 10,
+      "e": 15,
+      "theme": "clean-whiteboard",
+      "type": "circuit_signal_lab",
+      "transition": "slide",
+      "chapter": "3 · 2RC ECM",
+      "title": "ตอบสนองแรงดันวงจร 2RC ECM",
+      "circuit": "2rc",
+      "simSec": 120,
+      "profile": [[0, 0], [10, 3], [60, 0]],
+      "plots": ["I", "V"],
+      "focus": [
+        { "part": "R0", "at": 15, "label": "แรงดันตกทันที" },
+        { "part": "RC1", "at": 70, "label": "การคลายตัว RC" }
+      ],
+      "steps": [11.0, 13.0]
+    }
+  ]
+}
